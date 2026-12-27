@@ -1,0 +1,339 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Ausfallwächter",
+        "description": "Sam nadzór ustawisz potem przez „Dodaj profil”.",
+        "data": {
+          "anlaufzeit": "Czas rozruchu po uruchomieniu",
+          "board": "Panel",
+          "neu_laden_knopf": "Przycisk „Załaduj ponownie” na panelu"
+        },
+        "data_description": {
+          "anlaufzeit": "Przez ten czas po uruchomieniu Home Assistant awarie nie są zgłaszane, aby wszystkie integracje zdążyły się załadować.",
+          "board": "Pokazuje wszystkie kontrolki i czasy ładowania. Karta nazywa się custom:ausfallwaechter-board.",
+          "neu_laden_knopf": "Pokazuje przy czerwonych i żółtych kontrolkach przycisk, który ponownie ładuje daną integrację. Ausfallwächter nigdy nie ładuje niczego samodzielnie."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Ausfallwächter jest już skonfigurowany."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Ausfallwächter",
+        "data": {
+          "anlaufzeit": "Czas rozruchu po uruchomieniu",
+          "board": "Panel",
+          "neu_laden_knopf": "Przycisk „Załaduj ponownie” na panelu"
+        },
+        "data_description": {
+          "anlaufzeit": "Przez ten czas po uruchomieniu Home Assistant awarie nie są zgłaszane, aby wszystkie integracje zdążyły się załadować.",
+          "board": "Pokazuje wszystkie kontrolki i czasy ładowania. Karta nazywa się custom:ausfallwaechter-board.",
+          "neu_laden_knopf": "Pokazuje przy czerwonych i żółtych kontrolkach przycisk, który ponownie ładuje daną integrację. Ausfallwächter nigdy nie ładuje niczego samodzielnie."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "profil": {
+      "entry_type": "Profil",
+      "initiate_flow": {
+        "user": "Dodaj profil",
+        "reconfigure": "Zmień profil"
+      },
+      "step": {
+        "user": {
+          "title": "Dodaj profil",
+          "menu_options": {
+            "entitaeten": "Wybierz encje samodzielnie",
+            "integration": "Wybierz integrację"
+          }
+        },
+        "integration": {
+          "title": "Wybierz integrację",
+          "data": {
+            "integrationen": "Integracje",
+            "zweck": "Co oznacza kontrolka?"
+          },
+          "data_description": {
+            "integrationen": "Ausfallwächter wybiera odpowiednie encje. Możesz je zmienić na następnej stronie.",
+            "zweck": "Jedna wspólna kontrolka na integrację lub osobna dla każdego jej urządzenia."
+          }
+        },
+        "entitaeten": {
+          "title": "Dodaj profil",
+          "data": {
+            "name": "Nazwa profilu",
+            "entitaeten": "Encje",
+            "zweck": "Co oznacza kontrolka?",
+            "pruefungen": "Co jest sprawdzane?",
+            "modus": "Tryb",
+            "meldezeit": "Zgłoś awarię po"
+          },
+          "data_description": {
+            "modus": "Uczenie: Ausfallwächter sam wybiera wartości i czasy oraz je dostosowuje. Ręcznie: obowiązuje tylko to, co tu wpiszesz.",
+            "zweck": "Przy „urządzeniu” i „integracji” encje są tylko wskaźnikami i mają wspólną kontrolkę. Czerwona staje się dopiero, gdy zawiodą wszystkie wskaźniki; jeśli zawiedzie tylko część, pozostaje żółta.",
+            "meldezeit": "Przez ten czas kontrolka jest żółta, potem czerwona. 0 zgłasza od razu.",
+            "entitaeten": "Wszystkie encje z tej listy są sprawdzane według tych samych reguł."
+          },
+          "sections": {
+            "mehr": {
+              "name": "Więcej ustawień",
+              "data": {
+                "ladezeit": "Oceniaj czas ładowania po uruchomieniu",
+                "aussetzer_lernen": "Ucz się regularnych zaników",
+                "aktivste_erneuern": "Wybieraj najaktywniejsze wartości co … dni",
+                "haengt_ab_von": "Zależy od"
+              },
+              "data_description": {
+                "ladezeit": "Wyłącz dla wszystkiego, co w nocy lub często jest offline i zniekształciłoby czasy ładowania. Poza przedziałem czasu i tak się nie liczy.",
+                "aussetzer_lernen": "Jeśli podczas obserwacji urządzenie krótko zaniknie co najmniej trzy razy, uznaje się to za normalne. Czas do zgłoszenia wydłuża się wtedy do najdłuższego zaniku plus 50 %. Awarie dłuższe niż godzina nigdy nie są wyuczane.",
+                "aktivste_erneuern": "0 wyłącza. Ausfallwächter liczy, które wartości zmieniają się najczęściej, i używa ich jako wskaźników dla każdego urządzenia, pierwszy raz po dwóch godzinach obserwacji. Tylko dla urządzeń i integracji, nie razem z określonymi wartościami lub granicami liczbowymi.",
+                "haengt_ab_von": "Na przykład switch lub router. Jeśli zawiedzie, urządzenia tutaj liczą się jako następstwo: stają się niebieskie zamiast czerwonych i niczego nie zgłaszają."
+              }
+            }
+          }
+        },
+        "reconfigure": {
+          "title": "Zmień profil",
+          "description": "{gelernt}",
+          "data": {
+            "name": "Nazwa profilu",
+            "entitaeten": "Encje",
+            "zweck": "Co oznacza kontrolka?",
+            "pruefungen": "Co jest sprawdzane?",
+            "modus": "Tryb",
+            "meldezeit": "Zgłoś awarię po"
+          },
+          "data_description": {
+            "modus": "Uczenie: Ausfallwächter sam wybiera wartości i czasy oraz je dostosowuje. Ręcznie: obowiązuje tylko to, co tu wpiszesz.",
+            "zweck": "Przy „urządzeniu” i „integracji” encje są tylko wskaźnikami i mają wspólną kontrolkę. Czerwona staje się dopiero, gdy zawiodą wszystkie wskaźniki; jeśli zawiedzie tylko część, pozostaje żółta.",
+            "meldezeit": "Przez ten czas kontrolka jest żółta, potem czerwona. 0 zgłasza od razu.",
+            "entitaeten": "Wszystkie encje z tej listy są sprawdzane według tych samych reguł."
+          },
+          "sections": {
+            "mehr": {
+              "name": "Więcej ustawień",
+              "data": {
+                "ladezeit": "Oceniaj czas ładowania po uruchomieniu",
+                "aussetzer_lernen": "Ucz się regularnych zaników",
+                "aktivste_erneuern": "Wybieraj najaktywniejsze wartości co … dni",
+                "haengt_ab_von": "Zależy od"
+              },
+              "data_description": {
+                "ladezeit": "Wyłącz dla wszystkiego, co w nocy lub często jest offline i zniekształciłoby czasy ładowania. Poza przedziałem czasu i tak się nie liczy.",
+                "aussetzer_lernen": "Jeśli podczas obserwacji urządzenie krótko zaniknie co najmniej trzy razy, uznaje się to za normalne. Czas do zgłoszenia wydłuża się wtedy do najdłuższego zaniku plus 50 %. Awarie dłuższe niż godzina nigdy nie są wyuczane.",
+                "aktivste_erneuern": "0 wyłącza. Ausfallwächter liczy, które wartości zmieniają się najczęściej, i używa ich jako wskaźników dla każdego urządzenia, pierwszy raz po dwóch godzinach obserwacji. Tylko dla urządzeń i integracji, nie razem z określonymi wartościami lub granicami liczbowymi.",
+                "haengt_ab_von": "Na przykład switch lub router. Jeśli zawiedzie, urządzenia tutaj liczą się jako następstwo: stają się niebieskie zamiast czerwonych i niczego nie zgłaszają."
+              }
+            }
+          }
+        },
+        "details": {
+          "title": "Szczegóły kontroli",
+          "data": {
+            "werte_gut": "Tylko te wartości są w porządku",
+            "werte_schlecht": "Te wartości oznaczają awarię",
+            "wert_min": "Najniższa dozwolona wartość",
+            "wert_max": "Najwyższa dozwolona wartość",
+            "zeit_automatisch": "Ustal czas automatycznie",
+            "unveraendert_seit": "Wartość musi się zmienić w ciągu",
+            "zeit_von": "Sprawdzaj tylko od",
+            "zeit_bis": "Sprawdzaj tylko do"
+          },
+          "data_description": {
+            "werte_gut": "Wartości w postaci zapisywanej wewnętrznie przez Home Assistant, na przykład on i off. Możesz wpisać własne. Wystarczy jedno z dwóch pól.",
+            "zeit_automatisch": "Ausfallwächter przez 24 godziny obserwuje, jak długo wartość zwykle się nie zmienia, i przyjmuje najdłuższą przerwę plus 20 %. Później nadal dostosowuje czas. Ustawienie poniżej jest wtedy pomijane.",
+            "unveraendert_seit": "Dni, godziny, minuty i sekundy. Jeśli wartość nie zmienia się dłużej, kontrolka staje się żółta. Przy urządzeniach i integracjach wystarczy jedna zmieniająca się wartość. Dla wartości, które prawie się nie zmieniają, pomiń tę kontrolę: kontrolka jest wtedy zielona, dopóki istnieje wartość.",
+            "zeit_von": "Poza tym czasem kontrolka jest niebieska. Przedział może obejmować północ, na przykład od 22:00 do 06:00."
+          }
+        }
+      },
+      "error": {
+        "integration_fehlt": "Wybierz co najmniej jedną integrację.",
+        "name_fehlt": "Podaj nazwę.",
+        "name_vergeben": "Profil o tej nazwie już istnieje.",
+        "entitaet_fehlt": "Wybierz co najmniej jedną encję.",
+        "eigene_entitaet": "Samych kontrolek nie można nadzorować.",
+        "nichts_zu_pruefen": "Wybierz co najmniej jedną kontrolę. Sam przedział czasu niczego nie sprawdza.",
+        "wert_fehlt": "Podaj co najmniej jedną wartość w jednym z dwóch pól.",
+        "wert_doppelt": "Wartość nie może być jednocześnie prawidłowa i oznaczać awarii.",
+        "grenze_fehlt": "Podaj co najmniej jedną z dwóch granic.",
+        "grenze_verdreht": "Najwyższa wartość musi być większa od najniższej.",
+        "dauer_fehlt": "Podaj czas dłuższy niż zero.",
+        "zeit_gleich": "Początek i koniec muszą się różnić."
+      },
+      "abort": {
+        "reconfigure_successful": "Profil zapisany.",
+        "keine_integration": "Nie ma jeszcze integracji z encjami."
+      }
+    }
+  },
+  "services": {
+    "bestaetigen": {
+      "name": "Już wiem",
+      "description": "Oznacza czerwoną lub żółtą kontrolkę jako znaną. Będzie niebieska, aż minie czas lub wszystko znów zadziała.",
+      "fields": {
+        "dauer": {
+          "name": "Czas trwania",
+          "description": "Zostaw puste: do końca awarii."
+        }
+      }
+    },
+    "wieder_melden": {
+      "name": "Zgłaszaj ponownie",
+      "description": "Usuwa oznaczenie „Już wiem”."
+    },
+    "lernmodus": {
+      "name": "Tryb uczenia",
+      "description": "Przełącza profil na uczenie lub tryb ręczny. Po przełączeniu na ręczny wyuczone czasy pozostają jako stałe wartości.",
+      "fields": {
+        "modus": {
+          "name": "Tryb",
+          "description": "Uczenie: Ausfallwächter sam wybiera wartości i czasy oraz je dostosowuje. Ręcznie: obowiązuje tylko to, co tu wpiszesz."
+        }
+      }
+    },
+    "neu_anlernen": {
+      "name": "Ucz od nowa",
+      "description": "Zapomina wszystko, czego profil się nauczył, i zaczyna obserwację od nowa."
+    },
+    "zeiten": {
+      "name": "Zmień czasy",
+      "description": "Zmienia czas do zgłoszenia i dozwolony bezruch profilu ręcznego.",
+      "fields": {
+        "meldezeit": {
+          "name": "Zgłoś awarię po",
+          "description": "Przez ten czas kontrolka jest żółta, potem czerwona. 0 zgłasza od razu."
+        },
+        "stillstand": {
+          "name": "Wartość musi się zmienić w ciągu",
+          "description": "Jak długo wartość może się nie zmieniać."
+        }
+      }
+    },
+    "nachts_offline": {
+      "name": "Offline w nocy",
+      "description": "Określa, czy to normalne, że urządzenie jest offline, gdy słońce jest nisko, na przykład falownik.",
+      "fields": {
+        "normal": {
+          "name": "Jest normalne",
+          "description": "Wł.: w nocy kontrolka staje się niebieska zamiast czerwonej. Wył.: zgłaszaj także w nocy."
+        }
+      }
+    },
+    "integration_neu_laden": {
+      "name": "Załaduj integrację ponownie",
+      "description": "Ponownie ładuje integrację powiązaną z kontrolką."
+    }
+  },
+  "exceptions": {
+    "keine_ampel": {
+      "message": "Wybierz jedną kontrolkę."
+    },
+    "nichts_zu_bestaetigen": {
+      "message": "Ta kontrolka nie jest ani czerwona, ani żółta."
+    },
+    "lernt_nicht": {
+      "message": "Ten profil się nie uczy. Najpierw przełącz go na uczenie."
+    },
+    "nicht_manuell": {
+      "message": "Ten profil uczy się sam. Najpierw przełącz go na tryb ręczny."
+    },
+    "nicht_neu_ladbar": {
+      "message": "Tej integracji nie można załadować ponownie. Pomoże tylko ponowne uruchomienie Home Assistant."
+    }
+  },
+  "selector": {
+    "modus": {
+      "options": {
+        "lernen": "Uczenie",
+        "manuell": "Ręcznie",
+        "neu": "Ucz od nowa (zapomnij wyuczone dane)"
+      }
+    },
+    "board": {
+      "options": {
+        "aus": "Wyłączone",
+        "seite": "Strona na pasku bocznym i karta",
+        "karte": "Tylko karta do własnych pulpitów"
+      }
+    },
+    "zweck": {
+      "options": {
+        "entitaet": "Sama encja",
+        "geraet": "Powiązane urządzenie",
+        "integration": "Powiązana integracja"
+      }
+    },
+    "pruefungen": {
+      "options": {
+        "offline": "Offline (niedostępne)",
+        "unbekannt": "Nieznane (brak wartości)",
+        "wert": "Określone wartości",
+        "bereich": "Liczba od – do",
+        "unveraendert": "Wartość musi się regularnie zmieniać",
+        "zeitfenster": "Sprawdzaj tylko o określonych porach"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "ampel": {
+        "state": {
+          "ok": "W porządku",
+          "gestoert": "Zakłócenie",
+          "ausfall": "Awaria",
+          "pause": "Wstrzymane",
+          "start": "Uruchamianie"
+        }
+      },
+      "gesamt": {
+        "name": "Ogółem",
+        "state": {
+          "ok": "W porządku",
+          "gestoert": "Zakłócenie",
+          "ausfall": "Awaria",
+          "pause": "Wstrzymane",
+          "start": "Uruchamianie"
+        }
+      },
+      "home_assistant": {
+        "name": "Home Assistant",
+        "state": {
+          "startet": "Uruchamia się",
+          "laeuft_an": "Rozruch",
+          "laeuft": "Działa",
+          "wird_beendet": "Zamyka się"
+        }
+      },
+      "ladezeit": {
+        "name": "Czas ładowania"
+      },
+      "betrieb": {
+        "name": "Tryb pracy",
+        "state": {
+          "sucht": "Szukanie encji",
+          "lernt": "Uczenie",
+          "lernt_neu": "Ponowne uczenie",
+          "auto": "Automatycznie",
+          "manuell": "Ręcznie",
+          "aus": "Wyłączone"
+        }
+      }
+    },
+    "switch": {
+      "ueberwachung": {
+        "name": "Nadzór"
+      }
+    },
+    "binary_sensor": {
+      "ausfall": {
+        "name": "Awaria"
+      }
+    }
+  }
+}

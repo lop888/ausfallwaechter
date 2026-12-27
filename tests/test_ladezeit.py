@@ -12,8 +12,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.ha_monitoring import ladezeit
-from custom_components.ha_monitoring.lauf import LAUF
+from custom_components.ausfallwaechter import ladezeit
+from custom_components.ausfallwaechter.lauf import LAUF
 
 from .test_integration import (
     ampel,
@@ -33,7 +33,7 @@ from .test_integration import (
 def beginn(freezer, monkeypatch):
     """Der Prozess startet genau dann, wenn der Test neu startet."""
     monkeypatch.setattr(
-        "custom_components.ha_monitoring.waechter.prozessbeginn", dt_util.utcnow
+        "custom_components.ausfallwaechter.waechter.prozessbeginn", dt_util.utcnow
     )
 
 
@@ -170,14 +170,14 @@ async def test_abfrage(hass, hass_ws_client) -> None:
     assert await async_setup_component(hass, "websocket_api", {})
     entry = await einrichten(hass)
     client = await hass_ws_client(hass)
-    await client.send_json_auto_id({"type": "ha_monitoring/board"})
+    await client.send_json_auto_id({"type": "ausfallwaechter/board"})
     antwort = await client.receive_json()
     ergebnis = antwort["result"]
     assert ergebnis["laufend"] is None
     assert ergebnis["verlauf"] == ergebnis["neue_geraete"] == []
     assert ergebnis["ausfaelle"]["ampeln"] == []
     await hass.config_entries.async_unload(entry.entry_id)
-    await client.send_json_auto_id({"type": "ha_monitoring/board"})
+    await client.send_json_auto_id({"type": "ausfallwaechter/board"})
     assert not (await client.receive_json())["success"]
 
 
@@ -185,11 +185,11 @@ async def test_board(hass, hass_client) -> None:
     assert await async_setup_component(hass, "frontend", {})
     entry = await einrichten(hass)
     panels = hass.data["frontend_panels"]
-    assert "ha_monitoring" in panels
+    assert "ausfallwaechter" in panels
     antwort = await (await hass_client()).get(
-        "/ha_monitoring_static/ha-monitoring-board.js"
+        "/ausfallwaechter_static/ausfallwaechter-board.js"
     )
-    assert "ha-monitoring-board" in await antwort.text()
+    assert "ausfallwaechter-board" in await antwort.text()
 
     async def board(wahl):
         f = await hass.config_entries.options.async_init(entry.entry_id)
@@ -200,11 +200,11 @@ async def test_board(hass, hass_client) -> None:
 
     for wahl, da in (("karte", False), ("seite", True), ("aus", False)):
         await board(wahl)
-        assert ("ha_monitoring" in panels) is da
+        assert ("ausfallwaechter" in panels) is da
     await board("seite")
     await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
-    assert "ha_monitoring" not in panels
+    assert "ausfallwaechter" not in panels
 
 
 async def test_neustart_im_laufenden_betrieb_eingerichtet(hass) -> None:

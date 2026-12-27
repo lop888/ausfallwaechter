@@ -1,0 +1,66 @@
+bestaetigen:
+  target:
+    entity:
+      integration: ausfallwaechter
+      domain: sensor
+  fields:
+    dauer:
+      example: '{"hours": 8}'
+      selector:
+        duration:
+          enable_day: true
+wieder_melden:
+  target:
+    entity:
+      integration: ausfallwaechter
+      domain: sensor
+integration_neu_laden:
+  target:
+    entity:
+      integration: ausfallwaechter
+      domain: sensor
+nachts_offline:
+  target:
+    entity:
+      integration: ausfallwaechter
+      domain: sensor
+  fields:
+    normal:
+      required: true
+      default: true
+      selector:
+        boolean:
+lernmodus:
+  target:
+    entity:
+      integration: ausfallwaechter
+      domain: switch
+  fields:
+    modus:
+      required: true
+      default: lernen
+      selector:
+        select:
+          translation_key: modus
+          options:
+            - lernen
+            - manuell
+neu_anlernen:
+  target:
+    entity:
+      integration: ausfallwaechter
+      domain: switch
+zeiten:
+  target:
+    entity:
+      integration: ausfallwaechter
+      domain: switch
+  fields:
+    meldezeit:
+      selector:
+        duration:
+          enable_day: true
+    stillstand:
+      selector:
+        duration:
+          enable_day: true

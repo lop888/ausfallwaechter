@@ -24,6 +24,6 @@ def _schon_angelernt(request, monkeypatch) -> None:
     """Die meisten Tests prüfen das Melden, das es erst nach dem Anlernen gibt."""
     if "anlernen" not in request.keywords:
         monkeypatch.setattr(
-            "custom_components.ha_monitoring.waechter.Waechter.lernt_noch",
+            "custom_components.ausfallwaechter.waechter.Waechter.lernt_noch",
             lambda *_: False,
         )

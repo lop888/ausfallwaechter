@@ -1,0 +1,339 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Ausfallwächter",
+        "description": "Configura después la supervisión con «Añadir perfil».",
+        "data": {
+          "anlaufzeit": "Tiempo de estabilización tras el inicio",
+          "board": "Panel",
+          "neu_laden_knopf": "Botón «Recargar» en el panel"
+        },
+        "data_description": {
+          "anlaufzeit": "Durante este tiempo tras el inicio de Home Assistant no se avisa de fallos, para que puedan cargarse todas las integraciones.",
+          "board": "Muestra todos los semáforos y los tiempos de carga. La tarjeta se llama custom:ausfallwaechter-board.",
+          "neu_laden_knopf": "Muestra en los semáforos rojos y amarillos un botón que recarga la integración correspondiente. Ausfallwächter nunca recarga nada por sí mismo."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Ausfallwächter ya está configurado."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Ausfallwächter",
+        "data": {
+          "anlaufzeit": "Tiempo de estabilización tras el inicio",
+          "board": "Panel",
+          "neu_laden_knopf": "Botón «Recargar» en el panel"
+        },
+        "data_description": {
+          "anlaufzeit": "Durante este tiempo tras el inicio de Home Assistant no se avisa de fallos, para que puedan cargarse todas las integraciones.",
+          "board": "Muestra todos los semáforos y los tiempos de carga. La tarjeta se llama custom:ausfallwaechter-board.",
+          "neu_laden_knopf": "Muestra en los semáforos rojos y amarillos un botón que recarga la integración correspondiente. Ausfallwächter nunca recarga nada por sí mismo."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "profil": {
+      "entry_type": "Perfil",
+      "initiate_flow": {
+        "user": "Añadir perfil",
+        "reconfigure": "Cambiar perfil"
+      },
+      "step": {
+        "user": {
+          "title": "Añadir perfil",
+          "menu_options": {
+            "entitaeten": "Elegir las entidades uno mismo",
+            "integration": "Elegir una integración"
+          }
+        },
+        "integration": {
+          "title": "Elegir una integración",
+          "data": {
+            "integrationen": "Integraciones",
+            "zweck": "¿Qué representa el semáforo?"
+          },
+          "data_description": {
+            "integrationen": "Ausfallwächter elige entidades adecuadas. Puedes cambiarlas en la página siguiente.",
+            "zweck": "Un semáforo común por integración o uno para cada dispositivo."
+          }
+        },
+        "entitaeten": {
+          "title": "Añadir perfil",
+          "data": {
+            "name": "Nombre del perfil",
+            "entitaeten": "Entidades",
+            "zweck": "¿Qué representa el semáforo?",
+            "pruefungen": "¿Qué se comprueba?",
+            "modus": "Modo",
+            "meldezeit": "Avisar de un fallo tras"
+          },
+          "data_description": {
+            "modus": "Aprender: Ausfallwächter elige los valores y los tiempos y los va ajustando. Manual: solo se aplica lo que indiques aquí.",
+            "zweck": "Con «dispositivo» e «integración», las entidades son solo indicadores y comparten un semáforo. Se pone rojo solo cuando fallan todos los indicadores; si falla una parte, queda amarillo.",
+            "meldezeit": "El semáforo queda amarillo durante este tiempo y después se pone rojo. 0 avisa al instante.",
+            "entitaeten": "Todas las entidades de esta lista se comprueban con las mismas reglas."
+          },
+          "sections": {
+            "mehr": {
+              "name": "Más ajustes",
+              "data": {
+                "ladezeit": "Evaluar el tiempo de carga tras el inicio",
+                "aussetzer_lernen": "Aprender los cortes habituales",
+                "aktivste_erneuern": "Elegir los valores más activos cada … días",
+                "haengt_ab_von": "Depende de"
+              },
+              "data_description": {
+                "ladezeit": "Desactívalo para lo que esté desconectado de noche o a menudo y falsearía los tiempos de carga. Fuera de una franja horaria no cuenta de todos modos.",
+                "aussetzer_lernen": "Si un dispositivo se corta brevemente al menos tres veces durante la observación, se considera normal. El tiempo de aviso se amplía entonces al corte más largo más un 50 %. Los fallos de más de una hora nunca se aprenden.",
+                "aktivste_erneuern": "0 lo desactiva. Ausfallwächter cuenta qué valores cambian más a menudo y los usa como indicadores de cada dispositivo, por primera vez tras dos horas de observación. Solo para dispositivos e integraciones, y no junto con valores concretos o límites numéricos.",
+                "haengt_ab_von": "Por ejemplo, el switch o el router. Si este falla, los dispositivos de aquí cuentan como consecuencia: se ponen azules en vez de rojos y no avisan."
+              }
+            }
+          }
+        },
+        "reconfigure": {
+          "title": "Cambiar perfil",
+          "description": "{gelernt}",
+          "data": {
+            "name": "Nombre del perfil",
+            "entitaeten": "Entidades",
+            "zweck": "¿Qué representa el semáforo?",
+            "pruefungen": "¿Qué se comprueba?",
+            "modus": "Modo",
+            "meldezeit": "Avisar de un fallo tras"
+          },
+          "data_description": {
+            "modus": "Aprender: Ausfallwächter elige los valores y los tiempos y los va ajustando. Manual: solo se aplica lo que indiques aquí.",
+            "zweck": "Con «dispositivo» e «integración», las entidades son solo indicadores y comparten un semáforo. Se pone rojo solo cuando fallan todos los indicadores; si falla una parte, queda amarillo.",
+            "meldezeit": "El semáforo queda amarillo durante este tiempo y después se pone rojo. 0 avisa al instante.",
+            "entitaeten": "Todas las entidades de esta lista se comprueban con las mismas reglas."
+          },
+          "sections": {
+            "mehr": {
+              "name": "Más ajustes",
+              "data": {
+                "ladezeit": "Evaluar el tiempo de carga tras el inicio",
+                "aussetzer_lernen": "Aprender los cortes habituales",
+                "aktivste_erneuern": "Elegir los valores más activos cada … días",
+                "haengt_ab_von": "Depende de"
+              },
+              "data_description": {
+                "ladezeit": "Desactívalo para lo que esté desconectado de noche o a menudo y falsearía los tiempos de carga. Fuera de una franja horaria no cuenta de todos modos.",
+                "aussetzer_lernen": "Si un dispositivo se corta brevemente al menos tres veces durante la observación, se considera normal. El tiempo de aviso se amplía entonces al corte más largo más un 50 %. Los fallos de más de una hora nunca se aprenden.",
+                "aktivste_erneuern": "0 lo desactiva. Ausfallwächter cuenta qué valores cambian más a menudo y los usa como indicadores de cada dispositivo, por primera vez tras dos horas de observación. Solo para dispositivos e integraciones, y no junto con valores concretos o límites numéricos.",
+                "haengt_ab_von": "Por ejemplo, el switch o el router. Si este falla, los dispositivos de aquí cuentan como consecuencia: se ponen azules en vez de rojos y no avisan."
+              }
+            }
+          }
+        },
+        "details": {
+          "title": "Detalles de las comprobaciones",
+          "data": {
+            "werte_gut": "Solo estos valores son correctos",
+            "werte_schlecht": "Estos valores son un fallo",
+            "wert_min": "Valor mínimo permitido",
+            "wert_max": "Valor máximo permitido",
+            "zeit_automatisch": "Determinar el tiempo automáticamente",
+            "unveraendert_seit": "El valor debe cambiar en un plazo de",
+            "zeit_von": "Comprobar solo desde",
+            "zeit_bis": "Comprobar solo hasta"
+          },
+          "data_description": {
+            "werte_gut": "Valores tal como los guarda Home Assistant internamente, por ejemplo on y off. Puedes escribir los tuyos. Basta con uno de los dos campos.",
+            "zeit_automatisch": "Ausfallwächter observa durante 24 horas cuánto tiempo permanece igual un valor normalmente y usa la pausa más larga más un 20 %. Después sigue ajustando el tiempo. En ese caso se ignora el ajuste de abajo.",
+            "unveraendert_seit": "Días, horas, minutos y segundos. Si el valor no cambia durante más tiempo, el semáforo se pone amarillo. En dispositivos e integraciones basta con un valor que cambie. Para valores que casi nunca cambian, no uses esta comprobación: el semáforo está verde mientras haya un valor.",
+            "zeit_von": "Fuera de este horario el semáforo está azul. Puede pasar por medianoche, por ejemplo de 22:00 a 06:00."
+          }
+        }
+      },
+      "error": {
+        "integration_fehlt": "Elige al menos una integración.",
+        "name_fehlt": "Introduce un nombre.",
+        "name_vergeben": "Ya existe un perfil con este nombre.",
+        "entitaet_fehlt": "Elige al menos una entidad.",
+        "eigene_entitaet": "Los propios semáforos no se pueden supervisar.",
+        "nichts_zu_pruefen": "Elige al menos una comprobación. La franja horaria por sí sola no comprueba nada.",
+        "wert_fehlt": "Introduce al menos un valor en uno de los dos campos.",
+        "wert_doppelt": "Un valor no puede ser correcto y un fallo a la vez.",
+        "grenze_fehlt": "Introduce al menos uno de los dos límites.",
+        "grenze_verdreht": "El valor máximo debe ser mayor que el mínimo.",
+        "dauer_fehlt": "Introduce una duración mayor que cero.",
+        "zeit_gleich": "El inicio y el fin deben ser distintos."
+      },
+      "abort": {
+        "reconfigure_successful": "Perfil guardado.",
+        "keine_integration": "Todavía no hay ninguna integración con entidades."
+      }
+    }
+  },
+  "services": {
+    "bestaetigen": {
+      "name": "Ya lo sé",
+      "description": "Marca un semáforo rojo o amarillo como conocido. Se pone azul hasta que acabe el tiempo o todo vuelva a funcionar.",
+      "fields": {
+        "dauer": {
+          "name": "Duración",
+          "description": "Dejar vacío: hasta que termine el fallo."
+        }
+      }
+    },
+    "wieder_melden": {
+      "name": "Volver a avisar",
+      "description": "Quita la marca «Ya lo sé»."
+    },
+    "lernmodus": {
+      "name": "Modo de aprendizaje",
+      "description": "Cambia un perfil a aprender o manual. Al pasar a manual, los tiempos aprendidos quedan como valores fijos.",
+      "fields": {
+        "modus": {
+          "name": "Modo",
+          "description": "Aprender: Ausfallwächter elige los valores y los tiempos y los va ajustando. Manual: solo se aplica lo que indiques aquí."
+        }
+      }
+    },
+    "neu_anlernen": {
+      "name": "Volver a aprender",
+      "description": "Olvida todo lo que ha aprendido un perfil y empieza a observar desde cero."
+    },
+    "zeiten": {
+      "name": "Cambiar tiempos",
+      "description": "Cambia el tiempo de aviso y la inactividad permitida de un perfil manual.",
+      "fields": {
+        "meldezeit": {
+          "name": "Avisar de un fallo tras",
+          "description": "El semáforo queda amarillo durante este tiempo y después se pone rojo. 0 avisa al instante."
+        },
+        "stillstand": {
+          "name": "El valor debe cambiar en un plazo de",
+          "description": "Cuánto tiempo puede permanecer igual el valor."
+        }
+      }
+    },
+    "nachts_offline": {
+      "name": "Desconectado de noche",
+      "description": "Define si es normal que un dispositivo esté desconectado mientras el sol está bajo, por ejemplo un inversor solar.",
+      "fields": {
+        "normal": {
+          "name": "Es normal",
+          "description": "Activado: de noche el semáforo se pone azul en vez de rojo. Desactivado: avisa también de noche."
+        }
+      }
+    },
+    "integration_neu_laden": {
+      "name": "Recargar integración",
+      "description": "Recarga la integración correspondiente al semáforo."
+    }
+  },
+  "exceptions": {
+    "keine_ampel": {
+      "message": "Elige un solo semáforo."
+    },
+    "nichts_zu_bestaetigen": {
+      "message": "Este semáforo no está ni rojo ni amarillo."
+    },
+    "lernt_nicht": {
+      "message": "Este perfil no aprende. Cámbialo primero a aprender."
+    },
+    "nicht_manuell": {
+      "message": "Este perfil aprende por sí mismo. Cámbialo primero a manual."
+    },
+    "nicht_neu_ladbar": {
+      "message": "Esta integración no se puede recargar. Solo sirve reiniciar Home Assistant."
+    }
+  },
+  "selector": {
+    "modus": {
+      "options": {
+        "lernen": "Aprendiendo",
+        "manuell": "Manual",
+        "neu": "Volver a aprender (olvidar lo aprendido)"
+      }
+    },
+    "board": {
+      "options": {
+        "aus": "Apagado",
+        "seite": "Página en la barra lateral y tarjeta",
+        "karte": "Solo tarjeta para tus propios paneles"
+      }
+    },
+    "zweck": {
+      "options": {
+        "entitaet": "La propia entidad",
+        "geraet": "El dispositivo correspondiente",
+        "integration": "La integración correspondiente"
+      }
+    },
+    "pruefungen": {
+      "options": {
+        "offline": "Desconectado (no disponible)",
+        "unbekannt": "Desconocido (sin valor)",
+        "wert": "Valores concretos",
+        "bereich": "Número de – a",
+        "unveraendert": "El valor debe cambiar con regularidad",
+        "zeitfenster": "Comprobar solo a ciertas horas"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "ampel": {
+        "state": {
+          "ok": "Correcto",
+          "gestoert": "Con problemas",
+          "ausfall": "Fallo",
+          "pause": "En pausa",
+          "start": "Iniciando"
+        }
+      },
+      "gesamt": {
+        "name": "Total",
+        "state": {
+          "ok": "Correcto",
+          "gestoert": "Con problemas",
+          "ausfall": "Fallo",
+          "pause": "En pausa",
+          "start": "Iniciando"
+        }
+      },
+      "home_assistant": {
+        "name": "Home Assistant",
+        "state": {
+          "startet": "Iniciando",
+          "laeuft_an": "Estabilizándose",
+          "laeuft": "En funcionamiento",
+          "wird_beendet": "Apagándose"
+        }
+      },
+      "ladezeit": {
+        "name": "Tiempo de carga"
+      },
+      "betrieb": {
+        "name": "Funcionamiento",
+        "state": {
+          "sucht": "Buscando entidades",
+          "lernt": "Aprendiendo",
+          "lernt_neu": "Aprendiendo de nuevo",
+          "auto": "Automático",
+          "manuell": "Manual",
+          "aus": "Apagado"
+        }
+      }
+    },
+    "switch": {
+      "ueberwachung": {
+        "name": "Supervisión"
+      }
+    },
+    "binary_sensor": {
+      "ausfall": {
+        "name": "Fallo"
+      }
+    }
+  }
+}

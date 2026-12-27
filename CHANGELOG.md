@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.6.0
+
+- Neuer Name: Ausfallwächter, bis 0.5.3 „HA Monitoring“. Beim Hinzufügen der Integration ziehen Profile,
+  Gelerntes, Verlauf und Ampeln von selbst mit um. Karten heißen jetzt `custom:ausfallwaechter-board`, Aktionen
+  beginnen mit `ausfallwaechter.`
+- Solange Home Assistant noch anläuft, sind die Ampeln grau. Blau heißt damit nur noch „kein Alarm“
+
 ## 0.5.3
 
 - Statistik, Verbrauchszähler und andere Helfer am Gerät werden nicht mehr als Anzeiger gewählt. Sie liefern

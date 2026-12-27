@@ -1,0 +1,339 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Ausfallwächter",
+        "description": "Configurez ensuite la surveillance avec « Ajouter un profil ».",
+        "data": {
+          "anlaufzeit": "Temps de stabilisation après le démarrage",
+          "board": "Tableau",
+          "neu_laden_knopf": "Bouton « Recharger » sur le tableau"
+        },
+        "data_description": {
+          "anlaufzeit": "Aucune panne n’est signalée pendant cette durée après le démarrage de Home Assistant, afin que toutes les intégrations puissent se charger.",
+          "board": "Affiche tous les voyants et les temps de chargement. La carte s’appelle custom:ausfallwaechter-board.",
+          "neu_laden_knopf": "Affiche sur les voyants rouges et jaunes un bouton qui recharge l’intégration concernée. Ausfallwächter ne recharge jamais rien de lui-même."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Ausfallwächter est déjà configuré."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Ausfallwächter",
+        "data": {
+          "anlaufzeit": "Temps de stabilisation après le démarrage",
+          "board": "Tableau",
+          "neu_laden_knopf": "Bouton « Recharger » sur le tableau"
+        },
+        "data_description": {
+          "anlaufzeit": "Aucune panne n’est signalée pendant cette durée après le démarrage de Home Assistant, afin que toutes les intégrations puissent se charger.",
+          "board": "Affiche tous les voyants et les temps de chargement. La carte s’appelle custom:ausfallwaechter-board.",
+          "neu_laden_knopf": "Affiche sur les voyants rouges et jaunes un bouton qui recharge l’intégration concernée. Ausfallwächter ne recharge jamais rien de lui-même."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "profil": {
+      "entry_type": "Profil",
+      "initiate_flow": {
+        "user": "Ajouter un profil",
+        "reconfigure": "Modifier le profil"
+      },
+      "step": {
+        "user": {
+          "title": "Ajouter un profil",
+          "menu_options": {
+            "entitaeten": "Choisir soi-même les entités",
+            "integration": "Choisir une intégration"
+          }
+        },
+        "integration": {
+          "title": "Choisir une intégration",
+          "data": {
+            "integrationen": "Intégrations",
+            "zweck": "Que représente le voyant ?"
+          },
+          "data_description": {
+            "integrationen": "Ausfallwächter choisit des entités adaptées. Vous pouvez les modifier à la page suivante.",
+            "zweck": "Un voyant commun par intégration ou un voyant distinct pour chacun de ses appareils."
+          }
+        },
+        "entitaeten": {
+          "title": "Ajouter un profil",
+          "data": {
+            "name": "Nom du profil",
+            "entitaeten": "Entités",
+            "zweck": "Que représente le voyant ?",
+            "pruefungen": "Qu’est-ce qui est vérifié ?",
+            "modus": "Mode",
+            "meldezeit": "Signaler une panne après"
+          },
+          "data_description": {
+            "modus": "Apprentissage : Ausfallwächter choisit lui-même les valeurs et les durées et les ajuste en continu. Manuel : seul ce que vous saisissez ici s’applique.",
+            "zweck": "Avec « appareil » et « intégration », les entités ne sont que des indicateurs et partagent un voyant. Il ne passe au rouge que si tous les indicateurs tombent en panne ; si seule une partie est touchée, il reste jaune.",
+            "meldezeit": "Le voyant reste jaune pendant cette durée, puis passe au rouge. 0 signale immédiatement.",
+            "entitaeten": "Toutes les entités de cette liste sont vérifiées selon les mêmes règles."
+          },
+          "sections": {
+            "mehr": {
+              "name": "Autres réglages",
+              "data": {
+                "ladezeit": "Évaluer le temps de chargement après le démarrage",
+                "aussetzer_lernen": "Apprendre les coupures régulières",
+                "aktivste_erneuern": "Choisir les valeurs les plus actives tous les … jours",
+                "haengt_ab_von": "Dépend de"
+              },
+              "data_description": {
+                "ladezeit": "À désactiver pour ce qui est hors ligne la nuit ou souvent et fausserait les temps de chargement. En dehors d’une plage horaire, cela ne compte de toute façon pas.",
+                "aussetzer_lernen": "Si un appareil décroche brièvement au moins trois fois pendant l’observation, c’est considéré comme normal. Le délai de signalement est alors porté à la coupure la plus longue plus 50 %. Les pannes de plus d’une heure ne sont jamais apprises.",
+                "aktivste_erneuern": "0 désactive cette fonction. Ausfallwächter compte quelles valeurs changent le plus souvent et les utilise comme indicateurs pour chaque appareil, la première fois après deux heures d’observation. Uniquement pour les appareils et les intégrations, et pas avec des valeurs précises ou des limites numériques.",
+                "haengt_ab_von": "Par exemple le switch ou le routeur. S’il tombe en panne, les appareils d’ici comptent comme conséquence : ils passent au bleu au lieu du rouge et ne signalent rien."
+              }
+            }
+          }
+        },
+        "reconfigure": {
+          "title": "Modifier le profil",
+          "description": "{gelernt}",
+          "data": {
+            "name": "Nom du profil",
+            "entitaeten": "Entités",
+            "zweck": "Que représente le voyant ?",
+            "pruefungen": "Qu’est-ce qui est vérifié ?",
+            "modus": "Mode",
+            "meldezeit": "Signaler une panne après"
+          },
+          "data_description": {
+            "modus": "Apprentissage : Ausfallwächter choisit lui-même les valeurs et les durées et les ajuste en continu. Manuel : seul ce que vous saisissez ici s’applique.",
+            "zweck": "Avec « appareil » et « intégration », les entités ne sont que des indicateurs et partagent un voyant. Il ne passe au rouge que si tous les indicateurs tombent en panne ; si seule une partie est touchée, il reste jaune.",
+            "meldezeit": "Le voyant reste jaune pendant cette durée, puis passe au rouge. 0 signale immédiatement.",
+            "entitaeten": "Toutes les entités de cette liste sont vérifiées selon les mêmes règles."
+          },
+          "sections": {
+            "mehr": {
+              "name": "Autres réglages",
+              "data": {
+                "ladezeit": "Évaluer le temps de chargement après le démarrage",
+                "aussetzer_lernen": "Apprendre les coupures régulières",
+                "aktivste_erneuern": "Choisir les valeurs les plus actives tous les … jours",
+                "haengt_ab_von": "Dépend de"
+              },
+              "data_description": {
+                "ladezeit": "À désactiver pour ce qui est hors ligne la nuit ou souvent et fausserait les temps de chargement. En dehors d’une plage horaire, cela ne compte de toute façon pas.",
+                "aussetzer_lernen": "Si un appareil décroche brièvement au moins trois fois pendant l’observation, c’est considéré comme normal. Le délai de signalement est alors porté à la coupure la plus longue plus 50 %. Les pannes de plus d’une heure ne sont jamais apprises.",
+                "aktivste_erneuern": "0 désactive cette fonction. Ausfallwächter compte quelles valeurs changent le plus souvent et les utilise comme indicateurs pour chaque appareil, la première fois après deux heures d’observation. Uniquement pour les appareils et les intégrations, et pas avec des valeurs précises ou des limites numériques.",
+                "haengt_ab_von": "Par exemple le switch ou le routeur. S’il tombe en panne, les appareils d’ici comptent comme conséquence : ils passent au bleu au lieu du rouge et ne signalent rien."
+              }
+            }
+          }
+        },
+        "details": {
+          "title": "Détails des vérifications",
+          "data": {
+            "werte_gut": "Seules ces valeurs sont en ordre",
+            "werte_schlecht": "Ces valeurs sont une panne",
+            "wert_min": "Valeur minimale autorisée",
+            "wert_max": "Valeur maximale autorisée",
+            "zeit_automatisch": "Déterminer la durée automatiquement",
+            "unveraendert_seit": "La valeur doit changer en l’espace de",
+            "zeit_von": "Vérifier seulement à partir de",
+            "zeit_bis": "Vérifier seulement jusqu’à"
+          },
+          "data_description": {
+            "werte_gut": "Valeurs telles que Home Assistant les enregistre en interne, par exemple on et off. Vous pouvez saisir les vôtres. Un seul des deux champs suffit.",
+            "zeit_automatisch": "Ausfallwächter observe pendant 24 heures combien de temps une valeur reste normalement inchangée et utilise la pause la plus longue plus 20 %. Ensuite, il continue d’ajuster la durée. Le réglage ci-dessous est alors ignoré.",
+            "unveraendert_seit": "Jours, heures, minutes et secondes. Si la valeur reste inchangée plus longtemps, le voyant passe au jaune. Pour les appareils et les intégrations, une seule valeur qui change suffit. Pour les valeurs qui ne changent presque jamais, n’utilisez pas cette vérification : le voyant est vert tant qu’il y a une valeur.",
+            "zeit_von": "En dehors de cette plage, le voyant est bleu. Elle peut passer minuit, par exemple de 22:00 à 06:00."
+          }
+        }
+      },
+      "error": {
+        "integration_fehlt": "Veuillez choisir au moins une intégration.",
+        "name_fehlt": "Veuillez saisir un nom.",
+        "name_vergeben": "Un profil portant ce nom existe déjà.",
+        "entitaet_fehlt": "Veuillez choisir au moins une entité.",
+        "eigene_entitaet": "Les voyants eux-mêmes ne peuvent pas être surveillés.",
+        "nichts_zu_pruefen": "Veuillez choisir au moins une vérification. La plage horaire seule ne vérifie rien.",
+        "wert_fehlt": "Veuillez saisir au moins une valeur dans l’un des deux champs.",
+        "wert_doppelt": "Une valeur ne peut pas être à la fois en ordre et une panne.",
+        "grenze_fehlt": "Veuillez saisir au moins une des deux limites.",
+        "grenze_verdreht": "La valeur maximale doit être supérieure à la valeur minimale.",
+        "dauer_fehlt": "Veuillez saisir une durée supérieure à zéro.",
+        "zeit_gleich": "Le début et la fin doivent être différents."
+      },
+      "abort": {
+        "reconfigure_successful": "Profil enregistré.",
+        "keine_integration": "Il n’y a encore aucune intégration avec des entités."
+      }
+    }
+  },
+  "services": {
+    "bestaetigen": {
+      "name": "Je suis au courant",
+      "description": "Marque un voyant rouge ou jaune comme connu. Il passe au bleu jusqu’à la fin de la durée ou jusqu’à ce que tout fonctionne à nouveau.",
+      "fields": {
+        "dauer": {
+          "name": "Durée",
+          "description": "Laisser vide : jusqu’à la fin de la panne."
+        }
+      }
+    },
+    "wieder_melden": {
+      "name": "Signaler à nouveau",
+      "description": "Retire la marque « Je suis au courant »."
+    },
+    "lernmodus": {
+      "name": "Mode d’apprentissage",
+      "description": "Passe un profil en apprentissage ou en manuel. En passant en manuel, les durées apprises restent comme valeurs fixes.",
+      "fields": {
+        "modus": {
+          "name": "Mode",
+          "description": "Apprentissage : Ausfallwächter choisit lui-même les valeurs et les durées et les ajuste en continu. Manuel : seul ce que vous saisissez ici s’applique."
+        }
+      }
+    },
+    "neu_anlernen": {
+      "name": "Réapprendre",
+      "description": "Oublie tout ce qu’un profil a appris et recommence l’observation à zéro."
+    },
+    "zeiten": {
+      "name": "Modifier les durées",
+      "description": "Modifie le délai de signalement et l’immobilité autorisée d’un profil manuel.",
+      "fields": {
+        "meldezeit": {
+          "name": "Signaler une panne après",
+          "description": "Le voyant reste jaune pendant cette durée, puis passe au rouge. 0 signale immédiatement."
+        },
+        "stillstand": {
+          "name": "La valeur doit changer en l’espace de",
+          "description": "Combien de temps la valeur peut rester inchangée."
+        }
+      }
+    },
+    "nachts_offline": {
+      "name": "Hors ligne la nuit",
+      "description": "Définit s’il est normal qu’un appareil soit hors ligne lorsque le soleil est bas, par exemple un onduleur solaire.",
+      "fields": {
+        "normal": {
+          "name": "Est normal",
+          "description": "Activé : la nuit, le voyant passe au bleu au lieu du rouge. Désactivé : signale aussi la nuit."
+        }
+      }
+    },
+    "integration_neu_laden": {
+      "name": "Recharger l’intégration",
+      "description": "Recharge l’intégration liée au voyant."
+    }
+  },
+  "exceptions": {
+    "keine_ampel": {
+      "message": "Veuillez choisir un seul voyant."
+    },
+    "nichts_zu_bestaetigen": {
+      "message": "Ce voyant n’est ni rouge ni jaune."
+    },
+    "lernt_nicht": {
+      "message": "Ce profil n’apprend pas. Passez-le d’abord en apprentissage."
+    },
+    "nicht_manuell": {
+      "message": "Ce profil apprend tout seul. Passez-le d’abord en manuel."
+    },
+    "nicht_neu_ladbar": {
+      "message": "Cette intégration ne peut pas être rechargée. Seul un redémarrage de Home Assistant peut aider."
+    }
+  },
+  "selector": {
+    "modus": {
+      "options": {
+        "lernen": "Apprentissage",
+        "manuell": "Manuel",
+        "neu": "Réapprendre (oublier ce qui a été appris)"
+      }
+    },
+    "board": {
+      "options": {
+        "aus": "Désactivé",
+        "seite": "Page dans la barre latérale et carte",
+        "karte": "Carte pour vos propres tableaux de bord uniquement"
+      }
+    },
+    "zweck": {
+      "options": {
+        "entitaet": "L’entité elle-même",
+        "geraet": "L’appareil concerné",
+        "integration": "L’intégration concernée"
+      }
+    },
+    "pruefungen": {
+      "options": {
+        "offline": "Hors ligne (indisponible)",
+        "unbekannt": "Inconnu (aucune valeur)",
+        "wert": "Valeurs précises",
+        "bereich": "Nombre de – à",
+        "unveraendert": "La valeur doit changer régulièrement",
+        "zeitfenster": "Vérifier seulement à certaines heures"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "ampel": {
+        "state": {
+          "ok": "En ordre",
+          "gestoert": "Perturbé",
+          "ausfall": "Panne",
+          "pause": "En pause",
+          "start": "Démarrage"
+        }
+      },
+      "gesamt": {
+        "name": "Ensemble",
+        "state": {
+          "ok": "En ordre",
+          "gestoert": "Perturbé",
+          "ausfall": "Panne",
+          "pause": "En pause",
+          "start": "Démarrage"
+        }
+      },
+      "home_assistant": {
+        "name": "Home Assistant",
+        "state": {
+          "startet": "Démarre",
+          "laeuft_an": "Se stabilise",
+          "laeuft": "En marche",
+          "wird_beendet": "S’arrête"
+        }
+      },
+      "ladezeit": {
+        "name": "Temps de chargement"
+      },
+      "betrieb": {
+        "name": "Fonctionnement",
+        "state": {
+          "sucht": "Recherche d’entités",
+          "lernt": "Apprentissage",
+          "lernt_neu": "Nouvel apprentissage",
+          "auto": "Auto",
+          "manuell": "Manuel",
+          "aus": "Désactivé"
+        }
+      }
+    },
+    "switch": {
+      "ueberwachung": {
+        "name": "Surveillance"
+      }
+    },
+    "binary_sensor": {
+      "ausfall": {
+        "name": "Panne"
+      }
+    }
+  }
+}

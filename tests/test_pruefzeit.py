@@ -6,7 +6,7 @@ from datetime import timedelta
 
 import pytest
 
-from custom_components.ha_monitoring.regeln import pruefzeit
+from custom_components.ausfallwaechter.regeln import pruefzeit
 
 from .test_integration import (
     ampel,

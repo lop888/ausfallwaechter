@@ -8,8 +8,8 @@ import pytest
 from homeassistant.core import State
 from homeassistant.util import dt as dt_util
 
-from custom_components.ha_monitoring.const import Grund, Status
-from custom_components.ha_monitoring.regeln import (
+from custom_components.ausfallwaechter.const import Grund, Status
+from custom_components.ausfallwaechter.regeln import (
     Ergebnis,
     Regel,
     pruefe,

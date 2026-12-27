@@ -1,0 +1,339 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Ausfallwächter",
+        "description": "Set up the monitoring itself afterwards with “Add profile”.",
+        "data": {
+          "anlaufzeit": "Settling time after startup",
+          "board": "Board",
+          "neu_laden_knopf": "“Reload” button on the board"
+        },
+        "data_description": {
+          "anlaufzeit": "No outages are reported for this long after Home Assistant has started, so that all integrations can load.",
+          "board": "Shows all lights and the loading times. The card is called custom:ausfallwaechter-board.",
+          "neu_laden_knopf": "Shows a button on red and yellow lights that reloads the integration behind them. Ausfallwächter never reloads anything by itself."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Ausfallwächter is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Ausfallwächter",
+        "data": {
+          "anlaufzeit": "Settling time after startup",
+          "board": "Board",
+          "neu_laden_knopf": "“Reload” button on the board"
+        },
+        "data_description": {
+          "anlaufzeit": "No outages are reported for this long after Home Assistant has started, so that all integrations can load.",
+          "board": "Shows all lights and the loading times. The card is called custom:ausfallwaechter-board.",
+          "neu_laden_knopf": "Shows a button on red and yellow lights that reloads the integration behind them. Ausfallwächter never reloads anything by itself."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "profil": {
+      "entry_type": "Profile",
+      "initiate_flow": {
+        "user": "Add profile",
+        "reconfigure": "Change profile"
+      },
+      "step": {
+        "user": {
+          "title": "Add profile",
+          "menu_options": {
+            "entitaeten": "Choose entities yourself",
+            "integration": "Choose an integration"
+          }
+        },
+        "integration": {
+          "title": "Choose an integration",
+          "data": {
+            "integrationen": "Integrations",
+            "zweck": "What does the light stand for?"
+          },
+          "data_description": {
+            "integrationen": "Ausfallwächter picks suitable entities. You can change them on the next page.",
+            "zweck": "One shared light per integration, or a separate one for each device in it."
+          }
+        },
+        "entitaeten": {
+          "title": "Add profile",
+          "data": {
+            "name": "Profile name",
+            "entitaeten": "Entities",
+            "zweck": "What does the light stand for?",
+            "pruefungen": "What is checked?",
+            "modus": "Mode",
+            "meldezeit": "Report an outage after"
+          },
+          "data_description": {
+            "modus": "Learning: Ausfallwächter picks values and times itself and keeps adjusting them. Manual: only what you enter here applies.",
+            "zweck": "With “device” and “integration” the entities are only indicators and share one light. It turns red only when all indicators fail; if only some fail, it stays yellow.",
+            "meldezeit": "The light stays yellow for this long, then turns red. 0 reports at once.",
+            "entitaeten": "All entities listed here are checked by the same rules."
+          },
+          "sections": {
+            "mehr": {
+              "name": "More settings",
+              "data": {
+                "ladezeit": "Rate the loading time after startup",
+                "aussetzer_lernen": "Learn regular dropouts",
+                "aktivste_erneuern": "Pick the most active values every … days",
+                "haengt_ab_von": "Depends on"
+              },
+              "data_description": {
+                "ladezeit": "Turn off for anything that is offline at night or often and would distort the loading times. Outside a time window it does not count anyway.",
+                "aussetzer_lernen": "If a device briefly drops out at least three times while being watched, that counts as normal. The reporting delay is then extended to the longest dropout plus 50 %. Outages of more than one hour are never learned.",
+                "aktivste_erneuern": "0 turns it off. Ausfallwächter counts which values change most often and uses those as indicators for each device, for the first time after watching for two hours. Only for devices and integrations, and not together with certain values or number limits.",
+                "haengt_ab_von": "For example the switch or the router. If that fails, the devices here count as a consequence: they turn blue instead of red and report nothing."
+              }
+            }
+          }
+        },
+        "reconfigure": {
+          "title": "Change profile",
+          "description": "{gelernt}",
+          "data": {
+            "name": "Profile name",
+            "entitaeten": "Entities",
+            "zweck": "What does the light stand for?",
+            "pruefungen": "What is checked?",
+            "modus": "Mode",
+            "meldezeit": "Report an outage after"
+          },
+          "data_description": {
+            "modus": "Learning: Ausfallwächter picks values and times itself and keeps adjusting them. Manual: only what you enter here applies.",
+            "zweck": "With “device” and “integration” the entities are only indicators and share one light. It turns red only when all indicators fail; if only some fail, it stays yellow.",
+            "meldezeit": "The light stays yellow for this long, then turns red. 0 reports at once.",
+            "entitaeten": "All entities listed here are checked by the same rules."
+          },
+          "sections": {
+            "mehr": {
+              "name": "More settings",
+              "data": {
+                "ladezeit": "Rate the loading time after startup",
+                "aussetzer_lernen": "Learn regular dropouts",
+                "aktivste_erneuern": "Pick the most active values every … days",
+                "haengt_ab_von": "Depends on"
+              },
+              "data_description": {
+                "ladezeit": "Turn off for anything that is offline at night or often and would distort the loading times. Outside a time window it does not count anyway.",
+                "aussetzer_lernen": "If a device briefly drops out at least three times while being watched, that counts as normal. The reporting delay is then extended to the longest dropout plus 50 %. Outages of more than one hour are never learned.",
+                "aktivste_erneuern": "0 turns it off. Ausfallwächter counts which values change most often and uses those as indicators for each device, for the first time after watching for two hours. Only for devices and integrations, and not together with certain values or number limits.",
+                "haengt_ab_von": "For example the switch or the router. If that fails, the devices here count as a consequence: they turn blue instead of red and report nothing."
+              }
+            }
+          }
+        },
+        "details": {
+          "title": "Details for the checks",
+          "data": {
+            "werte_gut": "Only these values are fine",
+            "werte_schlecht": "These values are an outage",
+            "wert_min": "Lowest allowed value",
+            "wert_max": "Highest allowed value",
+            "zeit_automatisch": "Determine the time automatically",
+            "unveraendert_seit": "The value must change within",
+            "zeit_von": "Only check from",
+            "zeit_bis": "Only check until"
+          },
+          "data_description": {
+            "werte_gut": "Values as Home Assistant stores them internally, for example on and off. You can type your own. One of the two fields is enough.",
+            "zeit_automatisch": "Ausfallwächter watches for 24 hours how long a value normally stands still and uses the longest pause plus 20 %. After that it keeps adjusting the time. The setting below is then ignored.",
+            "unveraendert_seit": "Days, hours, minutes and seconds. If the value stands still for longer, the light turns yellow. For devices and integrations one changing value is enough. For values that hardly ever change, leave this check out: the light is then green as long as there is a value.",
+            "zeit_von": "Outside this time the light is blue. It may span midnight, for example 22:00 to 06:00."
+          }
+        }
+      },
+      "error": {
+        "integration_fehlt": "Please choose at least one integration.",
+        "name_fehlt": "Please enter a name.",
+        "name_vergeben": "A profile with this name already exists.",
+        "entitaet_fehlt": "Please choose at least one entity.",
+        "eigene_entitaet": "The lights themselves cannot be monitored.",
+        "nichts_zu_pruefen": "Please choose at least one check. The time window alone checks nothing.",
+        "wert_fehlt": "Please enter at least one value in one of the two fields.",
+        "wert_doppelt": "A value cannot be both fine and an outage.",
+        "grenze_fehlt": "Please enter at least one of the two limits.",
+        "grenze_verdreht": "The highest value must be above the lowest.",
+        "dauer_fehlt": "Please enter a duration above zero.",
+        "zeit_gleich": "Start and end must differ."
+      },
+      "abort": {
+        "reconfigure_successful": "Profile saved.",
+        "keine_integration": "There is no integration with entities yet."
+      }
+    }
+  },
+  "services": {
+    "bestaetigen": {
+      "name": "I know already",
+      "description": "Mark a red or yellow light as known. It turns blue until the time is up or everything works again.",
+      "fields": {
+        "dauer": {
+          "name": "Duration",
+          "description": "Leave empty: until the outage is over."
+        }
+      }
+    },
+    "wieder_melden": {
+      "name": "Report again",
+      "description": "Remove the “I know already” mark."
+    },
+    "lernmodus": {
+      "name": "Learning mode",
+      "description": "Switch a profile to learning or manual. When switching to manual, the learned times stay as fixed values.",
+      "fields": {
+        "modus": {
+          "name": "Mode",
+          "description": "Learning: Ausfallwächter picks values and times itself and keeps adjusting them. Manual: only what you enter here applies."
+        }
+      }
+    },
+    "neu_anlernen": {
+      "name": "Learn again",
+      "description": "Forget everything a profile has learned and start watching from scratch."
+    },
+    "zeiten": {
+      "name": "Change times",
+      "description": "Change the reporting delay and the allowed standstill of a manual profile.",
+      "fields": {
+        "meldezeit": {
+          "name": "Report an outage after",
+          "description": "The light stays yellow for this long, then turns red. 0 reports at once."
+        },
+        "stillstand": {
+          "name": "The value must change within",
+          "description": "How long the value may stand still."
+        }
+      }
+    },
+    "nachts_offline": {
+      "name": "Offline at night",
+      "description": "Set whether it is normal for a device to be offline while the sun is low, for example a solar inverter.",
+      "fields": {
+        "normal": {
+          "name": "Is normal",
+          "description": "On: at night the light turns blue instead of red. Off: report at night too."
+        }
+      }
+    },
+    "integration_neu_laden": {
+      "name": "Reload integration",
+      "description": "Reload the integration behind the light."
+    }
+  },
+  "exceptions": {
+    "keine_ampel": {
+      "message": "Please choose a single light."
+    },
+    "nichts_zu_bestaetigen": {
+      "message": "This light is neither red nor yellow."
+    },
+    "lernt_nicht": {
+      "message": "This profile does not learn. Switch it to learning first."
+    },
+    "nicht_manuell": {
+      "message": "This profile learns by itself. Switch it to manual first."
+    },
+    "nicht_neu_ladbar": {
+      "message": "This integration cannot be reloaded. Only restarting Home Assistant will help."
+    }
+  },
+  "selector": {
+    "modus": {
+      "options": {
+        "lernen": "Learning",
+        "manuell": "Manual",
+        "neu": "Learn again (forget what was learned)"
+      }
+    },
+    "board": {
+      "options": {
+        "aus": "Off",
+        "seite": "Page in the sidebar and card",
+        "karte": "Card for your own dashboards only"
+      }
+    },
+    "zweck": {
+      "options": {
+        "entitaet": "The entity itself",
+        "geraet": "The device behind it",
+        "integration": "The integration behind it"
+      }
+    },
+    "pruefungen": {
+      "options": {
+        "offline": "Offline (unavailable)",
+        "unbekannt": "Unknown (no value)",
+        "wert": "Certain values",
+        "bereich": "Number from – to",
+        "unveraendert": "Value must change regularly",
+        "zeitfenster": "Only check at certain times"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "ampel": {
+        "state": {
+          "ok": "OK",
+          "gestoert": "Disturbed",
+          "ausfall": "Outage",
+          "pause": "Paused",
+          "start": "Starting up"
+        }
+      },
+      "gesamt": {
+        "name": "Overall",
+        "state": {
+          "ok": "OK",
+          "gestoert": "Disturbed",
+          "ausfall": "Outage",
+          "pause": "Paused",
+          "start": "Starting up"
+        }
+      },
+      "home_assistant": {
+        "name": "Home Assistant",
+        "state": {
+          "startet": "Starting",
+          "laeuft_an": "Settling",
+          "laeuft": "Running",
+          "wird_beendet": "Shutting down"
+        }
+      },
+      "ladezeit": {
+        "name": "Loading time"
+      },
+      "betrieb": {
+        "name": "Operation",
+        "state": {
+          "sucht": "Finding entities",
+          "lernt": "Learning",
+          "lernt_neu": "Learning again",
+          "auto": "Auto",
+          "manuell": "Manual",
+          "aus": "Off"
+        }
+      }
+    },
+    "switch": {
+      "ueberwachung": {
+        "name": "Monitoring"
+      }
+    },
+    "binary_sensor": {
+      "ausfall": {
+        "name": "Outage"
+      }
+    }
+  }
+}

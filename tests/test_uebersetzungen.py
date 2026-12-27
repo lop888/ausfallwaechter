@@ -9,16 +9,16 @@ from pathlib import Path
 
 import pytest
 
-from custom_components.ha_monitoring.const import (
+from custom_components.ausfallwaechter.const import (
     PRUEFUNGEN,
     ZWECKE,
     Betrieb,
     Grund,
     Status,
 )
-from custom_components.ha_monitoring.texte import _TEXTE, _texte
+from custom_components.ausfallwaechter.texte import _TEXTE, _texte
 
-INTEGRATION = Path(__file__).parent.parent / "custom_components/ha_monitoring"
+INTEGRATION = Path(__file__).parent.parent / "custom_components/ausfallwaechter"
 SPRACHEN = sorted(p.stem for p in (INTEGRATION / "translations").glob("*.json"))
 
 
@@ -71,7 +71,7 @@ def test_meldungen(sprache: str) -> None:
         assert "Haus" in texte[key].format(was="Haus", wert="1", ursache="x")
 
 
-BOARD = INTEGRATION / "www/ha-monitoring-board.js"
+BOARD = INTEGRATION / "www/ausfallwaechter-board.js"
 BOARD_SPRACHEN = {p.stem: p for p in (INTEGRATION / "www/sprachen").glob("*.json")}
 
 

@@ -8,7 +8,7 @@ import pytest
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.ha_monitoring.waechter import Waechter
+from custom_components.ausfallwaechter.waechter import Waechter
 
 try:
     from pytest_homeassistant.common import (

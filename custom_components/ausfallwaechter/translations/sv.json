@@ -1,0 +1,339 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Ausfallwächter",
+        "description": "Ställ sedan in själva övervakningen med ”Lägg till profil”.",
+        "data": {
+          "anlaufzeit": "Inkörningstid efter start",
+          "board": "Panel",
+          "neu_laden_knopf": "Knappen ”Ladda om” på panelen"
+        },
+        "data_description": {
+          "anlaufzeit": "Så länge efter att Home Assistant har startat rapporteras inga avbrott, så att alla integrationer hinner ladda.",
+          "board": "Visar alla lampor och laddningstiderna. Kortet heter custom:ausfallwaechter-board.",
+          "neu_laden_knopf": "Visar en knapp på röda och gula lampor som laddar om integrationen bakom. Ausfallwächter laddar aldrig om något på egen hand."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Ausfallwächter är redan konfigurerad."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Ausfallwächter",
+        "data": {
+          "anlaufzeit": "Inkörningstid efter start",
+          "board": "Panel",
+          "neu_laden_knopf": "Knappen ”Ladda om” på panelen"
+        },
+        "data_description": {
+          "anlaufzeit": "Så länge efter att Home Assistant har startat rapporteras inga avbrott, så att alla integrationer hinner ladda.",
+          "board": "Visar alla lampor och laddningstiderna. Kortet heter custom:ausfallwaechter-board.",
+          "neu_laden_knopf": "Visar en knapp på röda och gula lampor som laddar om integrationen bakom. Ausfallwächter laddar aldrig om något på egen hand."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "profil": {
+      "entry_type": "Profil",
+      "initiate_flow": {
+        "user": "Lägg till profil",
+        "reconfigure": "Ändra profil"
+      },
+      "step": {
+        "user": {
+          "title": "Lägg till profil",
+          "menu_options": {
+            "entitaeten": "Välj entiteter själv",
+            "integration": "Välj en integration"
+          }
+        },
+        "integration": {
+          "title": "Välj en integration",
+          "data": {
+            "integrationen": "Integrationer",
+            "zweck": "Vad står lampan för?"
+          },
+          "data_description": {
+            "integrationen": "Ausfallwächter väljer lämpliga entiteter. Du kan ändra dem på nästa sida.",
+            "zweck": "En gemensam lampa per integration eller en egen för varje enhet i den."
+          }
+        },
+        "entitaeten": {
+          "title": "Lägg till profil",
+          "data": {
+            "name": "Profilnamn",
+            "entitaeten": "Entiteter",
+            "zweck": "Vad står lampan för?",
+            "pruefungen": "Vad kontrolleras?",
+            "modus": "Läge",
+            "meldezeit": "Rapportera avbrott efter"
+          },
+          "data_description": {
+            "modus": "Lär sig: Ausfallwächter väljer själv värden och tider och justerar dem löpande. Manuellt: endast det du anger här gäller.",
+            "zweck": "Med ”enhet” och ”integration” är entiteterna bara indikatorer och delar en lampa. Den blir röd först när alla indikatorer faller bort; om bara några gör det förblir den gul.",
+            "meldezeit": "Lampan är gul så här länge och blir sedan röd. 0 rapporterar genast.",
+            "entitaeten": "Alla entiteter i listan kontrolleras enligt samma regler."
+          },
+          "sections": {
+            "mehr": {
+              "name": "Fler inställningar",
+              "data": {
+                "ladezeit": "Bedöm laddningstiden efter start",
+                "aussetzer_lernen": "Lär in regelbundna bortfall",
+                "aktivste_erneuern": "Välj de mest aktiva värdena var … dag",
+                "haengt_ab_von": "Beror på"
+              },
+              "data_description": {
+                "ladezeit": "Stäng av för sådant som är offline på natten eller ofta och skulle snedvrida laddningstiderna. Utanför ett tidsfönster räknas det ändå inte.",
+                "aussetzer_lernen": "Om en enhet faller bort kort minst tre gånger under observationen räknas det som normalt. Rapporttiden förlängs då till det längsta bortfallet plus 50 %. Avbrott på mer än en timme lärs aldrig in.",
+                "aktivste_erneuern": "0 stänger av. Ausfallwächter räknar vilka värden som ändras oftast och använder dem som indikatorer för varje enhet, första gången efter två timmars observation. Endast för enheter och integrationer, och inte tillsammans med bestämda värden eller talgränser.",
+                "haengt_ab_von": "Till exempel switchen eller routern. Om den faller bort räknas enheterna här som en följd: de blir blå i stället för röda och rapporterar inget."
+              }
+            }
+          }
+        },
+        "reconfigure": {
+          "title": "Ändra profil",
+          "description": "{gelernt}",
+          "data": {
+            "name": "Profilnamn",
+            "entitaeten": "Entiteter",
+            "zweck": "Vad står lampan för?",
+            "pruefungen": "Vad kontrolleras?",
+            "modus": "Läge",
+            "meldezeit": "Rapportera avbrott efter"
+          },
+          "data_description": {
+            "modus": "Lär sig: Ausfallwächter väljer själv värden och tider och justerar dem löpande. Manuellt: endast det du anger här gäller.",
+            "zweck": "Med ”enhet” och ”integration” är entiteterna bara indikatorer och delar en lampa. Den blir röd först när alla indikatorer faller bort; om bara några gör det förblir den gul.",
+            "meldezeit": "Lampan är gul så här länge och blir sedan röd. 0 rapporterar genast.",
+            "entitaeten": "Alla entiteter i listan kontrolleras enligt samma regler."
+          },
+          "sections": {
+            "mehr": {
+              "name": "Fler inställningar",
+              "data": {
+                "ladezeit": "Bedöm laddningstiden efter start",
+                "aussetzer_lernen": "Lär in regelbundna bortfall",
+                "aktivste_erneuern": "Välj de mest aktiva värdena var … dag",
+                "haengt_ab_von": "Beror på"
+              },
+              "data_description": {
+                "ladezeit": "Stäng av för sådant som är offline på natten eller ofta och skulle snedvrida laddningstiderna. Utanför ett tidsfönster räknas det ändå inte.",
+                "aussetzer_lernen": "Om en enhet faller bort kort minst tre gånger under observationen räknas det som normalt. Rapporttiden förlängs då till det längsta bortfallet plus 50 %. Avbrott på mer än en timme lärs aldrig in.",
+                "aktivste_erneuern": "0 stänger av. Ausfallwächter räknar vilka värden som ändras oftast och använder dem som indikatorer för varje enhet, första gången efter två timmars observation. Endast för enheter och integrationer, och inte tillsammans med bestämda värden eller talgränser.",
+                "haengt_ab_von": "Till exempel switchen eller routern. Om den faller bort räknas enheterna här som en följd: de blir blå i stället för röda och rapporterar inget."
+              }
+            }
+          }
+        },
+        "details": {
+          "title": "Detaljer för kontrollerna",
+          "data": {
+            "werte_gut": "Endast dessa värden är OK",
+            "werte_schlecht": "Dessa värden är ett avbrott",
+            "wert_min": "Lägsta tillåtna värde",
+            "wert_max": "Högsta tillåtna värde",
+            "zeit_automatisch": "Bestäm tiden automatiskt",
+            "unveraendert_seit": "Värdet måste ändras inom",
+            "zeit_von": "Kontrollera endast från",
+            "zeit_bis": "Kontrollera endast till"
+          },
+          "data_description": {
+            "werte_gut": "Värden så som Home Assistant sparar dem internt, till exempel on och off. Du kan skriva egna. Ett av de två fälten räcker.",
+            "zeit_automatisch": "Ausfallwächter observerar i 24 timmar hur länge ett värde normalt står still och använder den längsta pausen plus 20 %. Därefter fortsätter tiden att justeras. Inställningen nedan ignoreras då.",
+            "unveraendert_seit": "Dagar, timmar, minuter och sekunder. Om värdet står still längre blir lampan gul. För enheter och integrationer räcker ett värde som ändras. För värden som nästan aldrig ändras bör du utelämna kontrollen: lampan är då grön så länge det finns ett värde.",
+            "zeit_von": "Utanför denna tid är lampan blå. Den får gå över midnatt, till exempel 22:00 till 06:00."
+          }
+        }
+      },
+      "error": {
+        "integration_fehlt": "Välj minst en integration.",
+        "name_fehlt": "Ange ett namn.",
+        "name_vergeben": "Det finns redan en profil med detta namn.",
+        "entitaet_fehlt": "Välj minst en entitet.",
+        "eigene_entitaet": "Själva lamporna kan inte övervakas.",
+        "nichts_zu_pruefen": "Välj minst en kontroll. Enbart tidsfönstret kontrollerar ingenting.",
+        "wert_fehlt": "Ange minst ett värde i ett av de två fälten.",
+        "wert_doppelt": "Ett värde kan inte både vara OK och ett avbrott.",
+        "grenze_fehlt": "Ange minst en av de två gränserna.",
+        "grenze_verdreht": "Det högsta värdet måste vara större än det lägsta.",
+        "dauer_fehlt": "Ange en tid som är längre än noll.",
+        "zeit_gleich": "Start och slut måste vara olika."
+      },
+      "abort": {
+        "reconfigure_successful": "Profilen har sparats.",
+        "keine_integration": "Det finns ännu ingen integration med entiteter."
+      }
+    }
+  },
+  "services": {
+    "bestaetigen": {
+      "name": "Det vet jag redan",
+      "description": "Markerar en röd eller gul lampa som känd. Den blir blå tills tiden är ute eller allt fungerar igen.",
+      "fields": {
+        "dauer": {
+          "name": "Varaktighet",
+          "description": "Lämna tomt: tills avbrottet är över."
+        }
+      }
+    },
+    "wieder_melden": {
+      "name": "Rapportera igen",
+      "description": "Tar bort markeringen ”Det vet jag redan”."
+    },
+    "lernmodus": {
+      "name": "Inlärningsläge",
+      "description": "Växlar en profil till inlärning eller manuellt. Vid växling till manuellt ligger de inlärda tiderna kvar som fasta värden.",
+      "fields": {
+        "modus": {
+          "name": "Läge",
+          "description": "Lär sig: Ausfallwächter väljer själv värden och tider och justerar dem löpande. Manuellt: endast det du anger här gäller."
+        }
+      }
+    },
+    "neu_anlernen": {
+      "name": "Lär på nytt",
+      "description": "Glömmer allt som en profil har lärt sig och börjar observera från början."
+    },
+    "zeiten": {
+      "name": "Ändra tider",
+      "description": "Ändrar rapporttiden och det tillåtna stilleståndet för en manuell profil.",
+      "fields": {
+        "meldezeit": {
+          "name": "Rapportera avbrott efter",
+          "description": "Lampan är gul så här länge och blir sedan röd. 0 rapporterar genast."
+        },
+        "stillstand": {
+          "name": "Värdet måste ändras inom",
+          "description": "Hur länge värdet får stå still."
+        }
+      }
+    },
+    "nachts_offline": {
+      "name": "Offline på natten",
+      "description": "Anger om det är normalt att en enhet är offline när solen står lågt, till exempel en växelriktare.",
+      "fields": {
+        "normal": {
+          "name": "Är normalt",
+          "description": "På: på natten blir lampan blå i stället för röd. Av: rapportera även på natten."
+        }
+      }
+    },
+    "integration_neu_laden": {
+      "name": "Ladda om integrationen",
+      "description": "Laddar om integrationen bakom lampan."
+    }
+  },
+  "exceptions": {
+    "keine_ampel": {
+      "message": "Välj en enda lampa."
+    },
+    "nichts_zu_bestaetigen": {
+      "message": "Den här lampan är varken röd eller gul."
+    },
+    "lernt_nicht": {
+      "message": "Den här profilen lär sig inte. Växla den till inlärning först."
+    },
+    "nicht_manuell": {
+      "message": "Den här profilen lär sig själv. Växla den till manuellt först."
+    },
+    "nicht_neu_ladbar": {
+      "message": "Den här integrationen kan inte laddas om. Bara en omstart av Home Assistant hjälper."
+    }
+  },
+  "selector": {
+    "modus": {
+      "options": {
+        "lernen": "Lär sig",
+        "manuell": "Manuellt",
+        "neu": "Lär på nytt (glöm det inlärda)"
+      }
+    },
+    "board": {
+      "options": {
+        "aus": "Av",
+        "seite": "Sida i sidofältet och kort",
+        "karte": "Endast kort för egna översikter"
+      }
+    },
+    "zweck": {
+      "options": {
+        "entitaet": "Själva entiteten",
+        "geraet": "Enheten bakom",
+        "integration": "Integrationen bakom"
+      }
+    },
+    "pruefungen": {
+      "options": {
+        "offline": "Offline (otillgänglig)",
+        "unbekannt": "Okänt (inget värde)",
+        "wert": "Bestämda värden",
+        "bereich": "Tal från – till",
+        "unveraendert": "Värdet måste ändras regelbundet",
+        "zeitfenster": "Kontrollera endast vissa tider"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "ampel": {
+        "state": {
+          "ok": "OK",
+          "gestoert": "Störd",
+          "ausfall": "Avbrott",
+          "pause": "Pausad",
+          "start": "Startar"
+        }
+      },
+      "gesamt": {
+        "name": "Totalt",
+        "state": {
+          "ok": "OK",
+          "gestoert": "Störd",
+          "ausfall": "Avbrott",
+          "pause": "Pausad",
+          "start": "Startar"
+        }
+      },
+      "home_assistant": {
+        "name": "Home Assistant",
+        "state": {
+          "startet": "Startar",
+          "laeuft_an": "Kör igång",
+          "laeuft": "Körs",
+          "wird_beendet": "Stängs av"
+        }
+      },
+      "ladezeit": {
+        "name": "Laddningstid"
+      },
+      "betrieb": {
+        "name": "Drift",
+        "state": {
+          "sucht": "Söker entiteter",
+          "lernt": "Lär sig",
+          "lernt_neu": "Lär sig på nytt",
+          "auto": "Auto",
+          "manuell": "Manuellt",
+          "aus": "Av"
+        }
+      }
+    },
+    "switch": {
+      "ueberwachung": {
+        "name": "Övervakning"
+      }
+    },
+    "binary_sensor": {
+      "ausfall": {
+        "name": "Avbrott"
+      }
+    }
+  }
+}

@@ -67,7 +67,7 @@ async def test_markdown_zeigt_alle_ampeln(hass: HomeAssistant) -> None:
 
 def test_ansichten_und_bilder_stimmen() -> None:
     board = (
-        WURZEL / "custom_components/ha_monitoring/www/ha-monitoring-board.js"
+        WURZEL / "custom_components/ausfallwaechter/www/ausfallwaechter-board.js"
     ).read_text()
     block = re.search(r"const ANSICHTEN = \{(.*?)\n\};", board, re.DOTALL)
     assert block
@@ -80,6 +80,6 @@ def test_ansichten_und_bilder_stimmen() -> None:
 
 def test_aktionen_stehen_alle_da() -> None:
     dienste = yaml.safe_load(
-        (WURZEL / "custom_components/ha_monitoring/services.yaml").read_text()
+        (WURZEL / "custom_components/ausfallwaechter/services.yaml").read_text()
     )
-    assert set(re.findall(r"`ha_monitoring\.(\w+)`", README)) == set(dienste)
+    assert set(re.findall(r"`ausfallwaechter\.(\w+)`", README)) == set(dienste)

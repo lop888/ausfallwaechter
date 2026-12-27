@@ -1,12 +1,12 @@
-# HA Monitoring
+# Ausfallwächter
 
 Home-Assistant-Integration, die Integrationen, Geräte und einzelne Entitäten überwacht und jede mit
 einer **Ampel** zeigt: Was ist ausgefallen, seit wann, und was ist nur die Folge davon? Welche Werte
 sich als Anzeiger eignen und welche Pausen normal sind, lernt sie in den ersten 24 Stunden selbst.
 
-> **Status: frühe Version (0.5.x).** Sie ist neu und bisher nur in einem Haushalt im Einsatz. Lernzeit
+> **Status: frühe Version (0.6.x).** Sie ist neu und bisher nur in einem Haushalt im Einsatz. Lernzeit
 > und Nächte sind bisher nur mit vorgespulter Uhr getestet. Rückmeldungen gern als
-> [Issue](https://github.com/lop888/ha_monitoring/issues).
+> [Issue](https://github.com/lop888/ausfallwaechter/issues).
 
 *English summary: see [below](#english-summary).*
 
@@ -15,7 +15,7 @@ sich als Anzeiger eignen und welche Pausen normal sind, lernt sie in den ersten 
 ## Was es kann
 
 - **Schnell eingerichtet:** Integration aus der Liste wählen und bestätigen. Passende Entitäten sucht
-  HA Monitoring selbst heraus.
+  der Ausfallwächter selbst heraus.
 - **Lernt mit:** wählt die aktivsten Werte, misst die üblichen Pausen und merkt sich Geräte, die
   regelmäßig kurz aussetzen. Wer das nicht möchte, stellt ein Profil auf „Manuell“.
 - **Kein Fehlalarm beim Neustart:** Start und Ende von Home Assistant werden erkannt, gemeldet wird
@@ -36,7 +36,7 @@ sich als Anzeiger eignen und welche Pausen normal sind, lernt sie in den ersten 
 | Gelb | `gestoert` | Wert steht still, die Meldezeit läuft noch oder nur ein Teil der Anzeiger ist weg |
 | Rot | `ausfall` | Ausfall, länger als die Meldezeit |
 | Blau | `pause` | kein Alarm: lernt noch, geplant offline, bekannt, Folge eines anderen Ausfalls oder nicht geprüft |
-| Blau | `start` | Home Assistant läuft noch an |
+| Grau | `start` | Home Assistant läuft noch an |
 
 ## Voraussetzungen
 
@@ -47,26 +47,38 @@ Home Assistant **2026.8** oder neuer. Weitere Hardware oder Dienste sind nicht n
 **Marketplace (ab Home Assistant 2026.11)**
 
 1. Einstellungen → Marketplace → **Über Link hinzufügen**
-2. `https://github.com/lop888/ha_monitoring` eintragen und **Hinzufügen** wählen. Dafür muss Home
+2. `https://github.com/lop888/ausfallwaechter` eintragen und **Hinzufügen** wählen. Dafür muss Home
    Assistant einmalig mit GitHub verbunden werden.
-3. HA Monitoring öffnen und installieren. Verlangt Home Assistant danach einen Neustart, neu starten.
+3. „Ausfallwächter“ öffnen und installieren. Verlangt Home Assistant danach einen Neustart, neu starten.
 
 Direkt dorthin führt auch dieser Link:
-[HA Monitoring im eigenen Home Assistant öffnen](https://my.home-assistant.io/redirect/hacs_repository/?owner=lop888&repository=ha_monitoring&category=integration)
+[Ausfallwächter im eigenen Home Assistant öffnen](https://my.home-assistant.io/redirect/hacs_repository/?owner=lop888&repository=ausfallwaechter&category=integration)
 
 **HACS (Home Assistant 2026.8 bis 2026.10)**
 
 HACS → ⋮ → Benutzerdefinierte Repositories → den Link von oben mit Typ *Integration* hinzufügen,
-HA Monitoring herunterladen, Home Assistant neu starten.
+„Ausfallwächter“ herunterladen, Home Assistant neu starten.
 
 **Von Hand**
 
-Den Ordner `custom_components/ha_monitoring` nach `/config/custom_components/` kopieren und Home
+Den Ordner `custom_components/ausfallwaechter` nach `/config/custom_components/` kopieren und Home
 Assistant neu starten.
+
+## Umzug von HA Monitoring
+
+Bis Version 0.5 hieß der Ausfallwächter „HA Monitoring“. Wer die alte Fassung noch hat:
+
+1. Den Ausfallwächter zusätzlich installieren.
+2. Unter Einstellungen → Geräte & Dienste die Integration „Ausfallwächter“ hinzufügen.
+
+Dabei ziehen alle Profile, das Gelernte, der Verlauf und die Ampeln mit um. Ihre Namen bleiben gleich,
+der alte Eintrag verschwindet. Danach lässt sich HA Monitoring im Marketplace deinstallieren. In eigenen
+Dashboards und Automationen heißt die Karte jetzt `custom:ausfallwaechter-board`, und die Aktionen
+beginnen mit `ausfallwaechter.`
 
 ## Einrichtung
 
-1. Einstellungen → Geräte & Dienste → **Integration hinzufügen** → „HA Monitoring“
+1. Einstellungen → Geräte & Dienste → **Integration hinzufügen** → „Ausfallwächter“
 2. **Profil hinzufügen** und wählen:
    - **Integration auswählen:** eine oder mehrere Integrationen aus der Liste. Passende Entitäten
      sind auf der nächsten Seite schon eingetragen und lassen sich ändern.
@@ -112,7 +124,7 @@ die Ampel grün, solange ein Wert da ist.
 Jedes Profil hat einen Modus, einstellbar im Profil und am Board (Übersicht → „Profile“ → Gruppe
 aufklappen):
 
-- **Lernen:** HA Monitoring wählt Werte und Zeiten selbst und passt sie an.
+- **Lernen:** Der Ausfallwächter wählt Werte und Zeiten selbst und passt sie an.
 - **Manuell:** Es gelten nur die eigenen Angaben. Beim Umschalten am Board bleiben die gelernten Zeiten
   als feste Werte stehen und lassen sich dort mit − und + ändern.
 - **Neu anlernen** vergisst das Gelernte und beobachtet von vorn, zum Beispiel nach dem Umzug eines
@@ -139,8 +151,8 @@ stehen nicht im Verlauf. Was danach noch weg ist, wird nach der normalen Meldeze
 
 Alles lässt sich im Profil einzeln abschalten.
 
-**Aktivste Werte:** HA Monitoring zählt mit, welche Werte eines Geräts sich am häufigsten ändern, und
-nimmt diese als Anzeiger. Zum ersten Mal nach 2 Stunden, danach im eingestellten Abstand (vorgeschlagen
+**Aktivste Werte:** Der Ausfallwächter zählt mit, welche Werte eines Geräts sich am häufigsten ändern,
+und nimmt diese als Anzeiger. Zum ersten Mal nach 2 Stunden, danach im eingestellten Abstand (vorgeschlagen
 sind 3 Tage).
 
 - Getauscht wird nur innerhalb desselben Geräts, die Anzahl der Anzeiger bleibt gleich.
@@ -169,7 +181,7 @@ eingestellte Meldezeit. Ausfälle über einer Stunde werden nie angelernt.
 War ein Gerät über Nacht weg, zum Beispiel ein Wechselrichter, fragt das Board: „Ist das nachts
 normal?“ Bei Ja wird die Ampel künftig blau statt rot, solange die Sonne tief steht. Gemerkt wird der
 Sonnenstand und nicht die Uhrzeit, deshalb passt es im Sommer wie im Winter. Geht das Gerät an trüben
-Tagen etwas früher aus oder später an, zieht HA Monitoring die Grenze selbst nach. Rückgängig geht es
+Tagen etwas früher aus oder später an, zieht der Ausfallwächter die Grenze selbst nach. Rückgängig geht es
 am Board über „Nachts doch melden“.
 
 Hat ein Profil ein festes Zeitfenster, gilt dieses, und es wird nicht gefragt.
@@ -183,13 +195,13 @@ behoben, haben die Geräte noch einmal die volle Meldezeit, um sich zu verbinden
 
 ## Start und Ende von Home Assistant
 
-Beim Beenden friert HA Monitoring ein. Nach dem Start wartet es, bis Home Assistant fertig ist, und
+Beim Beenden friert der Ausfallwächter ein. Nach dem Start wartet er, bis Home Assistant fertig ist, und
 dann noch die Anlaufzeit (Vorgabe 120 Sekunden). Ein schon gemeldeter Ausfall behält über den Neustart
 seinen Beginn.
 
 ## Board und Karten
 
-Die Seite „HA Monitoring“ in der Seitenleiste findet alle Ampeln selbst. Die Reiter oben wechseln die
+Die Seite „Ausfallwächter“ in der Seitenleiste findet alle Ampeln selbst. Die Reiter oben wechseln die
 Ansicht, „Glas“ schaltet auf das durchsichtige Design um. Beides merkt sich der Browser.
 
 | | |
@@ -201,8 +213,8 @@ An roten und gelben Ampeln gibt es zwei Knöpfe:
 
 - **Weiß ich schon:** macht die Ampel für 8 Stunden, 1 Tag, 1 Woche oder bis zur Behebung blau. Läuft
   alles wieder, endet das von selbst, und der nächste Ausfall wird normal gemeldet.
-- **Neu laden:** lädt die Integration dahinter nach einer Rückfrage neu. Von selbst lädt HA Monitoring
-  nie etwas neu.
+- **Neu laden:** lädt die Integration dahinter nach einer Rückfrage neu. Von selbst lädt der
+  Ausfallwächter nie etwas neu.
 
 Kommt bei einer überwachten Integration ein **neues Gerät** dazu, bietet das Board an, es ins Profil
 aufzunehmen oder auszublenden. Ein gestrichelter Rahmen **„Nicht angelernt“** zeigt Integrationen, die
@@ -211,10 +223,10 @@ ausblenden.
 
 ### Als Karte im eigenen Dashboard
 
-Karte hinzufügen → „Nach Karte“ → „HA Monitoring“, oder in YAML:
+Karte hinzufügen → „Nach Karte“ → „Ausfallwächter“, oder in YAML:
 
 ```yaml
-type: custom:ha-monitoring-board
+type: custom:ausfallwaechter-board
 ansicht: gruppen
 design: glas      # weglassen für das normale Aussehen
 ```
@@ -236,7 +248,7 @@ design: glas      # weglassen für das normale Aussehen
 | `leiste` | eine schmale Zeile mit Meldung und Zahlen |
 | `kachel` | kleine Kachel |
 
-`status`, `ring`, `leiste` und `kachel` öffnen beim Antippen die Seite „HA Monitoring“.
+`status`, `ring`, `leiste` und `kachel` öffnen beim Antippen die Seite „Ausfallwächter“.
 
 `design: glas` ist durchsichtig und für Dashboards mit Hintergrundbild oder Farbverlauf gedacht. Es
 passt zum [Energie-Atlas](https://github.com/lop888/energie-atlas).
@@ -247,8 +259,8 @@ von beiden gibt.
 
 ## Ladezeiten nach dem Start
 
-Nach jedem Start misst HA Monitoring, wann jede überwachte Entität ihren ersten Wert hat, gerechnet vom
-Start des Home-Assistant-Prozesses. Die letzten 10 Starts bleiben gespeichert. Was 10 Minuten nach dem
+Nach jedem Start misst der Ausfallwächter, wann jede überwachte Entität ihren ersten Wert hat, gerechnet
+vom Start des Home-Assistant-Prozesses. Die letzten 10 Starts bleiben gespeichert. Was 10 Minuten nach dem
 Start noch keinen Wert hat, steht als „kein Wert“ da.
 
 Nicht bewertet wird, was beim Start außerhalb seines Zeitfensters liegt, was im Profil unter „Ladezeit
@@ -270,13 +282,13 @@ nach dem Start bewerten“ abgewählt ist und alles in ausgeschalteten Profilen.
 
 | Aktion | Ziel | Wirkung |
 |---|---|---|
-| `ha_monitoring.bestaetigen` | Ampel | „Weiß ich schon“, mit oder ohne `dauer` |
-| `ha_monitoring.wieder_melden` | Ampel | hebt das wieder auf |
-| `ha_monitoring.nachts_offline` | Ampel | `normal: true` oder `false` |
-| `ha_monitoring.integration_neu_laden` | Ampel | lädt die Integration dahinter neu |
-| `ha_monitoring.lernmodus` | Schalter eines Profils | `modus: lernen` oder `manuell` |
-| `ha_monitoring.neu_anlernen` | Schalter eines Profils | vergisst das Gelernte |
-| `ha_monitoring.zeiten` | Schalter eines Profils | `meldezeit` und `stillstand` eines manuellen Profils |
+| `ausfallwaechter.bestaetigen` | Ampel | „Weiß ich schon“, mit oder ohne `dauer` |
+| `ausfallwaechter.wieder_melden` | Ampel | hebt das wieder auf |
+| `ausfallwaechter.nachts_offline` | Ampel | `normal: true` oder `false` |
+| `ausfallwaechter.integration_neu_laden` | Ampel | lädt die Integration dahinter neu |
+| `ausfallwaechter.lernmodus` | Schalter eines Profils | `modus: lernen` oder `manuell` |
+| `ausfallwaechter.neu_anlernen` | Schalter eines Profils | vergisst das Gelernte |
+| `ausfallwaechter.zeiten` | Schalter eines Profils | `meldezeit` und `stillstand` eines manuellen Profils |
 
 ## Beispiele
 
@@ -287,7 +299,7 @@ nach dem Start bewerten“ abgewählt ist und alles in ausgeschalteten Profilen.
 `notify`-Aktion eintragen.
 
 ```yaml
-alias: HA Monitoring meldet Ausfälle
+alias: Der Ausfallwächter meldet Ausfälle
 triggers:
   - trigger: state
     entity_id: sensor.ampel_gesamt
@@ -301,7 +313,7 @@ conditions:
 actions:
   - action: persistent_notification.create
     data:
-      title: HA Monitoring
+      title: Ausfallwächter
       message: "{{ state_attr('sensor.ampel_gesamt', 'meldungen') | join('\n') }}"
 mode: queued
 ```
@@ -315,10 +327,10 @@ Eine Markdown-Karte, die sich alle Ampeln selbst holt:
 
 ```yaml
 type: markdown
-title: HA Monitoring
+title: Ausfallwächter
 content: |
-  {% set f = {'gruen': '🟢', 'gelb': '🟡', 'rot': '🔴', 'blau': '🔵'} %}
-  {% for e in integration_entities('ha_monitoring') | sort if state_attr(e, 'ziel') %}
+  {% set f = {'gruen': '🟢', 'gelb': '🟡', 'rot': '🔴', 'blau': '🔵', 'grau': '⚪'} %}
+  {% for e in integration_entities('ausfallwaechter') | sort if state_attr(e, 'ziel') %}
   {{ f[state_attr(e, 'farbe')] }} {{ state_attr(e, 'meldung') }}
   {%- if state_attr(e, 'seit') %} seit {{ (state_attr(e, 'seit') | as_datetime | as_local).strftime('%d.%m. %H:%M') }}{% endif %}
 
@@ -351,14 +363,14 @@ Assistant. In allen anderen Sprachen erscheint Englisch.
 
 ## Entfernen
 
-Einstellungen → Geräte & Dienste → HA Monitoring → ⋮ am Haupteintrag → Löschen. Damit verschwinden auch
-alle Ampeln, der Verlauf und die Ladezeiten. Danach lässt sich HA Monitoring im Marketplace
-deinstallieren.
+Einstellungen → Geräte & Dienste → Ausfallwächter → ⋮ am Haupteintrag → Löschen. Damit verschwinden auch
+alle Ampeln, der Verlauf und die Ladezeiten. Danach lässt sich der Ausfallwächter im
+Marketplace deinstallieren.
 
 ## Fehler melden
 
-Bitte als [Issue](https://github.com/lop888/ha_monitoring/issues) mit Home-Assistant-Version, der
-überwachten Integration und den Log-Zeilen, in denen `ha_monitoring` vorkommt.
+Bitte als [Issue](https://github.com/lop888/ausfallwaechter/issues) mit Home-Assistant-Version, der
+überwachten Integration und den Log-Zeilen, in denen `ausfallwaechter` vorkommt.
 
 ## Entwicklung und Tests
 
@@ -371,6 +383,7 @@ Bitte als [Issue](https://github.com/lop888/ha_monitoring/issues) mit Home-Assis
 | `verlauf.py` | Ausfälle und Zeitachse der letzten 30 Tage |
 | `ladezeit.py`, `lauf.py` | Ladezeiten, Start und Ende von Home Assistant |
 | `config_flow.py` | Einrichtung und Profile |
+| `umzug.py` | übernimmt alles aus HA Monitoring |
 | `board.py`, `www/` | Seite und Karte |
 
 Die Tests laufen gegen ein echtes Home Assistant (Python 3.14):
@@ -386,7 +399,7 @@ Geprüft mit Home Assistant 2026.8.3, 2026.10.4 und 2026.12.3. Änderungen je Ve
 
 ## Entstehung
 
-HA Monitoring ist ein privates Projekt von [lop888](https://github.com/lop888) für das eigene Smart
+Der Ausfallwächter ist ein privates Projekt von [lop888](https://github.com/lop888) für das eigene Smart
 Home. **Code, Tests und Texte wurden zusammen mit [Claude](https://claude.ai) (KI-Assistent von
 Anthropic) geschrieben**; Idee, Anforderungen und Entscheidungen kamen vom Autor.
 
@@ -394,8 +407,9 @@ Es ist kein offizielles Produkt von Home Assistant. Nutzung auf eigene Verantwor
 
 ## English summary
 
-**HA Monitoring** is a Home Assistant custom integration that watches integrations, devices and single
-entities and shows each of them as a **traffic light**.
+**Ausfallwächter** (German for “outage guard”, called HA Monitoring until 0.5) is a Home Assistant custom
+integration that watches integrations, devices and single entities and shows each of them as a
+**traffic light**.
 
 - Pick an integration from a list; suitable entities are selected for you. A light can stand for an
   entity, for the device behind it or for the whole integration.
@@ -405,14 +419,14 @@ entities and shows each of them as a **traffic light**.
 - Detects start and shutdown of Home Assistant, so restarts do not cause false alarms.
 - Consequences are not reported: if the switch fails, only the switch turns red, not everything behind it.
 - Devices that are offline at night, such as solar inverters, are handled by the position of the sun.
-- Dashboard page and card (`custom:ha-monitoring-board`) with overview, tiles, grid, 30-day timeline and
+- Dashboard page and card (`custom:ausfallwaechter-board`) with overview, tiles, grid, 30-day timeline and
   small cards. *I know already* silences a known outage.
 - Load times: how long each integration takes after a start, and which value was the slowest.
 - `binary_sensor.ampel_ausfall` and `sensor.ampel_gesamt` for your own automations.
 - No extra packages, no connections to the outside.
 
 Requires Home Assistant 2026.8 or newer. Install it in *Settings → Marketplace → Add from link* with
-this repository's URL (HACS custom repository before 2026.11), then add the integration *HA Monitoring*.
+this repository's URL (HACS custom repository before 2026.11), then add the integration *Ausfallwächter*.
 
 Available in 16 languages. Apart from German they were translated by Claude and have not been checked by
 native speakers yet. Entity IDs, attributes and action names are German.

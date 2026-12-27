@@ -18,8 +18,8 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from custom_components.ha_monitoring.lauf import LAUF
-from custom_components.ha_monitoring.waechter import Waechter
+from custom_components.ausfallwaechter.lauf import LAUF
+from custom_components.ausfallwaechter.waechter import Waechter
 
 try:
     from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
@@ -29,7 +29,7 @@ except ImportError:  # Home Assistant vor 2026.12
         async_fire_time_changed,
     )
 
-DOMAIN = "ha_monitoring"
+DOMAIN = "ausfallwaechter"
 MELDEZEIT = {"minutes": 5}
 
 
@@ -726,10 +726,10 @@ async def neustart(hass, entry, hass_storage, *, sauber=True):
         hass.set_state(CoreState.final_write)
         hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
         await hass.async_block_till_done()
-    gespeichert = dict(hass_storage[f"ha_monitoring.{entry.entry_id}"]["data"])
+    gespeichert = dict(hass_storage[f"ausfallwaechter.{entry.entry_id}"]["data"])
     hass.set_state(CoreState.running)
     await hass.config_entries.async_unload(entry.entry_id)
-    hass_storage[f"ha_monitoring.{entry.entry_id}"]["data"] = gespeichert
+    hass_storage[f"ausfallwaechter.{entry.entry_id}"]["data"] = gespeichert
     del hass.data[LAUF]
     hass.set_state(CoreState.not_running)
     await hass.config_entries.async_setup(entry.entry_id)
@@ -767,7 +767,8 @@ async def test_neustart_mit_anlaufzeit(hass, freezer, hass_storage) -> None:
     assert ampel(hass, "home_assistant").state == "startet"
     assert ampel(hass, "home_assistant").attributes["sauber_beendet"] is True
     assert ampel(hass, "home_assistant").attributes["letztes_ende"] == ende
-    assert ampel(hass, "x").state == "start"
+    a = ampel(hass, "x")
+    assert (a.state, a.attributes["farbe"]) == ("start", "grau")
     await spaeter(hass, freezer, minutes=10)  # langer Start: zählt nicht
     assert ampel(hass, "x").state == "start"
     await gestartet(hass)
@@ -851,7 +852,7 @@ async def test_entfernen_raeumt_auf(hass, hass_storage) -> None:
     await profil(hass, entry, ["sensor.x"])
     assert await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
-    assert f"ha_monitoring.{entry.entry_id}" not in hass_storage
+    assert f"ausfallwaechter.{entry.entry_id}" not in hass_storage
     assert not [s for s in hass.states.async_entity_ids() if ".ampel_" in s]
 
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from custom_components.ha_monitoring.regeln import meldezeit
+from custom_components.ausfallwaechter.regeln import meldezeit
 
 from .test_erweitert import key
 from .test_integration import ampel, einrichten, profil, setzen, spaeter

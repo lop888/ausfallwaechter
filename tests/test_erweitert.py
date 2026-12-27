@@ -30,7 +30,7 @@ from .test_integration import (
 
 async def dienst(hass, name, ziel, **daten):
     await hass.services.async_call(
-        "ha_monitoring", name, {"entity_id": ziel, **daten}, blocking=True
+        "ausfallwaechter", name, {"entity_id": ziel, **daten}, blocking=True
     )
     await hass.async_block_till_done()
 
@@ -272,17 +272,17 @@ async def test_neue_geraete(hass, shellys, hass_ws_client) -> None:  # noqa: F81
         await hass.async_block_till_done()
         return antwort
 
-    neue = (await frage(type="ha_monitoring/board"))["result"]["neue_geraete"]
+    neue = (await frage(type="ausfallwaechter/board"))["result"]["neue_geraete"]
     ids = {g["name"]: g["geraet"] for g in neue}
     assert set(ids) == {"neu", "egal"}
     assert (
-        await frage(type="ha_monitoring/geraet", geraet=ids["neu"], aufnehmen=True)
+        await frage(type="ausfallwaechter/geraet", geraet=ids["neu"], aufnehmen=True)
     )["success"]
     assert (
-        await frage(type="ha_monitoring/geraet", geraet=ids["egal"], aufnehmen=False)
+        await frage(type="ausfallwaechter/geraet", geraet=ids["egal"], aufnehmen=False)
     )["success"]
     assert not (
-        await frage(type="ha_monitoring/geraet", geraet="gibtsnicht", aufnehmen=True)
+        await frage(type="ausfallwaechter/geraet", geraet="gibtsnicht", aufnehmen=True)
     )["success"]
     assert entry.runtime_data.neue_geraete() == []
     assert ampel(hass, "neu").state == "ok"
@@ -304,13 +304,13 @@ async def test_ohne_profil(hass, shellys, hass_ws_client) -> None:  # noqa: F811
         return antwort["result"]
 
     async def offen():
-        return (await frage(type="ha_monitoring/board"))["ohne_profil"]
+        return (await frage(type="ausfallwaechter/board"))["ohne_profil"]
 
     shelly = {"domain": "shelly", "name": "Shelly", "geraete": 4, "ausgeblendet": False}
     assert await offen() == [shelly]
-    await frage(type="ha_monitoring/integration", domain="shelly", ausblenden=True)
+    await frage(type="ausfallwaechter/integration", domain="shelly", ausblenden=True)
     assert await offen() == [{**shelly, "ausgeblendet": True}]
-    await frage(type="ha_monitoring/integration", domain="shelly", ausblenden=False)
+    await frage(type="ausfallwaechter/integration", domain="shelly", ausblenden=False)
 
     # Mit Haus 1 im Profil fehlen nur noch die zwei Geräte aus Haus 2
     f, _, vorschlag = await integration_waehlen(
