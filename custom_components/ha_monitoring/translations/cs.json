@@ -1,0 +1,339 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "HA Monitoring",
+        "description": "Samotné sledování pak nastavíte přes „Přidat profil“.",
+        "data": {
+          "anlaufzeit": "Doba náběhu po spuštění",
+          "board": "Panel",
+          "neu_laden_knopf": "Tlačítko „Znovu načíst“ na panelu"
+        },
+        "data_description": {
+          "anlaufzeit": "Po tuto dobu od spuštění Home Assistantu se výpadky nehlásí, aby se mohly načíst všechny integrace.",
+          "board": "Ukazuje všechny kontrolky a doby načítání. Karta se jmenuje custom:ha-monitoring-board.",
+          "neu_laden_knopf": "U červených a žlutých kontrolek ukáže tlačítko, které příslušnou integraci znovu načte. HA Monitoring sám nikdy nic znovu nenačítá."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "HA Monitoring je již nastaven."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "HA Monitoring",
+        "data": {
+          "anlaufzeit": "Doba náběhu po spuštění",
+          "board": "Panel",
+          "neu_laden_knopf": "Tlačítko „Znovu načíst“ na panelu"
+        },
+        "data_description": {
+          "anlaufzeit": "Po tuto dobu od spuštění Home Assistantu se výpadky nehlásí, aby se mohly načíst všechny integrace.",
+          "board": "Ukazuje všechny kontrolky a doby načítání. Karta se jmenuje custom:ha-monitoring-board.",
+          "neu_laden_knopf": "U červených a žlutých kontrolek ukáže tlačítko, které příslušnou integraci znovu načte. HA Monitoring sám nikdy nic znovu nenačítá."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "profil": {
+      "entry_type": "Profil",
+      "initiate_flow": {
+        "user": "Přidat profil",
+        "reconfigure": "Změnit profil"
+      },
+      "step": {
+        "user": {
+          "title": "Přidat profil",
+          "menu_options": {
+            "entitaeten": "Vybrat entity ručně",
+            "integration": "Vybrat integraci"
+          }
+        },
+        "integration": {
+          "title": "Vybrat integraci",
+          "data": {
+            "integrationen": "Integrace",
+            "zweck": "Co kontrolka znamená?"
+          },
+          "data_description": {
+            "integrationen": "HA Monitoring vybere vhodné entity. Na další stránce je můžete změnit.",
+            "zweck": "Jedna společná kontrolka pro integraci, nebo samostatná pro každé její zařízení."
+          }
+        },
+        "entitaeten": {
+          "title": "Přidat profil",
+          "data": {
+            "name": "Název profilu",
+            "entitaeten": "Entity",
+            "zweck": "Co kontrolka znamená?",
+            "pruefungen": "Co se kontroluje?",
+            "modus": "Režim",
+            "meldezeit": "Hlásit výpadek po"
+          },
+          "data_description": {
+            "modus": "Učení: HA Monitoring sám vybírá hodnoty a časy a průběžně je upravuje. Ručně: platí jen to, co zadáte zde.",
+            "zweck": "U možností „zařízení“ a „integrace“ slouží entity jen jako ukazatele a sdílejí jednu kontrolku. Zčervená teprve tehdy, když vypadnou všechny ukazatele; vypadne-li jen část, zůstane žlutá.",
+            "meldezeit": "Po tuto dobu je kontrolka žlutá, pak zčervená. 0 hlásí ihned.",
+            "entitaeten": "Všechny entity v tomto seznamu se kontrolují podle stejných pravidel."
+          },
+          "sections": {
+            "mehr": {
+              "name": "Další nastavení",
+              "data": {
+                "ladezeit": "Hodnotit dobu načítání po spuštění",
+                "aussetzer_lernen": "Naučit se pravidelné krátké výpadky",
+                "aktivste_erneuern": "Vybírat nejaktivnější hodnoty každých … dní",
+                "haengt_ab_von": "Závisí na"
+              },
+              "data_description": {
+                "ladezeit": "Vypněte u všeho, co je v noci nebo často offline a zkreslovalo by doby načítání. Mimo časové okno se to stejně nepočítá.",
+                "aussetzer_lernen": "Pokud zařízení během sledování krátce vypadne alespoň třikrát, považuje se to za normální. Doba do hlášení se pak prodlouží na nejdelší výpadek plus 50 %. Výpadky delší než hodina se nikdy neučí.",
+                "aktivste_erneuern": "0 funkci vypne. HA Monitoring počítá, které hodnoty se mění nejčastěji, a používá je jako ukazatele pro každé zařízení, poprvé po dvou hodinách sledování. Jen pro zařízení a integrace, a ne spolu s určitými hodnotami nebo číselnými mezemi.",
+                "haengt_ab_von": "Například switch nebo router. Pokud vypadne, zařízení zde se počítají jako následek: zmodrají místo zčervenání a nic nehlásí."
+              }
+            }
+          }
+        },
+        "reconfigure": {
+          "title": "Změnit profil",
+          "description": "{gelernt}",
+          "data": {
+            "name": "Název profilu",
+            "entitaeten": "Entity",
+            "zweck": "Co kontrolka znamená?",
+            "pruefungen": "Co se kontroluje?",
+            "modus": "Režim",
+            "meldezeit": "Hlásit výpadek po"
+          },
+          "data_description": {
+            "modus": "Učení: HA Monitoring sám vybírá hodnoty a časy a průběžně je upravuje. Ručně: platí jen to, co zadáte zde.",
+            "zweck": "U možností „zařízení“ a „integrace“ slouží entity jen jako ukazatele a sdílejí jednu kontrolku. Zčervená teprve tehdy, když vypadnou všechny ukazatele; vypadne-li jen část, zůstane žlutá.",
+            "meldezeit": "Po tuto dobu je kontrolka žlutá, pak zčervená. 0 hlásí ihned.",
+            "entitaeten": "Všechny entity v tomto seznamu se kontrolují podle stejných pravidel."
+          },
+          "sections": {
+            "mehr": {
+              "name": "Další nastavení",
+              "data": {
+                "ladezeit": "Hodnotit dobu načítání po spuštění",
+                "aussetzer_lernen": "Naučit se pravidelné krátké výpadky",
+                "aktivste_erneuern": "Vybírat nejaktivnější hodnoty každých … dní",
+                "haengt_ab_von": "Závisí na"
+              },
+              "data_description": {
+                "ladezeit": "Vypněte u všeho, co je v noci nebo často offline a zkreslovalo by doby načítání. Mimo časové okno se to stejně nepočítá.",
+                "aussetzer_lernen": "Pokud zařízení během sledování krátce vypadne alespoň třikrát, považuje se to za normální. Doba do hlášení se pak prodlouží na nejdelší výpadek plus 50 %. Výpadky delší než hodina se nikdy neučí.",
+                "aktivste_erneuern": "0 funkci vypne. HA Monitoring počítá, které hodnoty se mění nejčastěji, a používá je jako ukazatele pro každé zařízení, poprvé po dvou hodinách sledování. Jen pro zařízení a integrace, a ne spolu s určitými hodnotami nebo číselnými mezemi.",
+                "haengt_ab_von": "Například switch nebo router. Pokud vypadne, zařízení zde se počítají jako následek: zmodrají místo zčervenání a nic nehlásí."
+              }
+            }
+          }
+        },
+        "details": {
+          "title": "Podrobnosti kontrol",
+          "data": {
+            "werte_gut": "Jen tyto hodnoty jsou v pořádku",
+            "werte_schlecht": "Tyto hodnoty znamenají výpadek",
+            "wert_min": "Nejnižší povolená hodnota",
+            "wert_max": "Nejvyšší povolená hodnota",
+            "zeit_automatisch": "Určit čas automaticky",
+            "unveraendert_seit": "Hodnota se musí změnit do",
+            "zeit_von": "Kontrolovat jen od",
+            "zeit_bis": "Kontrolovat jen do"
+          },
+          "data_description": {
+            "werte_gut": "Hodnoty tak, jak je Home Assistant interně ukládá, například on a off. Můžete zadat vlastní. Stačí jedno ze dvou polí.",
+            "zeit_automatisch": "HA Monitoring 24 hodin sleduje, jak dlouho se hodnota běžně nemění, a použije nejdelší pauzu plus 20 %. Poté čas dál upravuje. Nastavení níže se pak ignoruje.",
+            "unveraendert_seit": "Dny, hodiny, minuty a sekundy. Pokud se hodnota nemění déle, kontrolka zežloutne. U zařízení a integrací stačí jedna měnící se hodnota. U hodnot, které se téměř nemění, tuto kontrolu vynechte: kontrolka je pak zelená, dokud existuje hodnota.",
+            "zeit_von": "Mimo tuto dobu je kontrolka modrá. Může přesahovat půlnoc, například od 22:00 do 06:00."
+          }
+        }
+      },
+      "error": {
+        "integration_fehlt": "Vyberte alespoň jednu integraci.",
+        "name_fehlt": "Zadejte název.",
+        "name_vergeben": "Profil s tímto názvem již existuje.",
+        "entitaet_fehlt": "Vyberte alespoň jednu entitu.",
+        "eigene_entitaet": "Samotné kontrolky sledovat nelze.",
+        "nichts_zu_pruefen": "Vyberte alespoň jednu kontrolu. Samotné časové okno nic nekontroluje.",
+        "wert_fehlt": "Zadejte alespoň jednu hodnotu do jednoho z obou polí.",
+        "wert_doppelt": "Hodnota nemůže být zároveň v pořádku a výpadek.",
+        "grenze_fehlt": "Zadejte alespoň jednu z obou mezí.",
+        "grenze_verdreht": "Nejvyšší hodnota musí být větší než nejnižší.",
+        "dauer_fehlt": "Zadejte dobu delší než nula.",
+        "zeit_gleich": "Začátek a konec se musí lišit."
+      },
+      "abort": {
+        "reconfigure_successful": "Profil uložen.",
+        "keine_integration": "Zatím neexistuje žádná integrace s entitami."
+      }
+    }
+  },
+  "services": {
+    "bestaetigen": {
+      "name": "Už vím",
+      "description": "Označí červenou nebo žlutou kontrolku jako známou. Zmodrá, dokud čas nevyprší nebo vše zase nefunguje.",
+      "fields": {
+        "dauer": {
+          "name": "Doba trvání",
+          "description": "Nechte prázdné: do konce výpadku."
+        }
+      }
+    },
+    "wieder_melden": {
+      "name": "Znovu hlásit",
+      "description": "Odstraní označení „Už vím“."
+    },
+    "lernmodus": {
+      "name": "Režim učení",
+      "description": "Přepne profil na učení nebo ruční režim. Při přepnutí na ruční zůstanou naučené časy jako pevné hodnoty.",
+      "fields": {
+        "modus": {
+          "name": "Režim",
+          "description": "Učení: HA Monitoring sám vybírá hodnoty a časy a průběžně je upravuje. Ručně: platí jen to, co zadáte zde."
+        }
+      }
+    },
+    "neu_anlernen": {
+      "name": "Naučit znovu",
+      "description": "Zapomene vše, co se profil naučil, a začne sledovat od začátku."
+    },
+    "zeiten": {
+      "name": "Změnit časy",
+      "description": "Změní dobu do hlášení a povolenou nečinnost ručního profilu.",
+      "fields": {
+        "meldezeit": {
+          "name": "Hlásit výpadek po",
+          "description": "Po tuto dobu je kontrolka žlutá, pak zčervená. 0 hlásí ihned."
+        },
+        "stillstand": {
+          "name": "Hodnota se musí změnit do",
+          "description": "Jak dlouho se hodnota nemusí měnit."
+        }
+      }
+    },
+    "nachts_offline": {
+      "name": "V noci offline",
+      "description": "Určuje, zda je normální, že je zařízení offline, když je slunce nízko, například solární střídač.",
+      "fields": {
+        "normal": {
+          "name": "Je normální",
+          "description": "Zapnuto: v noci kontrolka zmodrá místo zčervenání. Vypnuto: hlásit i v noci."
+        }
+      }
+    },
+    "integration_neu_laden": {
+      "name": "Znovu načíst integraci",
+      "description": "Znovu načte integraci, která ke kontrolce patří."
+    }
+  },
+  "exceptions": {
+    "keine_ampel": {
+      "message": "Vyberte jednu kontrolku."
+    },
+    "nichts_zu_bestaetigen": {
+      "message": "Tato kontrolka není červená ani žlutá."
+    },
+    "lernt_nicht": {
+      "message": "Tento profil se neučí. Nejprve jej přepněte na učení."
+    },
+    "nicht_manuell": {
+      "message": "Tento profil se učí sám. Nejprve jej přepněte na ruční režim."
+    },
+    "nicht_neu_ladbar": {
+      "message": "Tuto integraci nelze znovu načíst. Pomůže jen restart Home Assistantu."
+    }
+  },
+  "selector": {
+    "modus": {
+      "options": {
+        "lernen": "Učení",
+        "manuell": "Ručně",
+        "neu": "Naučit znovu (zapomenout naučené)"
+      }
+    },
+    "board": {
+      "options": {
+        "aus": "Vypnuto",
+        "seite": "Stránka v postranním panelu a karta",
+        "karte": "Jen karta pro vlastní ovládací panely"
+      }
+    },
+    "zweck": {
+      "options": {
+        "entitaet": "Samotná entita",
+        "geraet": "Příslušné zařízení",
+        "integration": "Příslušná integrace"
+      }
+    },
+    "pruefungen": {
+      "options": {
+        "offline": "Offline (nedostupné)",
+        "unbekannt": "Neznámé (bez hodnoty)",
+        "wert": "Určité hodnoty",
+        "bereich": "Číslo od – do",
+        "unveraendert": "Hodnota se musí pravidelně měnit",
+        "zeitfenster": "Kontrolovat jen v určitou dobu"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "ampel": {
+        "state": {
+          "ok": "V pořádku",
+          "gestoert": "Porucha",
+          "ausfall": "Výpadek",
+          "pause": "Pozastaveno",
+          "start": "Spouští se"
+        }
+      },
+      "gesamt": {
+        "name": "Celkem",
+        "state": {
+          "ok": "V pořádku",
+          "gestoert": "Porucha",
+          "ausfall": "Výpadek",
+          "pause": "Pozastaveno",
+          "start": "Spouští se"
+        }
+      },
+      "home_assistant": {
+        "name": "Home Assistant",
+        "state": {
+          "startet": "Spouští se",
+          "laeuft_an": "Nabíhá",
+          "laeuft": "Běží",
+          "wird_beendet": "Ukončuje se"
+        }
+      },
+      "ladezeit": {
+        "name": "Doba načítání"
+      },
+      "betrieb": {
+        "name": "Provoz",
+        "state": {
+          "sucht": "Hledání entit",
+          "lernt": "Učení",
+          "lernt_neu": "Učí se znovu",
+          "auto": "Automaticky",
+          "manuell": "Ručně",
+          "aus": "Vypnuto"
+        }
+      }
+    },
+    "switch": {
+      "ueberwachung": {
+        "name": "Sledování"
+      }
+    },
+    "binary_sensor": {
+      "ausfall": {
+        "name": "Výpadek"
+      }
+    }
+  }
+}

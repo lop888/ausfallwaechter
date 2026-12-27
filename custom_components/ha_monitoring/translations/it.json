@@ -1,0 +1,339 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "HA Monitoring",
+        "description": "Configura poi il monitoraggio con “Aggiungi profilo”.",
+        "data": {
+          "anlaufzeit": "Tempo di assestamento dopo l’avvio",
+          "board": "Pannello",
+          "neu_laden_knopf": "Pulsante “Ricarica” sul pannello"
+        },
+        "data_description": {
+          "anlaufzeit": "Per questo tempo dopo l’avvio di Home Assistant non vengono segnalati guasti, così tutte le integrazioni possono caricarsi.",
+          "board": "Mostra tutti i semafori e i tempi di caricamento. La scheda si chiama custom:ha-monitoring-board.",
+          "neu_laden_knopf": "Mostra sui semafori rossi e gialli un pulsante che ricarica l’integrazione corrispondente. HA Monitoring non ricarica mai nulla da solo."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "HA Monitoring è già configurato."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "HA Monitoring",
+        "data": {
+          "anlaufzeit": "Tempo di assestamento dopo l’avvio",
+          "board": "Pannello",
+          "neu_laden_knopf": "Pulsante “Ricarica” sul pannello"
+        },
+        "data_description": {
+          "anlaufzeit": "Per questo tempo dopo l’avvio di Home Assistant non vengono segnalati guasti, così tutte le integrazioni possono caricarsi.",
+          "board": "Mostra tutti i semafori e i tempi di caricamento. La scheda si chiama custom:ha-monitoring-board.",
+          "neu_laden_knopf": "Mostra sui semafori rossi e gialli un pulsante che ricarica l’integrazione corrispondente. HA Monitoring non ricarica mai nulla da solo."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "profil": {
+      "entry_type": "Profilo",
+      "initiate_flow": {
+        "user": "Aggiungi profilo",
+        "reconfigure": "Modifica profilo"
+      },
+      "step": {
+        "user": {
+          "title": "Aggiungi profilo",
+          "menu_options": {
+            "entitaeten": "Scegli tu le entità",
+            "integration": "Scegli un’integrazione"
+          }
+        },
+        "integration": {
+          "title": "Scegli un’integrazione",
+          "data": {
+            "integrationen": "Integrazioni",
+            "zweck": "Che cosa rappresenta il semaforo?"
+          },
+          "data_description": {
+            "integrationen": "HA Monitoring sceglie le entità adatte. Puoi modificarle nella pagina successiva.",
+            "zweck": "Un semaforo comune per integrazione oppure uno per ogni dispositivo."
+          }
+        },
+        "entitaeten": {
+          "title": "Aggiungi profilo",
+          "data": {
+            "name": "Nome del profilo",
+            "entitaeten": "Entità",
+            "zweck": "Che cosa rappresenta il semaforo?",
+            "pruefungen": "Che cosa viene controllato?",
+            "modus": "Modalità",
+            "meldezeit": "Segnala un guasto dopo"
+          },
+          "data_description": {
+            "modus": "Apprendimento: HA Monitoring sceglie da solo valori e tempi e continua ad adattarli. Manuale: vale solo ciò che inserisci qui.",
+            "zweck": "Con “dispositivo” e “integrazione” le entità sono solo indicatori e condividono un semaforo. Diventa rosso solo quando tutti gli indicatori sono guasti; se ne manca solo una parte, resta giallo.",
+            "meldezeit": "Il semaforo resta giallo per questo tempo, poi diventa rosso. 0 segnala subito.",
+            "entitaeten": "Tutte le entità elencate qui vengono controllate con le stesse regole."
+          },
+          "sections": {
+            "mehr": {
+              "name": "Altre impostazioni",
+              "data": {
+                "ladezeit": "Valuta il tempo di caricamento dopo l’avvio",
+                "aussetzer_lernen": "Apprendi le interruzioni abituali",
+                "aktivste_erneuern": "Scegli i valori più attivi ogni … giorni",
+                "haengt_ab_von": "Dipende da"
+              },
+              "data_description": {
+                "ladezeit": "Disattiva per ciò che è offline di notte o spesso e falserebbe i tempi di caricamento. Fuori da una fascia oraria non conta comunque.",
+                "aussetzer_lernen": "Se un dispositivo si interrompe brevemente almeno tre volte durante l’osservazione, è considerato normale. Il ritardo di segnalazione viene quindi esteso all’interruzione più lunga più il 50 %. I guasti di oltre un’ora non vengono mai appresi.",
+                "aktivste_erneuern": "0 lo disattiva. HA Monitoring conta quali valori cambiano più spesso e li usa come indicatori per ogni dispositivo, la prima volta dopo due ore di osservazione. Solo per dispositivi e integrazioni, e non insieme a valori specifici o limiti numerici.",
+                "haengt_ab_von": "Per esempio lo switch o il router. Se si guasta, i dispositivi qui contano come conseguenza: diventano blu invece che rossi e non segnalano nulla."
+              }
+            }
+          }
+        },
+        "reconfigure": {
+          "title": "Modifica profilo",
+          "description": "{gelernt}",
+          "data": {
+            "name": "Nome del profilo",
+            "entitaeten": "Entità",
+            "zweck": "Che cosa rappresenta il semaforo?",
+            "pruefungen": "Che cosa viene controllato?",
+            "modus": "Modalità",
+            "meldezeit": "Segnala un guasto dopo"
+          },
+          "data_description": {
+            "modus": "Apprendimento: HA Monitoring sceglie da solo valori e tempi e continua ad adattarli. Manuale: vale solo ciò che inserisci qui.",
+            "zweck": "Con “dispositivo” e “integrazione” le entità sono solo indicatori e condividono un semaforo. Diventa rosso solo quando tutti gli indicatori sono guasti; se ne manca solo una parte, resta giallo.",
+            "meldezeit": "Il semaforo resta giallo per questo tempo, poi diventa rosso. 0 segnala subito.",
+            "entitaeten": "Tutte le entità elencate qui vengono controllate con le stesse regole."
+          },
+          "sections": {
+            "mehr": {
+              "name": "Altre impostazioni",
+              "data": {
+                "ladezeit": "Valuta il tempo di caricamento dopo l’avvio",
+                "aussetzer_lernen": "Apprendi le interruzioni abituali",
+                "aktivste_erneuern": "Scegli i valori più attivi ogni … giorni",
+                "haengt_ab_von": "Dipende da"
+              },
+              "data_description": {
+                "ladezeit": "Disattiva per ciò che è offline di notte o spesso e falserebbe i tempi di caricamento. Fuori da una fascia oraria non conta comunque.",
+                "aussetzer_lernen": "Se un dispositivo si interrompe brevemente almeno tre volte durante l’osservazione, è considerato normale. Il ritardo di segnalazione viene quindi esteso all’interruzione più lunga più il 50 %. I guasti di oltre un’ora non vengono mai appresi.",
+                "aktivste_erneuern": "0 lo disattiva. HA Monitoring conta quali valori cambiano più spesso e li usa come indicatori per ogni dispositivo, la prima volta dopo due ore di osservazione. Solo per dispositivi e integrazioni, e non insieme a valori specifici o limiti numerici.",
+                "haengt_ab_von": "Per esempio lo switch o il router. Se si guasta, i dispositivi qui contano come conseguenza: diventano blu invece che rossi e non segnalano nulla."
+              }
+            }
+          }
+        },
+        "details": {
+          "title": "Dettagli dei controlli",
+          "data": {
+            "werte_gut": "Solo questi valori vanno bene",
+            "werte_schlecht": "Questi valori sono un guasto",
+            "wert_min": "Valore minimo consentito",
+            "wert_max": "Valore massimo consentito",
+            "zeit_automatisch": "Determina il tempo automaticamente",
+            "unveraendert_seit": "Il valore deve cambiare entro",
+            "zeit_von": "Controlla solo dalle",
+            "zeit_bis": "Controlla solo fino alle"
+          },
+          "data_description": {
+            "werte_gut": "Valori come li salva internamente Home Assistant, per esempio on e off. Puoi inserirne di tuoi. Basta uno dei due campi.",
+            "zeit_automatisch": "HA Monitoring osserva per 24 ore quanto a lungo un valore resta normalmente fermo e usa la pausa più lunga più il 20 %. Poi continua ad adattare il tempo. In tal caso l’impostazione qui sotto viene ignorata.",
+            "unveraendert_seit": "Giorni, ore, minuti e secondi. Se il valore resta fermo più a lungo, il semaforo diventa giallo. Per dispositivi e integrazioni basta un valore che cambia. Per valori che non cambiano quasi mai, non usare questo controllo: il semaforo è verde finché c’è un valore.",
+            "zeit_von": "Fuori da questo orario il semaforo è blu. Può superare la mezzanotte, per esempio dalle 22:00 alle 06:00."
+          }
+        }
+      },
+      "error": {
+        "integration_fehlt": "Scegli almeno un’integrazione.",
+        "name_fehlt": "Inserisci un nome.",
+        "name_vergeben": "Esiste già un profilo con questo nome.",
+        "entitaet_fehlt": "Scegli almeno un’entità.",
+        "eigene_entitaet": "I semafori stessi non possono essere monitorati.",
+        "nichts_zu_pruefen": "Scegli almeno un controllo. La fascia oraria da sola non controlla nulla.",
+        "wert_fehlt": "Inserisci almeno un valore in uno dei due campi.",
+        "wert_doppelt": "Un valore non può essere sia corretto sia un guasto.",
+        "grenze_fehlt": "Inserisci almeno uno dei due limiti.",
+        "grenze_verdreht": "Il valore massimo deve essere superiore al minimo.",
+        "dauer_fehlt": "Inserisci una durata superiore a zero.",
+        "zeit_gleich": "Inizio e fine devono essere diversi."
+      },
+      "abort": {
+        "reconfigure_successful": "Profilo salvato.",
+        "keine_integration": "Non c’è ancora nessuna integrazione con entità."
+      }
+    }
+  },
+  "services": {
+    "bestaetigen": {
+      "name": "Lo so già",
+      "description": "Contrassegna un semaforo rosso o giallo come noto. Diventa blu finché scade il tempo o tutto funziona di nuovo.",
+      "fields": {
+        "dauer": {
+          "name": "Durata",
+          "description": "Lascia vuoto: fino alla fine del guasto."
+        }
+      }
+    },
+    "wieder_melden": {
+      "name": "Segnala di nuovo",
+      "description": "Rimuove il contrassegno “Lo so già”."
+    },
+    "lernmodus": {
+      "name": "Modalità di apprendimento",
+      "description": "Passa un profilo ad apprendimento o manuale. Passando a manuale, i tempi appresi restano come valori fissi.",
+      "fields": {
+        "modus": {
+          "name": "Modalità",
+          "description": "Apprendimento: HA Monitoring sceglie da solo valori e tempi e continua ad adattarli. Manuale: vale solo ciò che inserisci qui."
+        }
+      }
+    },
+    "neu_anlernen": {
+      "name": "Apprendi di nuovo",
+      "description": "Dimentica tutto ciò che un profilo ha appreso e ricomincia l’osservazione da zero."
+    },
+    "zeiten": {
+      "name": "Modifica tempi",
+      "description": "Modifica il ritardo di segnalazione e l’inattività consentita di un profilo manuale.",
+      "fields": {
+        "meldezeit": {
+          "name": "Segnala un guasto dopo",
+          "description": "Il semaforo resta giallo per questo tempo, poi diventa rosso. 0 segnala subito."
+        },
+        "stillstand": {
+          "name": "Il valore deve cambiare entro",
+          "description": "Per quanto tempo il valore può restare fermo."
+        }
+      }
+    },
+    "nachts_offline": {
+      "name": "Offline di notte",
+      "description": "Stabilisce se è normale che un dispositivo sia offline mentre il sole è basso, per esempio un inverter solare.",
+      "fields": {
+        "normal": {
+          "name": "È normale",
+          "description": "Attivo: di notte il semaforo diventa blu invece che rosso. Disattivo: segnala anche di notte."
+        }
+      }
+    },
+    "integration_neu_laden": {
+      "name": "Ricarica integrazione",
+      "description": "Ricarica l’integrazione legata al semaforo."
+    }
+  },
+  "exceptions": {
+    "keine_ampel": {
+      "message": "Scegli un solo semaforo."
+    },
+    "nichts_zu_bestaetigen": {
+      "message": "Questo semaforo non è né rosso né giallo."
+    },
+    "lernt_nicht": {
+      "message": "Questo profilo non apprende. Passalo prima ad apprendimento."
+    },
+    "nicht_manuell": {
+      "message": "Questo profilo apprende da solo. Passalo prima a manuale."
+    },
+    "nicht_neu_ladbar": {
+      "message": "Questa integrazione non può essere ricaricata. Serve riavviare Home Assistant."
+    }
+  },
+  "selector": {
+    "modus": {
+      "options": {
+        "lernen": "Apprendimento",
+        "manuell": "Manuale",
+        "neu": "Apprendi di nuovo (dimentica quanto appreso)"
+      }
+    },
+    "board": {
+      "options": {
+        "aus": "Spento",
+        "seite": "Pagina nella barra laterale e scheda",
+        "karte": "Solo scheda per le tue plance"
+      }
+    },
+    "zweck": {
+      "options": {
+        "entitaet": "L’entità stessa",
+        "geraet": "Il dispositivo corrispondente",
+        "integration": "L’integrazione corrispondente"
+      }
+    },
+    "pruefungen": {
+      "options": {
+        "offline": "Offline (non disponibile)",
+        "unbekannt": "Sconosciuto (nessun valore)",
+        "wert": "Valori specifici",
+        "bereich": "Numero da – a",
+        "unveraendert": "Il valore deve cambiare regolarmente",
+        "zeitfenster": "Controlla solo in certi orari"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "ampel": {
+        "state": {
+          "ok": "A posto",
+          "gestoert": "Con problemi",
+          "ausfall": "Guasto",
+          "pause": "In pausa",
+          "start": "In avvio"
+        }
+      },
+      "gesamt": {
+        "name": "Totale",
+        "state": {
+          "ok": "A posto",
+          "gestoert": "Con problemi",
+          "ausfall": "Guasto",
+          "pause": "In pausa",
+          "start": "In avvio"
+        }
+      },
+      "home_assistant": {
+        "name": "Home Assistant",
+        "state": {
+          "startet": "In avvio",
+          "laeuft_an": "In assestamento",
+          "laeuft": "In funzione",
+          "wird_beendet": "In arresto"
+        }
+      },
+      "ladezeit": {
+        "name": "Tempo di caricamento"
+      },
+      "betrieb": {
+        "name": "Funzionamento",
+        "state": {
+          "sucht": "Ricerca entità",
+          "lernt": "Apprendimento",
+          "lernt_neu": "Nuovo apprendimento",
+          "auto": "Automatico",
+          "manuell": "Manuale",
+          "aus": "Spento"
+        }
+      }
+    },
+    "switch": {
+      "ueberwachung": {
+        "name": "Monitoraggio"
+      }
+    },
+    "binary_sensor": {
+      "ausfall": {
+        "name": "Guasto"
+      }
+    }
+  }
+}

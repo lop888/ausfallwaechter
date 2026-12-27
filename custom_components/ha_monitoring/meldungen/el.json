@@ -1,0 +1,39 @@
+{
+  "meldung": {
+    "entitaet": "{name}",
+    "geraet": "Συσκευή {name}",
+    "integration": "Ενσωμάτωση {name}",
+    "ok": "{was}: εντάξει",
+    "start": "{was}: το Home Assistant ξεκινά ακόμη",
+    "fehlt": "{was}: λείπει από το Home Assistant",
+    "offline": "{was}: εκτός σύνδεσης",
+    "unbekannt": "{was}: καμία τιμή",
+    "wert": "{was}: αναφέρει «{wert}»",
+    "keine_zahl": "{was}: δεν είναι αριθμός: «{wert}»",
+    "zu_niedrig": "{was}: πολύ χαμηλά: {wert}",
+    "zu_hoch": "{was}: πολύ υψηλά: {wert}",
+    "unveraendert": "{was}: αμετάβλητο για πολλή ώρα: {wert}",
+    "teilweise": "{was}: μερικό πρόβλημα",
+    "ausserhalb_zeitfenster": "{was}: δεν ελέγχεται αυτή την ώρα",
+    "geplant_offline": "{was}: εκτός σύνδεσης όπως προβλέπεται",
+    "deaktiviert": "{was}: απενεργοποιημένο",
+    "kein_wert": "{was}: δεν υπάρχει τώρα τιμή για έλεγχο",
+    "folge": "{was}: λείπει λόγω «{ursache}»",
+    "bekannt": "{was}: γνωστό πρόβλημα",
+    "ausgeschaltet": "{was}: η παρακολούθηση είναι ανενεργή",
+    "erkannt": "{satz} (εντοπίστηκε από {entitaet})",
+    "wartet": "{satz}, δεν έχει αναφερθεί ακόμη",
+    "lernt": "{was}: ασυνήθιστο, μαθαίνει ακόμη"
+  },
+  "zeiten": {
+    "satz": "Έχει μάθει ως τώρα: {teile}.",
+    "meldezeit": "χρόνος αναφοράς {zeit}",
+    "unveraendert_seit": "στασιμότητα έως {zeit}",
+    "einheiten": [
+      "ημ.",
+      "ώ.",
+      "λ.",
+      "δ."
+    ]
+  }
+}

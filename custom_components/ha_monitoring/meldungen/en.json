@@ -1,0 +1,39 @@
+{
+  "meldung": {
+    "entitaet": "{name}",
+    "geraet": "Device {name}",
+    "integration": "Integration {name}",
+    "ok": "{was} is fine",
+    "start": "{was}: Home Assistant is still starting",
+    "fehlt": "{was} is missing from Home Assistant",
+    "offline": "{was} is offline",
+    "unbekannt": "{was} has no value",
+    "wert": "{was} reports “{wert}”",
+    "keine_zahl": "{was} is not a number: “{wert}”",
+    "zu_niedrig": "{was} is too low: {wert}",
+    "zu_hoch": "{was} is too high: {wert}",
+    "unveraendert": "{was} has not changed for too long: {wert}",
+    "teilweise": "{was} is partly disturbed",
+    "ausserhalb_zeitfenster": "{was} is not checked at this time",
+    "geplant_offline": "{was} is offline as planned",
+    "deaktiviert": "{was} is disabled",
+    "kein_wert": "{was} has no value to check right now",
+    "folge": "{was} is missing because of “{ursache}”",
+    "bekannt": "{was}: known problem",
+    "ausgeschaltet": "{was}: monitoring is switched off",
+    "erkannt": "{satz} (detected by {entitaet})",
+    "wartet": "{satz}, not reported yet",
+    "lernt": "{was}: conspicuous, still learning"
+  },
+  "zeiten": {
+    "satz": "Learned so far: {teile}.",
+    "meldezeit": "reporting delay {zeit}",
+    "unveraendert_seit": "standstill up to {zeit}",
+    "einheiten": [
+      "days",
+      "h",
+      "min",
+      "s"
+    ]
+  }
+}

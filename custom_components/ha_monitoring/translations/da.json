@@ -1,0 +1,339 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "HA Monitoring",
+        "description": "Indstil derefter selve overvågningen med „Tilføj profil“.",
+        "data": {
+          "anlaufzeit": "Indkøringstid efter opstart",
+          "board": "Panel",
+          "neu_laden_knopf": "Knappen „Genindlæs“ på panelet"
+        },
+        "data_description": {
+          "anlaufzeit": "Så længe efter Home Assistants start meldes der ingen udfald, så alle integrationer kan nå at indlæse.",
+          "board": "Viser alle lamper og indlæsningstiderne. Kortet hedder custom:ha-monitoring-board.",
+          "neu_laden_knopf": "Viser en knap ved røde og gule lamper, som genindlæser integrationen bag. HA Monitoring genindlæser aldrig noget af sig selv."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "HA Monitoring er allerede konfigureret."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "HA Monitoring",
+        "data": {
+          "anlaufzeit": "Indkøringstid efter opstart",
+          "board": "Panel",
+          "neu_laden_knopf": "Knappen „Genindlæs“ på panelet"
+        },
+        "data_description": {
+          "anlaufzeit": "Så længe efter Home Assistants start meldes der ingen udfald, så alle integrationer kan nå at indlæse.",
+          "board": "Viser alle lamper og indlæsningstiderne. Kortet hedder custom:ha-monitoring-board.",
+          "neu_laden_knopf": "Viser en knap ved røde og gule lamper, som genindlæser integrationen bag. HA Monitoring genindlæser aldrig noget af sig selv."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "profil": {
+      "entry_type": "Profil",
+      "initiate_flow": {
+        "user": "Tilføj profil",
+        "reconfigure": "Rediger profil"
+      },
+      "step": {
+        "user": {
+          "title": "Tilføj profil",
+          "menu_options": {
+            "entitaeten": "Vælg selv entiteter",
+            "integration": "Vælg en integration"
+          }
+        },
+        "integration": {
+          "title": "Vælg en integration",
+          "data": {
+            "integrationen": "Integrationer",
+            "zweck": "Hvad står lampen for?"
+          },
+          "data_description": {
+            "integrationen": "HA Monitoring vælger egnede entiteter. Du kan ændre dem på næste side.",
+            "zweck": "Én fælles lampe pr. integration eller en separat for hver enhed i den."
+          }
+        },
+        "entitaeten": {
+          "title": "Tilføj profil",
+          "data": {
+            "name": "Profilnavn",
+            "entitaeten": "Entiteter",
+            "zweck": "Hvad står lampen for?",
+            "pruefungen": "Hvad kontrolleres?",
+            "modus": "Tilstand",
+            "meldezeit": "Meld udfald efter"
+          },
+          "data_description": {
+            "modus": "Lærer: HA Monitoring vælger selv værdier og tider og tilpasser dem løbende. Manuel: kun det, du angiver her, gælder.",
+            "zweck": "Ved „enhed“ og „integration“ er entiteterne kun indikatorer og deler én lampe. Den bliver først rød, når alle indikatorer falder ud; falder kun nogle ud, forbliver den gul.",
+            "meldezeit": "Lampen er gul så længe og bliver derefter rød. 0 melder med det samme.",
+            "entitaeten": "Alle entiteter på listen kontrolleres efter de samme regler."
+          },
+          "sections": {
+            "mehr": {
+              "name": "Flere indstillinger",
+              "data": {
+                "ladezeit": "Vurder indlæsningstiden efter opstart",
+                "aussetzer_lernen": "Lær regelmæssige afbrydelser",
+                "aktivste_erneuern": "Vælg de mest aktive værdier hver … dag",
+                "haengt_ab_von": "Afhænger af"
+              },
+              "data_description": {
+                "ladezeit": "Slå fra for alt, der er offline om natten eller ofte og ville forvrænge indlæsningstiderne. Uden for et tidsvindue tæller det alligevel ikke.",
+                "aussetzer_lernen": "Hvis en enhed falder kortvarigt ud mindst tre gange under observationen, regnes det for normalt. Meldetiden forlænges da til den længste afbrydelse plus 50 %. Udfald på mere end en time læres aldrig.",
+                "aktivste_erneuern": "0 slår det fra. HA Monitoring tæller, hvilke værdier der ændrer sig oftest, og bruger dem som indikatorer for hver enhed, første gang efter to timers observation. Kun for enheder og integrationer og ikke sammen med bestemte værdier eller talgrænser.",
+                "haengt_ab_von": "For eksempel switchen eller routeren. Falder den ud, tæller enhederne her som en følge: de bliver blå i stedet for røde og melder intet."
+              }
+            }
+          }
+        },
+        "reconfigure": {
+          "title": "Rediger profil",
+          "description": "{gelernt}",
+          "data": {
+            "name": "Profilnavn",
+            "entitaeten": "Entiteter",
+            "zweck": "Hvad står lampen for?",
+            "pruefungen": "Hvad kontrolleres?",
+            "modus": "Tilstand",
+            "meldezeit": "Meld udfald efter"
+          },
+          "data_description": {
+            "modus": "Lærer: HA Monitoring vælger selv værdier og tider og tilpasser dem løbende. Manuel: kun det, du angiver her, gælder.",
+            "zweck": "Ved „enhed“ og „integration“ er entiteterne kun indikatorer og deler én lampe. Den bliver først rød, når alle indikatorer falder ud; falder kun nogle ud, forbliver den gul.",
+            "meldezeit": "Lampen er gul så længe og bliver derefter rød. 0 melder med det samme.",
+            "entitaeten": "Alle entiteter på listen kontrolleres efter de samme regler."
+          },
+          "sections": {
+            "mehr": {
+              "name": "Flere indstillinger",
+              "data": {
+                "ladezeit": "Vurder indlæsningstiden efter opstart",
+                "aussetzer_lernen": "Lær regelmæssige afbrydelser",
+                "aktivste_erneuern": "Vælg de mest aktive værdier hver … dag",
+                "haengt_ab_von": "Afhænger af"
+              },
+              "data_description": {
+                "ladezeit": "Slå fra for alt, der er offline om natten eller ofte og ville forvrænge indlæsningstiderne. Uden for et tidsvindue tæller det alligevel ikke.",
+                "aussetzer_lernen": "Hvis en enhed falder kortvarigt ud mindst tre gange under observationen, regnes det for normalt. Meldetiden forlænges da til den længste afbrydelse plus 50 %. Udfald på mere end en time læres aldrig.",
+                "aktivste_erneuern": "0 slår det fra. HA Monitoring tæller, hvilke værdier der ændrer sig oftest, og bruger dem som indikatorer for hver enhed, første gang efter to timers observation. Kun for enheder og integrationer og ikke sammen med bestemte værdier eller talgrænser.",
+                "haengt_ab_von": "For eksempel switchen eller routeren. Falder den ud, tæller enhederne her som en følge: de bliver blå i stedet for røde og melder intet."
+              }
+            }
+          }
+        },
+        "details": {
+          "title": "Detaljer for kontrollerne",
+          "data": {
+            "werte_gut": "Kun disse værdier er i orden",
+            "werte_schlecht": "Disse værdier er et udfald",
+            "wert_min": "Laveste tilladte værdi",
+            "wert_max": "Højeste tilladte værdi",
+            "zeit_automatisch": "Bestem tiden automatisk",
+            "unveraendert_seit": "Værdien skal ændre sig inden for",
+            "zeit_von": "Kontrollér kun fra",
+            "zeit_bis": "Kontrollér kun til"
+          },
+          "data_description": {
+            "werte_gut": "Værdier, som Home Assistant gemmer dem internt, for eksempel on og off. Du kan skrive dine egne. Ét af de to felter er nok.",
+            "zeit_automatisch": "HA Monitoring observerer i 24 timer, hvor længe en værdi normalt står stille, og bruger den længste pause plus 20 %. Derefter tilpasses tiden løbende. Indstillingen nedenfor ignoreres så.",
+            "unveraendert_seit": "Dage, timer, minutter og sekunder. Står værdien stille længere, bliver lampen gul. For enheder og integrationer er én værdi, der ændrer sig, nok. Udelad denne kontrol for værdier, der næsten aldrig ændrer sig: lampen er da grøn, så længe der er en værdi.",
+            "zeit_von": "Uden for dette tidsrum er lampen blå. Det må gå over midnat, for eksempel 22:00 til 06:00."
+          }
+        }
+      },
+      "error": {
+        "integration_fehlt": "Vælg mindst én integration.",
+        "name_fehlt": "Angiv et navn.",
+        "name_vergeben": "Der findes allerede en profil med dette navn.",
+        "entitaet_fehlt": "Vælg mindst én entitet.",
+        "eigene_entitaet": "Selve lamperne kan ikke overvåges.",
+        "nichts_zu_pruefen": "Vælg mindst én kontrol. Tidsvinduet alene kontrollerer intet.",
+        "wert_fehlt": "Angiv mindst én værdi i et af de to felter.",
+        "wert_doppelt": "En værdi kan ikke både være i orden og et udfald.",
+        "grenze_fehlt": "Angiv mindst én af de to grænser.",
+        "grenze_verdreht": "Den højeste værdi skal være større end den laveste.",
+        "dauer_fehlt": "Angiv en varighed større end nul.",
+        "zeit_gleich": "Start og slut skal være forskellige."
+      },
+      "abort": {
+        "reconfigure_successful": "Profilen er gemt.",
+        "keine_integration": "Der er endnu ingen integration med entiteter."
+      }
+    }
+  },
+  "services": {
+    "bestaetigen": {
+      "name": "Det ved jeg godt",
+      "description": "Markerer en rød eller gul lampe som kendt. Den bliver blå, indtil tiden er gået, eller alt virker igen.",
+      "fields": {
+        "dauer": {
+          "name": "Varighed",
+          "description": "Lad stå tomt: indtil udfaldet er overstået."
+        }
+      }
+    },
+    "wieder_melden": {
+      "name": "Meld igen",
+      "description": "Fjerner markeringen „Det ved jeg godt“."
+    },
+    "lernmodus": {
+      "name": "Læringstilstand",
+      "description": "Skifter en profil til læring eller manuel. Ved skift til manuel bliver de lærte tider stående som faste værdier.",
+      "fields": {
+        "modus": {
+          "name": "Tilstand",
+          "description": "Lærer: HA Monitoring vælger selv værdier og tider og tilpasser dem løbende. Manuel: kun det, du angiver her, gælder."
+        }
+      }
+    },
+    "neu_anlernen": {
+      "name": "Lær igen",
+      "description": "Glemmer alt, hvad en profil har lært, og begynder at observere forfra."
+    },
+    "zeiten": {
+      "name": "Rediger tider",
+      "description": "Ændrer meldetiden og den tilladte stilstand for en manuel profil.",
+      "fields": {
+        "meldezeit": {
+          "name": "Meld udfald efter",
+          "description": "Lampen er gul så længe og bliver derefter rød. 0 melder med det samme."
+        },
+        "stillstand": {
+          "name": "Værdien skal ændre sig inden for",
+          "description": "Hvor længe værdien må stå stille."
+        }
+      }
+    },
+    "nachts_offline": {
+      "name": "Offline om natten",
+      "description": "Angiver, om det er normalt, at en enhed er offline, mens solen står lavt, for eksempel en solcelleinverter.",
+      "fields": {
+        "normal": {
+          "name": "Er normalt",
+          "description": "Til: om natten bliver lampen blå i stedet for rød. Fra: meld også om natten."
+        }
+      }
+    },
+    "integration_neu_laden": {
+      "name": "Genindlæs integration",
+      "description": "Genindlæser integrationen bag lampen."
+    }
+  },
+  "exceptions": {
+    "keine_ampel": {
+      "message": "Vælg en enkelt lampe."
+    },
+    "nichts_zu_bestaetigen": {
+      "message": "Denne lampe er hverken rød eller gul."
+    },
+    "lernt_nicht": {
+      "message": "Denne profil lærer ikke. Skift den først til læring."
+    },
+    "nicht_manuell": {
+      "message": "Denne profil lærer selv. Skift den først til manuel."
+    },
+    "nicht_neu_ladbar": {
+      "message": "Denne integration kan ikke genindlæses. Kun en genstart af Home Assistant hjælper."
+    }
+  },
+  "selector": {
+    "modus": {
+      "options": {
+        "lernen": "Lærer",
+        "manuell": "Manuel",
+        "neu": "Lær igen (glem det lærte)"
+      }
+    },
+    "board": {
+      "options": {
+        "aus": "Fra",
+        "seite": "Side i sidepanelet og kort",
+        "karte": "Kun kort til egne dashboards"
+      }
+    },
+    "zweck": {
+      "options": {
+        "entitaet": "Selve entiteten",
+        "geraet": "Enheden bag",
+        "integration": "Integrationen bag"
+      }
+    },
+    "pruefungen": {
+      "options": {
+        "offline": "Offline (utilgængelig)",
+        "unbekannt": "Ukendt (ingen værdi)",
+        "wert": "Bestemte værdier",
+        "bereich": "Tal fra – til",
+        "unveraendert": "Værdien skal ændre sig regelmæssigt",
+        "zeitfenster": "Kontrollér kun på bestemte tidspunkter"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "ampel": {
+        "state": {
+          "ok": "I orden",
+          "gestoert": "Forstyrret",
+          "ausfall": "Udfald",
+          "pause": "På pause",
+          "start": "Starter op"
+        }
+      },
+      "gesamt": {
+        "name": "Samlet",
+        "state": {
+          "ok": "I orden",
+          "gestoert": "Forstyrret",
+          "ausfall": "Udfald",
+          "pause": "På pause",
+          "start": "Starter op"
+        }
+      },
+      "home_assistant": {
+        "name": "Home Assistant",
+        "state": {
+          "startet": "Starter",
+          "laeuft_an": "Kører ind",
+          "laeuft": "Kører",
+          "wird_beendet": "Lukker ned"
+        }
+      },
+      "ladezeit": {
+        "name": "Indlæsningstid"
+      },
+      "betrieb": {
+        "name": "Drift",
+        "state": {
+          "sucht": "Finder entiteter",
+          "lernt": "Lærer",
+          "lernt_neu": "Lærer igen",
+          "auto": "Auto",
+          "manuell": "Manuel",
+          "aus": "Fra"
+        }
+      }
+    },
+    "switch": {
+      "ueberwachung": {
+        "name": "Overvågning"
+      }
+    },
+    "binary_sensor": {
+      "ausfall": {
+        "name": "Udfald"
+      }
+    }
+  }
+}

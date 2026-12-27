@@ -1,0 +1,39 @@
+{
+  "meldung": {
+    "entitaet": "{name}",
+    "geraet": "Apparaat {name}",
+    "integration": "Integratie {name}",
+    "ok": "{was} is in orde",
+    "start": "{was}: Home Assistant start nog op",
+    "fehlt": "{was} ontbreekt in Home Assistant",
+    "offline": "{was} is offline",
+    "unbekannt": "{was} geeft geen waarde",
+    "wert": "{was} meldt “{wert}”",
+    "keine_zahl": "{was} is geen getal: “{wert}”",
+    "zu_niedrig": "{was} is te laag: {wert}",
+    "zu_hoch": "{was} is te hoog: {wert}",
+    "unveraendert": "{was} is te lang niet veranderd: {wert}",
+    "teilweise": "{was} is deels verstoord",
+    "ausserhalb_zeitfenster": "{was} wordt op dit tijdstip niet gecontroleerd",
+    "geplant_offline": "{was} is volgens plan offline",
+    "deaktiviert": "{was} is uitgeschakeld",
+    "kein_wert": "{was} heeft nu geen waarde om te controleren",
+    "folge": "{was} ontbreekt door “{ursache}”",
+    "bekannt": "{was}: storing is bekend",
+    "ausgeschaltet": "{was}: bewaking is uitgeschakeld",
+    "erkannt": "{satz} (herkend aan {entitaet})",
+    "wartet": "{satz}, nog niet gemeld",
+    "lernt": "{was}: valt op, leert nog"
+  },
+  "zeiten": {
+    "satz": "Tot nu toe geleerd: {teile}.",
+    "meldezeit": "meldtijd {zeit}",
+    "unveraendert_seit": "stilstand tot {zeit}",
+    "einheiten": [
+      "dagen",
+      "u",
+      "min",
+      "s"
+    ]
+  }
+}

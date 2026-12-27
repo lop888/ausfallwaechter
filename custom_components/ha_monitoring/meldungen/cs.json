@@ -1,0 +1,39 @@
+{
+  "meldung": {
+    "entitaet": "{name}",
+    "geraet": "Zařízení {name}",
+    "integration": "Integrace {name}",
+    "ok": "{was}: v pořádku",
+    "start": "{was}: Home Assistant se ještě spouští",
+    "fehlt": "{was}: chybí v Home Assistantu",
+    "offline": "{was}: offline",
+    "unbekannt": "{was}: žádná hodnota",
+    "wert": "{was} hlásí „{wert}“",
+    "keine_zahl": "{was}: není to číslo: „{wert}“",
+    "zu_niedrig": "{was}: příliš nízko: {wert}",
+    "zu_hoch": "{was}: příliš vysoko: {wert}",
+    "unveraendert": "{was}: příliš dlouho beze změny: {wert}",
+    "teilweise": "{was}: částečná porucha",
+    "ausserhalb_zeitfenster": "{was}: v tuto dobu se nekontroluje",
+    "geplant_offline": "{was}: offline podle plánu",
+    "deaktiviert": "{was}: zakázáno",
+    "kein_wert": "{was}: právě není co kontrolovat",
+    "folge": "{was}: chybí kvůli „{ursache}“",
+    "bekannt": "{was}: známý problém",
+    "ausgeschaltet": "{was}: sledování je vypnuté",
+    "erkannt": "{satz} (zjištěno podle {entitaet})",
+    "wartet": "{satz}, zatím nenahlášeno",
+    "lernt": "{was}: neobvyklé, ještě se učí"
+  },
+  "zeiten": {
+    "satz": "Zatím naučeno: {teile}.",
+    "meldezeit": "doba do hlášení {zeit}",
+    "unveraendert_seit": "nečinnost až {zeit}",
+    "einheiten": [
+      "d",
+      "h",
+      "min",
+      "s"
+    ]
+  }
+}

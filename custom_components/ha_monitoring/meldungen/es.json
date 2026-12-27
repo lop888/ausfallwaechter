@@ -1,0 +1,39 @@
+{
+  "meldung": {
+    "entitaet": "{name}",
+    "geraet": "Dispositivo {name}",
+    "integration": "Integración {name}",
+    "ok": "{was}: todo en orden",
+    "start": "{was}: Home Assistant aún se está iniciando",
+    "fehlt": "{was}: falta en Home Assistant",
+    "offline": "{was}: sin conexión",
+    "unbekannt": "{was}: no da ningún valor",
+    "wert": "{was} indica «{wert}»",
+    "keine_zahl": "{was}: no es un número: «{wert}»",
+    "zu_niedrig": "{was}: demasiado bajo: {wert}",
+    "zu_hoch": "{was}: demasiado alto: {wert}",
+    "unveraendert": "{was}: no cambia desde hace demasiado tiempo: {wert}",
+    "teilweise": "{was}: falla en parte",
+    "ausserhalb_zeitfenster": "{was}: no se comprueba a esta hora",
+    "geplant_offline": "{was}: desconectado según lo previsto",
+    "deaktiviert": "{was}: deshabilitado",
+    "kein_wert": "{was}: ahora no hay ningún valor que comprobar",
+    "folge": "{was}: falta a causa de «{ursache}»",
+    "bekannt": "{was}: problema conocido",
+    "ausgeschaltet": "{was}: supervisión desactivada",
+    "erkannt": "{satz} (detectado por {entitaet})",
+    "wartet": "{satz}, aún sin avisar",
+    "lernt": "{was}: llama la atención, aún en aprendizaje"
+  },
+  "zeiten": {
+    "satz": "Aprendido hasta ahora: {teile}.",
+    "meldezeit": "tiempo de aviso {zeit}",
+    "unveraendert_seit": "inactividad hasta {zeit}",
+    "einheiten": [
+      "días",
+      "h",
+      "min",
+      "s"
+    ]
+  }
+}

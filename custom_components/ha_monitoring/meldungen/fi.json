@@ -1,0 +1,39 @@
+{
+  "meldung": {
+    "entitaet": "{name}",
+    "geraet": "Laite {name}",
+    "integration": "Integraatio {name}",
+    "ok": "{was}: kunnossa",
+    "start": "{was}: Home Assistant käynnistyy vielä",
+    "fehlt": "{was}: puuttuu Home Assistantista",
+    "offline": "{was}: poissa",
+    "unbekannt": "{was}: ei arvoa",
+    "wert": "{was} ilmoittaa ”{wert}”",
+    "keine_zahl": "{was}: ei ole luku: ”{wert}”",
+    "zu_niedrig": "{was}: liian matala: {wert}",
+    "zu_hoch": "{was}: liian korkea: {wert}",
+    "unveraendert": "{was}: liian kauan muuttumatta: {wert}",
+    "teilweise": "{was}: osittainen häiriö",
+    "ausserhalb_zeitfenster": "{was}: ei tarkisteta tähän aikaan",
+    "geplant_offline": "{was}: suunnitellusti poissa",
+    "deaktiviert": "{was}: poistettu käytöstä",
+    "kein_wert": "{was}: juuri nyt ei tarkistettavaa arvoa",
+    "folge": "{was}: puuttuu, syynä ”{ursache}”",
+    "bekannt": "{was}: ongelma tiedossa",
+    "ausgeschaltet": "{was}: valvonta pois päältä",
+    "erkannt": "{satz} (havaittu: {entitaet})",
+    "wartet": "{satz}, ei vielä ilmoitettu",
+    "lernt": "{was}: poikkeaa, opettelee vielä"
+  },
+  "zeiten": {
+    "satz": "Opittu tähän mennessä: {teile}.",
+    "meldezeit": "ilmoitusviive {zeit}",
+    "unveraendert_seit": "muuttumattomuus enintään {zeit}",
+    "einheiten": [
+      "pv",
+      "t",
+      "min",
+      "s"
+    ]
+  }
+}

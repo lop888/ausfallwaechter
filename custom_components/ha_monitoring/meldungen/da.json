@@ -1,0 +1,39 @@
+{
+  "meldung": {
+    "entitaet": "{name}",
+    "geraet": "Enhed {name}",
+    "integration": "Integration {name}",
+    "ok": "{was} er i orden",
+    "start": "{was}: Home Assistant starter stadig op",
+    "fehlt": "{was} mangler i Home Assistant",
+    "offline": "{was} er offline",
+    "unbekannt": "{was} har ingen værdi",
+    "wert": "{was} melder „{wert}“",
+    "keine_zahl": "{was} er ikke et tal: „{wert}“",
+    "zu_niedrig": "{was} er for lav: {wert}",
+    "zu_hoch": "{was} er for høj: {wert}",
+    "unveraendert": "{was} har ikke ændret sig i for lang tid: {wert}",
+    "teilweise": "{was} er delvist forstyrret",
+    "ausserhalb_zeitfenster": "{was} kontrolleres ikke på dette tidspunkt",
+    "geplant_offline": "{was} er offline som planlagt",
+    "deaktiviert": "{was} er deaktiveret",
+    "kein_wert": "{was} har ingen værdi at kontrollere lige nu",
+    "folge": "{was} mangler på grund af „{ursache}“",
+    "bekannt": "{was}: kendt problem",
+    "ausgeschaltet": "{was}: overvågningen er slået fra",
+    "erkannt": "{satz} (opdaget via {entitaet})",
+    "wartet": "{satz}, endnu ikke meldt",
+    "lernt": "{was}: afviger, lærer stadig"
+  },
+  "zeiten": {
+    "satz": "Lært indtil nu: {teile}.",
+    "meldezeit": "meldetid {zeit}",
+    "unveraendert_seit": "stilstand op til {zeit}",
+    "einheiten": [
+      "dage",
+      "t",
+      "min",
+      "s"
+    ]
+  }
+}

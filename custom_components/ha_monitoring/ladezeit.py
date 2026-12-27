@@ -1,0 +1,149 @@
+"""Wie lange nach dem Start jede Integration braucht, bis ihre Werte da sind.
+
+Gemessen wird vom Start des Prozesses bis zum ersten gültigen Zustand.
+"""
+
+from __future__ import annotations
+
+import os
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import HomeAssistant, State
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+
+from .const import DOMAIN
+
+if TYPE_CHECKING:
+    from .waechter import Waechter
+
+AUFHEBEN = 10  # so viele Starts bleiben gespeichert
+# Wer so lange nach dem Start nichts liefert, gilt für diesen Start als nicht geladen
+GRENZE = timedelta(minutes=10)
+
+
+def prozessbeginn() -> datetime:
+    """Wann dieser Home-Assistant-Prozess gestartet wurde (blockiert kurz)."""
+    jetzt = dt_util.utcnow()
+    try:
+        # Feld 22 hinter dem Namen, der selbst Klammern enthalten darf
+        stat = Path("/proc/self/stat").read_text().rpartition(")")[2].split()
+        laufzeit = float(Path("/proc/uptime").read_text().split()[0])
+        alter = laufzeit - int(stat[19]) / os.sysconf("SC_CLK_TCK")
+    except OSError, ValueError, IndexError:
+        return jetzt
+    return jetzt - timedelta(seconds=max(alter, 0))
+
+
+def speicher(hass: HomeAssistant, entry_id: str) -> Store[dict[str, Any]]:
+    return Store(hass, 1, f"{DOMAIN}.{entry_id}.ladezeiten")
+
+
+def _laengste(teile: list[dict[str, Any]]) -> float | None:
+    return max((t["dauer"] for t in teile if t["dauer"] is not None), default=None)
+
+
+def _rang(teil: dict[str, Any]) -> tuple[bool, float, str]:
+    """Nicht Geladenes zuerst, dann das Langsamste."""
+    offen = bool(teil.get("offen", teil["dauer"] is None))
+    return (not offen, -(teil["dauer"] or 0), teil["name"].casefold())
+
+
+class Ladezeiten:
+    """Misst diesen Start und bewahrt die letzten auf."""
+
+    def __init__(self, waechter: Waechter) -> None:
+        self._w = waechter
+        self._speicher = speicher(waechter.hass, waechter.entry.entry_id)
+        self.verlauf: list[dict[str, Any]] = []
+
+    async def async_laden(self) -> None:
+        daten = await self._speicher.async_load() or {}
+        self.verlauf = daten.get("verlauf", [])
+
+    @property
+    def misst(self) -> bool:
+        lauf = self._w.lauf
+        return lauf.beginn is not None and not lauf.gemessen
+
+    def erfassen(self, entity_id: str, state: State | None) -> None:
+        """Den ersten gültigen Zustand einer Entität festhalten."""
+        lauf = self._w.lauf
+        if (
+            state is None
+            or entity_id in lauf.erste
+            or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+        ):
+            return
+        assert lauf.beginn is not None
+        dauer = (state.last_changed - lauf.beginn).total_seconds()
+        lauf.erste[entity_id] = round(max(dauer, 0), 1)
+
+    def pruefen(self, jetzt: datetime) -> bool:
+        """Messung beenden, sobald alles da ist oder die Zeit um ist."""
+        gestartet = self._w.lauf.gestartet
+        if not self.misst or gestartet is None:
+            return False
+        bericht = self.bericht()
+        if bericht["offen"] and jetzt < gestartet + GRENZE:
+            return False
+        self._abschliessen(bericht)
+        return True
+
+    def abbrechen(self) -> None:
+        """Home Assistant endet: festhalten, was bis dahin gemessen ist."""
+        if self.misst and self._w.lauf.gestartet:
+            self._abschliessen(self.bericht())
+
+    def _abschliessen(self, bericht: dict[str, Any]) -> None:
+        self._w.lauf.gemessen = True
+        if not bericht["integrationen"]:
+            return
+        self.verlauf = [bericht, *self.verlauf][:AUFHEBEN]
+        self._speicher.async_delay_save(lambda: {"verlauf": self.verlauf}, 1)
+
+    def bericht(self) -> dict[str, Any]:
+        """Der Baum: Integrationen nach Dauer, darin ihre Werte nach Dauer."""
+        lauf = self._w.lauf
+        assert lauf.beginn is not None
+        baum: dict[str, dict[str, Any]] = {}
+        ausgenommen = []
+        for entity_id, ampeln in self._w.je_entitaet.items():
+            info = self._w.info[entity_id]
+            wert = {
+                "entity_id": entity_id,
+                "name": info.name,
+                "geraet": info.geraet,
+                "dauer": lauf.erste.get(entity_id),
+            }
+            gruende = [
+                self._w.nicht_bewertet(a, entity_id, lauf.beginn) for a in ampeln
+            ]
+            if all(gruende):
+                ausgenommen.append(
+                    {**wert, "grund": gruende[0], "integration": info.integration}
+                )
+                continue
+            zweig = baum.setdefault(
+                info.kennung,
+                {"name": info.integration, "domain": info.domain, "werte": []},
+            )
+            zweig["werte"].append(wert)
+        for zweig in baum.values():
+            zweig["werte"].sort(key=_rang)
+            zweig["dauer"] = _laengste(zweig["werte"])
+            zweig["offen"] = sum(w["dauer"] is None for w in zweig["werte"])
+        integrationen = sorted(baum.values(), key=_rang)
+        return {
+            "beginn": lauf.beginn.isoformat(),
+            "gestartet": round((lauf.gestartet - lauf.beginn).total_seconds(), 1)
+            if lauf.gestartet
+            else None,
+            "dauer": _laengste(integrationen),
+            "offen": sum(z["offen"] for z in integrationen),
+            "integrationen": integrationen,
+            "ausgenommen": sorted(ausgenommen, key=lambda w: w["name"].casefold()),
+        }

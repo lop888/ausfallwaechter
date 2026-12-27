@@ -1,0 +1,39 @@
+{
+  "meldung": {
+    "entitaet": "{name}",
+    "geraet": "{name} eszköz",
+    "integration": "{name} integráció",
+    "ok": "{was}: rendben",
+    "start": "{was}: a Home Assistant még indul",
+    "fehlt": "{was}: hiányzik a Home Assistantból",
+    "offline": "{was}: offline",
+    "unbekannt": "{was}: nincs érték",
+    "wert": "{was} jelzése: „{wert}”",
+    "keine_zahl": "{was}: nem szám: „{wert}”",
+    "zu_niedrig": "{was}: túl alacsony: {wert}",
+    "zu_hoch": "{was}: túl magas: {wert}",
+    "unveraendert": "{was}: túl régóta változatlan: {wert}",
+    "teilweise": "{was}: részleges zavar",
+    "ausserhalb_zeitfenster": "{was}: ebben az időben nincs ellenőrizve",
+    "geplant_offline": "{was}: tervezetten offline",
+    "deaktiviert": "{was}: letiltva",
+    "kein_wert": "{was}: most nincs ellenőrizhető érték",
+    "folge": "{was}: hiányzik, oka: „{ursache}”",
+    "bekannt": "{was}: ismert probléma",
+    "ausgeschaltet": "{was}: a felügyelet ki van kapcsolva",
+    "erkannt": "{satz} (észlelte: {entitaet})",
+    "wartet": "{satz}, még nincs jelezve",
+    "lernt": "{was}: rendellenes, még tanul"
+  },
+  "zeiten": {
+    "satz": "Eddig megtanulva: {teile}.",
+    "meldezeit": "jelzési idő {zeit}",
+    "unveraendert_seit": "változatlanság legfeljebb {zeit}",
+    "einheiten": [
+      "nap",
+      "óra",
+      "perc",
+      "mp"
+    ]
+  }
+}

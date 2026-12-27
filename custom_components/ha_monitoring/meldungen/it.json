@@ -1,0 +1,39 @@
+{
+  "meldung": {
+    "entitaet": "{name}",
+    "geraet": "Dispositivo {name}",
+    "integration": "Integrazione {name}",
+    "ok": "{was}: tutto a posto",
+    "start": "{was}: Home Assistant si sta ancora avviando",
+    "fehlt": "{was}: manca in Home Assistant",
+    "offline": "{was}: offline",
+    "unbekannt": "{was}: nessun valore",
+    "wert": "{was} segnala “{wert}”",
+    "keine_zahl": "{was}: non è un numero: “{wert}”",
+    "zu_niedrig": "{was}: troppo basso: {wert}",
+    "zu_hoch": "{was}: troppo alto: {wert}",
+    "unveraendert": "{was}: non cambia da troppo tempo: {wert}",
+    "teilweise": "{was}: guasto in parte",
+    "ausserhalb_zeitfenster": "{was}: non controllato a quest’ora",
+    "geplant_offline": "{was}: offline come previsto",
+    "deaktiviert": "{was}: disabilitato",
+    "kein_wert": "{was}: al momento nessun valore da controllare",
+    "folge": "{was}: manca a causa di “{ursache}”",
+    "bekannt": "{was}: problema noto",
+    "ausgeschaltet": "{was}: monitoraggio disattivato",
+    "erkannt": "{satz} (rilevato da {entitaet})",
+    "wartet": "{satz}, non ancora segnalato",
+    "lernt": "{was}: anomalo, ancora in apprendimento"
+  },
+  "zeiten": {
+    "satz": "Appreso finora: {teile}.",
+    "meldezeit": "ritardo di segnalazione {zeit}",
+    "unveraendert_seit": "inattività fino a {zeit}",
+    "einheiten": [
+      "giorni",
+      "h",
+      "min",
+      "s"
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "meldung": {
+    "entitaet": "{name}",
+    "geraet": "Enhet {name}",
+    "integration": "Integration {name}",
+    "ok": "{was} är OK",
+    "start": "{was}: Home Assistant startar fortfarande",
+    "fehlt": "{was} saknas i Home Assistant",
+    "offline": "{was} är offline",
+    "unbekannt": "{was} har inget värde",
+    "wert": "{was} rapporterar ”{wert}”",
+    "keine_zahl": "{was} är inte ett tal: ”{wert}”",
+    "zu_niedrig": "{was} är för lågt: {wert}",
+    "zu_hoch": "{was} är för högt: {wert}",
+    "unveraendert": "{was} har inte ändrats på för länge: {wert}",
+    "teilweise": "{was} är delvis stört",
+    "ausserhalb_zeitfenster": "{was} kontrolleras inte vid den här tiden",
+    "geplant_offline": "{was} är offline enligt plan",
+    "deaktiviert": "{was} är inaktiverat",
+    "kein_wert": "{was} har inget värde att kontrollera just nu",
+    "folge": "{was} saknas på grund av ”{ursache}”",
+    "bekannt": "{was}: känt problem",
+    "ausgeschaltet": "{was}: övervakningen är avstängd",
+    "erkannt": "{satz} (upptäckt via {entitaet})",
+    "wartet": "{satz}, ännu inte rapporterat",
+    "lernt": "{was}: avviker, lär sig fortfarande"
+  },
+  "zeiten": {
+    "satz": "Inlärt hittills: {teile}.",
+    "meldezeit": "rapporttid {zeit}",
+    "unveraendert_seit": "stillestånd upp till {zeit}",
+    "einheiten": [
+      "dagar",
+      "h",
+      "min",
+      "s"
+    ]
+  }
+}

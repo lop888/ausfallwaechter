@@ -1,0 +1,39 @@
+{
+  "meldung": {
+    "entitaet": "{name}",
+    "geraet": "Urządzenie {name}",
+    "integration": "Integracja {name}",
+    "ok": "{was}: w porządku",
+    "start": "{was}: Home Assistant jeszcze się uruchamia",
+    "fehlt": "{was}: brak w Home Assistant",
+    "offline": "{was}: offline",
+    "unbekannt": "{was}: brak wartości",
+    "wert": "{was} zgłasza „{wert}”",
+    "keine_zahl": "{was}: to nie jest liczba: „{wert}”",
+    "zu_niedrig": "{was}: za nisko: {wert}",
+    "zu_hoch": "{was}: za wysoko: {wert}",
+    "unveraendert": "{was}: zbyt długo bez zmian: {wert}",
+    "teilweise": "{was}: częściowe zakłócenie",
+    "ausserhalb_zeitfenster": "{was}: o tej porze bez kontroli",
+    "geplant_offline": "{was}: offline zgodnie z planem",
+    "deaktiviert": "{was}: wyłączone",
+    "kein_wert": "{was}: teraz brak wartości do sprawdzenia",
+    "folge": "{was}: brak z powodu „{ursache}”",
+    "bekannt": "{was}: znany problem",
+    "ausgeschaltet": "{was}: nadzór wyłączony",
+    "erkannt": "{satz} (wykryto przez {entitaet})",
+    "wartet": "{satz}, jeszcze nie zgłoszono",
+    "lernt": "{was}: nietypowo, trwa uczenie"
+  },
+  "zeiten": {
+    "satz": "Dotąd wyuczono: {teile}.",
+    "meldezeit": "czas do zgłoszenia {zeit}",
+    "unveraendert_seit": "bezruch do {zeit}",
+    "einheiten": [
+      "dni",
+      "godz.",
+      "min",
+      "s"
+    ]
+  }
+}

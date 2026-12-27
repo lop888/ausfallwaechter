@@ -1,0 +1,339 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "HA Monitoring",
+        "description": "Sett deretter opp selve overvåkingen med «Legg til profil».",
+        "data": {
+          "anlaufzeit": "Innkjøringstid etter oppstart",
+          "board": "Tavle",
+          "neu_laden_knopf": "Knappen «Last inn på nytt» på tavlen"
+        },
+        "data_description": {
+          "anlaufzeit": "Så lenge etter at Home Assistant har startet, meldes ingen utfall, slik at alle integrasjoner rekker å laste.",
+          "board": "Viser alle lamper og lastetidene. Kortet heter custom:ha-monitoring-board.",
+          "neu_laden_knopf": "Viser en knapp ved røde og gule lamper som laster integrasjonen bak på nytt. HA Monitoring laster aldri noe på nytt av seg selv."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "HA Monitoring er allerede satt opp."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "HA Monitoring",
+        "data": {
+          "anlaufzeit": "Innkjøringstid etter oppstart",
+          "board": "Tavle",
+          "neu_laden_knopf": "Knappen «Last inn på nytt» på tavlen"
+        },
+        "data_description": {
+          "anlaufzeit": "Så lenge etter at Home Assistant har startet, meldes ingen utfall, slik at alle integrasjoner rekker å laste.",
+          "board": "Viser alle lamper og lastetidene. Kortet heter custom:ha-monitoring-board.",
+          "neu_laden_knopf": "Viser en knapp ved røde og gule lamper som laster integrasjonen bak på nytt. HA Monitoring laster aldri noe på nytt av seg selv."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "profil": {
+      "entry_type": "Profil",
+      "initiate_flow": {
+        "user": "Legg til profil",
+        "reconfigure": "Endre profil"
+      },
+      "step": {
+        "user": {
+          "title": "Legg til profil",
+          "menu_options": {
+            "entitaeten": "Velg entiteter selv",
+            "integration": "Velg en integrasjon"
+          }
+        },
+        "integration": {
+          "title": "Velg en integrasjon",
+          "data": {
+            "integrationen": "Integrasjoner",
+            "zweck": "Hva står lampen for?"
+          },
+          "data_description": {
+            "integrationen": "HA Monitoring velger passende entiteter. Du kan endre dem på neste side.",
+            "zweck": "Én felles lampe per integrasjon eller en egen for hver enhet i den."
+          }
+        },
+        "entitaeten": {
+          "title": "Legg til profil",
+          "data": {
+            "name": "Profilnavn",
+            "entitaeten": "Entiteter",
+            "zweck": "Hva står lampen for?",
+            "pruefungen": "Hva kontrolleres?",
+            "modus": "Modus",
+            "meldezeit": "Meld utfall etter"
+          },
+          "data_description": {
+            "modus": "Lærer: HA Monitoring velger selv verdier og tider og tilpasser dem fortløpende. Manuell: bare det du oppgir her, gjelder.",
+            "zweck": "Med «enhet» og «integrasjon» er entitetene bare indikatorer og deler én lampe. Den blir først rød når alle indikatorene faller ut; hvis bare noen gjør det, forblir den gul.",
+            "meldezeit": "Lampen er gul så lenge og blir deretter rød. 0 melder med en gang.",
+            "entitaeten": "Alle entiteter i listen kontrolleres etter de samme reglene."
+          },
+          "sections": {
+            "mehr": {
+              "name": "Flere innstillinger",
+              "data": {
+                "ladezeit": "Vurder lastetiden etter oppstart",
+                "aussetzer_lernen": "Lær regelmessige brudd",
+                "aktivste_erneuern": "Velg de mest aktive verdiene hver … dag",
+                "haengt_ab_von": "Avhenger av"
+              },
+              "data_description": {
+                "ladezeit": "Slå av for alt som er frakoblet om natten eller ofte, og som ville forvrenge lastetidene. Utenfor et tidsvindu teller det uansett ikke.",
+                "aussetzer_lernen": "Hvis en enhet faller kort ut minst tre ganger under observasjonen, regnes det som normalt. Meldetiden forlenges da til det lengste bruddet pluss 50 %. Utfall på mer enn en time læres aldri.",
+                "aktivste_erneuern": "0 slår det av. HA Monitoring teller hvilke verdier som endrer seg oftest, og bruker dem som indikatorer for hver enhet, første gang etter to timers observasjon. Bare for enheter og integrasjoner, og ikke sammen med bestemte verdier eller tallgrenser.",
+                "haengt_ab_von": "For eksempel svitsjen eller ruteren. Hvis den faller ut, teller enhetene her som en følge: de blir blå i stedet for røde og melder ingenting."
+              }
+            }
+          }
+        },
+        "reconfigure": {
+          "title": "Endre profil",
+          "description": "{gelernt}",
+          "data": {
+            "name": "Profilnavn",
+            "entitaeten": "Entiteter",
+            "zweck": "Hva står lampen for?",
+            "pruefungen": "Hva kontrolleres?",
+            "modus": "Modus",
+            "meldezeit": "Meld utfall etter"
+          },
+          "data_description": {
+            "modus": "Lærer: HA Monitoring velger selv verdier og tider og tilpasser dem fortløpende. Manuell: bare det du oppgir her, gjelder.",
+            "zweck": "Med «enhet» og «integrasjon» er entitetene bare indikatorer og deler én lampe. Den blir først rød når alle indikatorene faller ut; hvis bare noen gjør det, forblir den gul.",
+            "meldezeit": "Lampen er gul så lenge og blir deretter rød. 0 melder med en gang.",
+            "entitaeten": "Alle entiteter i listen kontrolleres etter de samme reglene."
+          },
+          "sections": {
+            "mehr": {
+              "name": "Flere innstillinger",
+              "data": {
+                "ladezeit": "Vurder lastetiden etter oppstart",
+                "aussetzer_lernen": "Lær regelmessige brudd",
+                "aktivste_erneuern": "Velg de mest aktive verdiene hver … dag",
+                "haengt_ab_von": "Avhenger av"
+              },
+              "data_description": {
+                "ladezeit": "Slå av for alt som er frakoblet om natten eller ofte, og som ville forvrenge lastetidene. Utenfor et tidsvindu teller det uansett ikke.",
+                "aussetzer_lernen": "Hvis en enhet faller kort ut minst tre ganger under observasjonen, regnes det som normalt. Meldetiden forlenges da til det lengste bruddet pluss 50 %. Utfall på mer enn en time læres aldri.",
+                "aktivste_erneuern": "0 slår det av. HA Monitoring teller hvilke verdier som endrer seg oftest, og bruker dem som indikatorer for hver enhet, første gang etter to timers observasjon. Bare for enheter og integrasjoner, og ikke sammen med bestemte verdier eller tallgrenser.",
+                "haengt_ab_von": "For eksempel svitsjen eller ruteren. Hvis den faller ut, teller enhetene her som en følge: de blir blå i stedet for røde og melder ingenting."
+              }
+            }
+          }
+        },
+        "details": {
+          "title": "Detaljer for kontrollene",
+          "data": {
+            "werte_gut": "Bare disse verdiene er i orden",
+            "werte_schlecht": "Disse verdiene er et utfall",
+            "wert_min": "Laveste tillatte verdi",
+            "wert_max": "Høyeste tillatte verdi",
+            "zeit_automatisch": "Bestem tiden automatisk",
+            "unveraendert_seit": "Verdien må endre seg innen",
+            "zeit_von": "Kontroller bare fra",
+            "zeit_bis": "Kontroller bare til"
+          },
+          "data_description": {
+            "werte_gut": "Verdier slik Home Assistant lagrer dem internt, for eksempel on og off. Du kan skrive egne. Ett av de to feltene er nok.",
+            "zeit_automatisch": "HA Monitoring observerer i 24 timer hvor lenge en verdi normalt står stille, og bruker den lengste pausen pluss 20 %. Deretter tilpasses tiden fortløpende. Innstillingen nedenfor ignoreres da.",
+            "unveraendert_seit": "Dager, timer, minutter og sekunder. Står verdien stille lenger, blir lampen gul. For enheter og integrasjoner er én verdi som endrer seg, nok. Utelat denne kontrollen for verdier som nesten aldri endrer seg: lampen er da grønn så lenge det finnes en verdi.",
+            "zeit_von": "Utenfor denne tiden er lampen blå. Den kan gå over midnatt, for eksempel 22:00 til 06:00."
+          }
+        }
+      },
+      "error": {
+        "integration_fehlt": "Velg minst én integrasjon.",
+        "name_fehlt": "Oppgi et navn.",
+        "name_vergeben": "Det finnes allerede en profil med dette navnet.",
+        "entitaet_fehlt": "Velg minst én entitet.",
+        "eigene_entitaet": "Selve lampene kan ikke overvåkes.",
+        "nichts_zu_pruefen": "Velg minst én kontroll. Tidsvinduet alene kontrollerer ingenting.",
+        "wert_fehlt": "Oppgi minst én verdi i ett av de to feltene.",
+        "wert_doppelt": "En verdi kan ikke både være i orden og et utfall.",
+        "grenze_fehlt": "Oppgi minst én av de to grensene.",
+        "grenze_verdreht": "Den høyeste verdien må være større enn den laveste.",
+        "dauer_fehlt": "Oppgi en varighet større enn null.",
+        "zeit_gleich": "Start og slutt må være forskjellige."
+      },
+      "abort": {
+        "reconfigure_successful": "Profilen er lagret.",
+        "keine_integration": "Det finnes ennå ingen integrasjon med entiteter."
+      }
+    }
+  },
+  "services": {
+    "bestaetigen": {
+      "name": "Det vet jeg",
+      "description": "Merker en rød eller gul lampe som kjent. Den blir blå til tiden er ute eller alt virker igjen.",
+      "fields": {
+        "dauer": {
+          "name": "Varighet",
+          "description": "La stå tomt: til utfallet er over."
+        }
+      }
+    },
+    "wieder_melden": {
+      "name": "Meld igjen",
+      "description": "Fjerner merket «Det vet jeg»."
+    },
+    "lernmodus": {
+      "name": "Læringsmodus",
+      "description": "Bytter en profil til læring eller manuell. Ved bytte til manuell blir de lærte tidene stående som faste verdier.",
+      "fields": {
+        "modus": {
+          "name": "Modus",
+          "description": "Lærer: HA Monitoring velger selv verdier og tider og tilpasser dem fortløpende. Manuell: bare det du oppgir her, gjelder."
+        }
+      }
+    },
+    "neu_anlernen": {
+      "name": "Lær på nytt",
+      "description": "Glemmer alt en profil har lært, og begynner å observere på nytt."
+    },
+    "zeiten": {
+      "name": "Endre tider",
+      "description": "Endrer meldetiden og den tillatte stillstanden for en manuell profil.",
+      "fields": {
+        "meldezeit": {
+          "name": "Meld utfall etter",
+          "description": "Lampen er gul så lenge og blir deretter rød. 0 melder med en gang."
+        },
+        "stillstand": {
+          "name": "Verdien må endre seg innen",
+          "description": "Hvor lenge verdien kan stå stille."
+        }
+      }
+    },
+    "nachts_offline": {
+      "name": "Frakoblet om natten",
+      "description": "Angir om det er normalt at en enhet er frakoblet mens solen står lavt, for eksempel en vekselretter.",
+      "fields": {
+        "normal": {
+          "name": "Er normalt",
+          "description": "På: om natten blir lampen blå i stedet for rød. Av: meld også om natten."
+        }
+      }
+    },
+    "integration_neu_laden": {
+      "name": "Last inn integrasjonen på nytt",
+      "description": "Laster inn integrasjonen bak lampen på nytt."
+    }
+  },
+  "exceptions": {
+    "keine_ampel": {
+      "message": "Velg én enkelt lampe."
+    },
+    "nichts_zu_bestaetigen": {
+      "message": "Denne lampen er verken rød eller gul."
+    },
+    "lernt_nicht": {
+      "message": "Denne profilen lærer ikke. Bytt den til læring først."
+    },
+    "nicht_manuell": {
+      "message": "Denne profilen lærer selv. Bytt den til manuell først."
+    },
+    "nicht_neu_ladbar": {
+      "message": "Denne integrasjonen kan ikke lastes inn på nytt. Bare en omstart av Home Assistant hjelper."
+    }
+  },
+  "selector": {
+    "modus": {
+      "options": {
+        "lernen": "Lærer",
+        "manuell": "Manuell",
+        "neu": "Lær på nytt (glem det som er lært)"
+      }
+    },
+    "board": {
+      "options": {
+        "aus": "Av",
+        "seite": "Side i sidefeltet og kort",
+        "karte": "Bare kort for egne dashbord"
+      }
+    },
+    "zweck": {
+      "options": {
+        "entitaet": "Selve entiteten",
+        "geraet": "Enheten bak",
+        "integration": "Integrasjonen bak"
+      }
+    },
+    "pruefungen": {
+      "options": {
+        "offline": "Frakoblet (utilgjengelig)",
+        "unbekannt": "Ukjent (ingen verdi)",
+        "wert": "Bestemte verdier",
+        "bereich": "Tall fra – til",
+        "unveraendert": "Verdien må endre seg regelmessig",
+        "zeitfenster": "Kontroller bare til bestemte tider"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "ampel": {
+        "state": {
+          "ok": "I orden",
+          "gestoert": "Forstyrret",
+          "ausfall": "Utfall",
+          "pause": "På pause",
+          "start": "Starter opp"
+        }
+      },
+      "gesamt": {
+        "name": "Samlet",
+        "state": {
+          "ok": "I orden",
+          "gestoert": "Forstyrret",
+          "ausfall": "Utfall",
+          "pause": "På pause",
+          "start": "Starter opp"
+        }
+      },
+      "home_assistant": {
+        "name": "Home Assistant",
+        "state": {
+          "startet": "Starter",
+          "laeuft_an": "Kjører seg inn",
+          "laeuft": "Kjører",
+          "wird_beendet": "Avsluttes"
+        }
+      },
+      "ladezeit": {
+        "name": "Lastetid"
+      },
+      "betrieb": {
+        "name": "Drift",
+        "state": {
+          "sucht": "Finner entiteter",
+          "lernt": "Lærer",
+          "lernt_neu": "Lærer på nytt",
+          "auto": "Auto",
+          "manuell": "Manuell",
+          "aus": "Av"
+        }
+      }
+    },
+    "switch": {
+      "ueberwachung": {
+        "name": "Overvåking"
+      }
+    },
+    "binary_sensor": {
+      "ausfall": {
+        "name": "Utfall"
+      }
+    }
+  }
+}

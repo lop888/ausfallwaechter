@@ -1,0 +1,39 @@
+{
+  "meldung": {
+    "entitaet": "{name}",
+    "geraet": "Appareil {name}",
+    "integration": "Intégration {name}",
+    "ok": "{was} : tout est en ordre",
+    "start": "{was} : Home Assistant démarre encore",
+    "fehlt": "{was} : absent de Home Assistant",
+    "offline": "{was} : hors ligne",
+    "unbekannt": "{was} : aucune valeur",
+    "wert": "{was} indique « {wert} »",
+    "keine_zahl": "{was} : ce n’est pas un nombre : « {wert} »",
+    "zu_niedrig": "{was} : trop bas : {wert}",
+    "zu_hoch": "{was} : trop élevé : {wert}",
+    "unveraendert": "{was} : inchangé depuis trop longtemps : {wert}",
+    "teilweise": "{was} : partiellement perturbé",
+    "ausserhalb_zeitfenster": "{was} : non vérifié à cette heure",
+    "geplant_offline": "{was} : hors ligne comme prévu",
+    "deaktiviert": "{was} : désactivé",
+    "kein_wert": "{was} : aucune valeur à vérifier en ce moment",
+    "folge": "{was} : absent à cause de « {ursache} »",
+    "bekannt": "{was} : problème connu",
+    "ausgeschaltet": "{was} : surveillance désactivée",
+    "erkannt": "{satz} (détecté par {entitaet})",
+    "wartet": "{satz}, pas encore signalé",
+    "lernt": "{was} : anormal, apprentissage en cours"
+  },
+  "zeiten": {
+    "satz": "Appris jusqu’ici : {teile}.",
+    "meldezeit": "délai de signalement {zeit}",
+    "unveraendert_seit": "immobilité jusqu’à {zeit}",
+    "einheiten": [
+      "jours",
+      "h",
+      "min",
+      "s"
+    ]
+  }
+}

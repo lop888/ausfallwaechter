@@ -1,0 +1,218 @@
+"""Ladezeiten nach dem Start, Profilschalter und Board."""
+
+from __future__ import annotations
+
+import json
+from datetime import timedelta
+from pathlib import Path
+
+import pytest
+from homeassistant.core import CoreState
+from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
+
+from custom_components.ha_monitoring import ladezeit
+from custom_components.ha_monitoring.lauf import LAUF
+
+from .test_integration import (
+    ampel,
+    dialog,
+    einrichten,
+    fremd,  # noqa: F401
+    gestartet,
+    neustart,
+    profil,
+    seite,
+    setzen,
+    spaeter,
+)
+
+
+@pytest.fixture
+def beginn(freezer, monkeypatch):
+    """Der Prozess startet genau dann, wenn der Test neu startet."""
+    monkeypatch.setattr(
+        "custom_components.ha_monitoring.waechter.prozessbeginn", dt_util.utcnow
+    )
+
+
+def test_prozessbeginn() -> None:
+    alter = dt_util.utcnow() - ladezeit.prozessbeginn()
+    assert timedelta(0) <= alter < timedelta(hours=1)
+
+
+def test_prozessbeginn_ohne_proc(monkeypatch) -> None:
+    monkeypatch.setattr(Path, "read_text", lambda *_: "quatsch")
+    assert dt_util.utcnow() - ladezeit.prozessbeginn() < timedelta(seconds=5)
+
+
+async def weg(hass, *ids):
+    for e in ids:
+        hass.states.async_set(e, "unavailable")
+    await hass.async_block_till_done()
+
+
+async def test_neustart_baum(hass, freezer, hass_storage, beginn, fremd) -> None:  # noqa: F811
+    entry = await einrichten(hass)
+    await setzen(hass, "sensor.y", "1", friendly_name="Y")
+    await profil(hass, entry, ["sensor.dach_a", "sensor.dach_b", "sensor.y"])
+    await profil(hass, entry, ["sensor.dach_c"], name="Nie", ladezeit=False)
+    zeiten = entry.runtime_data.ladezeiten
+    assert not zeiten.misst
+    assert zeiten.verlauf == []
+
+    await weg(hass, "sensor.dach_a", "sensor.dach_b", "sensor.dach_c", "sensor.y")
+    await neustart(hass, entry, hass_storage)
+    zeiten = entry.runtime_data.ladezeiten
+    assert zeiten.misst
+    await spaeter(hass, freezer, seconds=3)
+    await setzen(hass, "sensor.dach_a", "1")
+    await gestartet(hass)
+    await spaeter(hass, freezer, seconds=4)
+    await setzen(hass, "sensor.y", "1", friendly_name="Y")
+    # Neuladen mitten in der Messung verliert nichts
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    zeiten = entry.runtime_data.ladezeiten
+    assert zeiten.misst
+    await spaeter(hass, freezer, seconds=13)
+    await setzen(hass, "sensor.dach_a", "2")  # spätere Änderungen zählen nicht
+    await setzen(hass, "sensor.dach_b", "1")
+    assert not zeiten.misst
+
+    (b,) = zeiten.verlauf
+    assert (b["gestartet"], b["dauer"], b["offen"]) == (3.0, 20.0, 0)
+    assert [z["dauer"] for z in b["integrationen"]] == [20.0, 7.0]
+    dach = b["integrationen"][0]
+    assert "Dach Süd" in dach["name"]
+    assert [(w["name"], w["dauer"]) for w in dach["werte"]] == [
+        ("Dach b", 20.0),
+        ("Dach a", 3.0),
+    ]
+    assert [(w["name"], w["grund"]) for w in b["ausgenommen"]] == [
+        ("Dach c", "nicht_bewertet")
+    ]
+    s = ampel(hass, "ladezeit")
+    assert float(s.state) == 20
+    assert s.attributes["langsamste_integration"] == dach["name"]
+    json.dumps(b)
+
+
+async def test_neustart_zeitfenster_und_grenze(
+    hass, freezer, hass_storage, beginn
+) -> None:
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    freezer.move_to("2030-12-27 02:00:00+01:00")
+    entry = await einrichten(hass)
+    await setzen(hass, "sensor.x", "1")
+    await profil(
+        hass,
+        entry,
+        ["sensor.pv"],
+        ["offline", "zeitfenster"],
+        {"zeit_von": "09:00:00", "zeit_bis": "16:00:00"},
+        name="PV",
+    )
+    await profil(hass, entry, ["sensor.x", "sensor.tot"])
+    await neustart(hass, entry, hass_storage)
+    await gestartet(hass)
+    zeiten = entry.runtime_data.ladezeiten
+    await spaeter(hass, freezer, minutes=9, seconds=50)
+    assert zeiten.misst
+    await spaeter(hass, freezer, seconds=10)
+    assert not zeiten.misst
+    b = zeiten.verlauf[0]
+    assert b["offen"] == 1
+    assert b["integrationen"][0]["werte"][0]["entity_id"] == "sensor.tot"
+    assert [w["grund"] for w in b["ausgenommen"]] == ["ausserhalb_zeitfenster"]
+
+
+async def test_neustart_nur_zehn_starts(hass, freezer, hass_storage, beginn) -> None:
+    entry = await einrichten(hass)
+    await setzen(hass, "sensor.x", "1")
+    await profil(hass, entry, ["sensor.x"])
+    for _ in range(12):
+        await neustart(hass, entry, hass_storage)
+        await gestartet(hass)
+        await spaeter(hass, freezer, seconds=150)
+    verlauf = entry.runtime_data.ladezeiten.verlauf
+    assert len(verlauf) == ladezeit.AUFHEBEN
+    assert verlauf == sorted(verlauf, key=lambda b: b["beginn"], reverse=True)
+
+
+async def test_schalter(hass, freezer) -> None:
+    entry = await einrichten(hass)
+    await setzen(hass, "sensor.x", "unavailable")
+    await profil(hass, entry, ["sensor.x"])
+    await spaeter(hass, freezer, minutes=6)
+    assert ampel(hass, "x").state == "ausfall"
+
+    async def schalte(was):
+        await hass.services.async_call(
+            "switch", was, {"entity_id": "switch.ampel_profil_a"}, blocking=True
+        )
+        await hass.async_block_till_done()
+
+    await schalte("turn_off")
+    a = ampel(hass, "x")
+    assert (a.state, a.attributes["grund"]) == ("pause", "ausgeschaltet")
+    assert hass.states.get("binary_sensor.ampel_ausfall").state == "off"
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("switch.ampel_profil_a").state == "off"
+    assert ampel(hass, "x").state == "pause"
+    await schalte("turn_on")
+    assert ampel(hass, "x").state != "pause"
+
+
+async def test_abfrage(hass, hass_ws_client) -> None:
+    assert await async_setup_component(hass, "websocket_api", {})
+    entry = await einrichten(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "ha_monitoring/board"})
+    antwort = await client.receive_json()
+    ergebnis = antwort["result"]
+    assert ergebnis["laufend"] is None
+    assert ergebnis["verlauf"] == ergebnis["neue_geraete"] == []
+    assert ergebnis["ausfaelle"]["ampeln"] == []
+    await hass.config_entries.async_unload(entry.entry_id)
+    await client.send_json_auto_id({"type": "ha_monitoring/board"})
+    assert not (await client.receive_json())["success"]
+
+
+async def test_board(hass, hass_client) -> None:
+    assert await async_setup_component(hass, "frontend", {})
+    entry = await einrichten(hass)
+    panels = hass.data["frontend_panels"]
+    assert "ha_monitoring" in panels
+    antwort = await (await hass_client()).get(
+        "/ha_monitoring_static/ha-monitoring-board.js"
+    )
+    assert "ha-monitoring-board" in await antwort.text()
+
+    async def board(wahl):
+        f = await hass.config_entries.options.async_init(entry.entry_id)
+        await hass.config_entries.options.async_configure(
+            f["flow_id"], {"anlaufzeit": 60, "board": wahl}
+        )
+        await hass.async_block_till_done()
+
+    for wahl, da in (("karte", False), ("seite", True), ("aus", False)):
+        await board(wahl)
+        assert ("ha_monitoring" in panels) is da
+    await board("seite")
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert "ha_monitoring" not in panels
+
+
+async def test_neustart_im_laufenden_betrieb_eingerichtet(hass) -> None:
+    """Ohne miterlebten Start gibt es nichts zu messen."""
+    hass.set_state(CoreState.running)
+    entry = await einrichten(hass)
+    assert hass.data[LAUF].beginn is None
+    f = await dialog(hass, entry, seite(["sensor.x"]))
+    assert f["type"] == "create_entry"
+    assert ampel(hass, "ladezeit").state == "unknown"
+    assert er.async_get(hass).async_get("switch.ampel_profil_a")

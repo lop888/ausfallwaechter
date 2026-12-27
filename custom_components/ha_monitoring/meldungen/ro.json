@@ -1,0 +1,39 @@
+{
+  "meldung": {
+    "entitaet": "{name}",
+    "geraet": "Dispozitiv {name}",
+    "integration": "Integrare {name}",
+    "ok": "{was}: în regulă",
+    "start": "{was}: Home Assistant încă pornește",
+    "fehlt": "{was}: lipsește din Home Assistant",
+    "offline": "{was}: offline",
+    "unbekannt": "{was}: nicio valoare",
+    "wert": "{was} raportează „{wert}”",
+    "keine_zahl": "{was}: nu este un număr: „{wert}”",
+    "zu_niedrig": "{was}: prea mic: {wert}",
+    "zu_hoch": "{was}: prea mare: {wert}",
+    "unveraendert": "{was}: neschimbat de prea mult timp: {wert}",
+    "teilweise": "{was}: parțial cu probleme",
+    "ausserhalb_zeitfenster": "{was}: nu se verifică la această oră",
+    "geplant_offline": "{was}: offline conform planului",
+    "deaktiviert": "{was}: dezactivat",
+    "kein_wert": "{was}: acum nu există o valoare de verificat",
+    "folge": "{was}: lipsește din cauza „{ursache}”",
+    "bekannt": "{was}: problemă cunoscută",
+    "ausgeschaltet": "{was}: monitorizarea este oprită",
+    "erkannt": "{satz} (detectat prin {entitaet})",
+    "wartet": "{satz}, încă neraportat",
+    "lernt": "{was}: neobișnuit, încă învață"
+  },
+  "zeiten": {
+    "satz": "Învățat până acum: {teile}.",
+    "meldezeit": "timp până la raportare {zeit}",
+    "unveraendert_seit": "nemișcare până la {zeit}",
+    "einheiten": [
+      "zile",
+      "h",
+      "min",
+      "s"
+    ]
+  }
+}
