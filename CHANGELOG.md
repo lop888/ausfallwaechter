@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.6.1
+
+- Viel weniger falsches Gelb bei selten benutzten Geräten: Ein Wert darf jetzt doppelt so lange stillstehen wie
+  in seiner längsten Pause (bisher plus 20 %). Was öfter einen halben Tag steht, wird nicht mehr auf Stillstand
+  geprüft. Nachgespielt mit vier Wochen echter Daten von 42 ruhigen Geräten sind das rund 2 statt 34 Fehlalarme
+  pro Woche
+- „lernt noch, wie oft sich der Wert ändert“ steht nur noch da, solange wirklich gelernt wird
+- Umschalten auf „Manuell“, bevor etwas gelernt ist: Stillstand ist dann 24 Stunden erlaubt statt einer
+
 ## 0.6.0
 
 - Neuer Name: Ausfallwächter, bis 0.5.3 „HA Monitoring“. Beim Hinzufügen der Integration ziehen Profile,

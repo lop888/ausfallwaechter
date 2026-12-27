@@ -146,7 +146,7 @@
           },
           "data_description": {
             "werte_gut": "Hodnoty tak, jak je Home Assistant interně ukládá, například on a off. Můžete zadat vlastní. Stačí jedno ze dvou polí.",
-            "zeit_automatisch": "Ausfallwächter 24 hodin sleduje, jak dlouho se hodnota běžně nemění, a použije nejdelší pauzu plus 20 %. Poté čas dál upravuje. Nastavení níže se pak ignoruje.",
+            "zeit_automatisch": "Ausfallwächter 24 hodin sleduje, jak dlouho se hodnota běžně nemění, a povolí dvojnásobek nejdelší pauzy. Poté čas dál upravuje. Nastavení níže se pak ignoruje.",
             "unveraendert_seit": "Dny, hodiny, minuty a sekundy. Pokud se hodnota nemění déle, kontrolka zežloutne. U zařízení a integrací stačí jedna měnící se hodnota. U hodnot, které se téměř nemění, tuto kontrolu vynechte: kontrolka je pak zelená, dokud existuje hodnota.",
             "zeit_von": "Mimo tuto dobu je kontrolka modrá. Může přesahovat půlnoc, například od 22:00 do 06:00."
           }

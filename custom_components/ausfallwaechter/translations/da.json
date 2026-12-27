@@ -146,7 +146,7 @@
           },
           "data_description": {
             "werte_gut": "Værdier, som Home Assistant gemmer dem internt, for eksempel on og off. Du kan skrive dine egne. Ét af de to felter er nok.",
-            "zeit_automatisch": "Ausfallwächter observerer i 24 timer, hvor længe en værdi normalt står stille, og bruger den længste pause plus 20 %. Derefter tilpasses tiden løbende. Indstillingen nedenfor ignoreres så.",
+            "zeit_automatisch": "Ausfallwächter observerer i 24 timer, hvor længe en værdi normalt står stille, og tillader det dobbelte af den længste pause. Derefter tilpasses tiden løbende. Indstillingen nedenfor ignoreres så.",
             "unveraendert_seit": "Dage, timer, minutter og sekunder. Står værdien stille længere, bliver lampen gul. For enheder og integrationer er én værdi, der ændrer sig, nok. Udelad denne kontrol for værdier, der næsten aldrig ændrer sig: lampen er da grøn, så længe der er en værdi.",
             "zeit_von": "Uden for dette tidsrum er lampen blå. Det må gå over midnat, for eksempel 22:00 til 06:00."
           }

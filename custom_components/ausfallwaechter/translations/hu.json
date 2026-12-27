@@ -146,7 +146,7 @@
           },
           "data_description": {
             "werte_gut": "Az értékek úgy, ahogy a Home Assistant belsőleg tárolja őket, például on és off. Sajátot is beírhatsz. A két mező közül elég az egyik.",
-            "zeit_automatisch": "Az Ausfallwächter 24 órán át figyeli, mennyi ideig változatlan rendesen egy érték, és a leghosszabb szünetet plusz 20 %-ot használja. Utána tovább igazítja az időt. Az alábbi beállítást ekkor figyelmen kívül hagyja.",
+            "zeit_automatisch": "Az Ausfallwächter 24 órán át figyeli, mennyi ideig változatlan rendesen egy érték, és a leghosszabb szünet kétszeresét engedi meg. Utána tovább igazítja az időt. Az alábbi beállítást ekkor figyelmen kívül hagyja.",
             "unveraendert_seit": "Napok, órák, percek és másodpercek. Ha az érték ennél tovább változatlan, a lámpa sárga lesz. Eszközöknél és integrációknál egy változó érték is elég. Az alig változó értékeknél hagyd ki ezt az ellenőrzést: a lámpa ekkor zöld, amíg van érték.",
             "zeit_von": "Ezen az időn kívül a lámpa kék. Átnyúlhat éjfélen, például 22:00-tól 06:00-ig."
           }

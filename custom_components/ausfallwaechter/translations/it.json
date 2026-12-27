@@ -146,7 +146,7 @@
           },
           "data_description": {
             "werte_gut": "Valori come li salva internamente Home Assistant, per esempio on e off. Puoi inserirne di tuoi. Basta uno dei due campi.",
-            "zeit_automatisch": "Ausfallwächter osserva per 24 ore quanto a lungo un valore resta normalmente fermo e usa la pausa più lunga più il 20 %. Poi continua ad adattare il tempo. In tal caso l’impostazione qui sotto viene ignorata.",
+            "zeit_automatisch": "Ausfallwächter osserva per 24 ore quanto a lungo un valore resta normalmente fermo e consente il doppio della pausa più lunga. Poi continua ad adattare il tempo. In tal caso l’impostazione qui sotto viene ignorata.",
             "unveraendert_seit": "Giorni, ore, minuti e secondi. Se il valore resta fermo più a lungo, il semaforo diventa giallo. Per dispositivi e integrazioni basta un valore che cambia. Per valori che non cambiano quasi mai, non usare questo controllo: il semaforo è verde finché c’è un valore.",
             "zeit_von": "Fuori da questo orario il semaforo è blu. Può superare la mezzanotte, per esempio dalle 22:00 alle 06:00."
           }

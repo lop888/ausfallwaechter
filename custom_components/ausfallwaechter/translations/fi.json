@@ -146,7 +146,7 @@
           },
           "data_description": {
             "werte_gut": "Arvot sellaisina kuin Home Assistant tallentaa ne sisäisesti, esimerkiksi on ja off. Voit kirjoittaa omia. Yksi kahdesta kentästä riittää.",
-            "zeit_automatisch": "Ausfallwächter tarkkailee 24 tuntia, kuinka kauan arvo normaalisti pysyy muuttumattomana, ja käyttää pisintä taukoa lisättynä 20 %:lla. Sen jälkeen se säätää aikaa jatkuvasti. Alla olevaa asetusta ei silloin käytetä.",
+            "zeit_automatisch": "Ausfallwächter tarkkailee 24 tuntia, kuinka kauan arvo normaalisti pysyy muuttumattomana, ja sallii pisimpään taukoon nähden kaksinkertaisen ajan. Sen jälkeen se säätää aikaa jatkuvasti. Alla olevaa asetusta ei silloin käytetä.",
             "unveraendert_seit": "Päivät, tunnit, minuutit ja sekunnit. Jos arvo pysyy samana pidempään, valo muuttuu keltaiseksi. Laitteille ja integraatioille riittää yksi muuttuva arvo. Jätä tämä tarkistus pois arvoilta, jotka tuskin koskaan muuttuvat: valo on silloin vihreä niin kauan kuin arvo on olemassa.",
             "zeit_von": "Tämän ajan ulkopuolella valo on sininen. Aika voi ulottua keskiyön yli, esimerkiksi 22:00–06:00."
           }

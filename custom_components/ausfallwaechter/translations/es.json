@@ -146,7 +146,7 @@
           },
           "data_description": {
             "werte_gut": "Valores tal como los guarda Home Assistant internamente, por ejemplo on y off. Puedes escribir los tuyos. Basta con uno de los dos campos.",
-            "zeit_automatisch": "Ausfallwächter observa durante 24 horas cuánto tiempo permanece igual un valor normalmente y usa la pausa más larga más un 20 %. Después sigue ajustando el tiempo. En ese caso se ignora el ajuste de abajo.",
+            "zeit_automatisch": "Ausfallwächter observa durante 24 horas cuánto tiempo permanece igual un valor normalmente y permite el doble de la pausa más larga. Después sigue ajustando el tiempo. En ese caso se ignora el ajuste de abajo.",
             "unveraendert_seit": "Días, horas, minutos y segundos. Si el valor no cambia durante más tiempo, el semáforo se pone amarillo. En dispositivos e integraciones basta con un valor que cambie. Para valores que casi nunca cambian, no uses esta comprobación: el semáforo está verde mientras haya un valor.",
             "zeit_von": "Fuera de este horario el semáforo está azul. Puede pasar por medianoche, por ejemplo de 22:00 a 06:00."
           }

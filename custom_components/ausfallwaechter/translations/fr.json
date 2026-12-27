@@ -146,7 +146,7 @@
           },
           "data_description": {
             "werte_gut": "Valeurs telles que Home Assistant les enregistre en interne, par exemple on et off. Vous pouvez saisir les vôtres. Un seul des deux champs suffit.",
-            "zeit_automatisch": "Ausfallwächter observe pendant 24 heures combien de temps une valeur reste normalement inchangée et utilise la pause la plus longue plus 20 %. Ensuite, il continue d’ajuster la durée. Le réglage ci-dessous est alors ignoré.",
+            "zeit_automatisch": "Ausfallwächter observe pendant 24 heures combien de temps une valeur reste normalement inchangée et autorise le double de la pause la plus longue. Ensuite, il continue d’ajuster la durée. Le réglage ci-dessous est alors ignoré.",
             "unveraendert_seit": "Jours, heures, minutes et secondes. Si la valeur reste inchangée plus longtemps, le voyant passe au jaune. Pour les appareils et les intégrations, une seule valeur qui change suffit. Pour les valeurs qui ne changent presque jamais, n’utilisez pas cette vérification : le voyant est vert tant qu’il y a une valeur.",
             "zeit_von": "En dehors de cette plage, le voyant est bleu. Elle peut passer minuit, par exemple de 22:00 à 06:00."
           }

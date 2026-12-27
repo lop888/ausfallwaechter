@@ -146,7 +146,7 @@
           },
           "data_description": {
             "werte_gut": "Valori așa cum le stochează intern Home Assistant, de exemplu on și off. Poți scrie propriile valori. Este suficient unul dintre cele două câmpuri.",
-            "zeit_automatisch": "Ausfallwächter observă timp de 24 de ore cât stă de obicei pe loc o valoare și folosește cea mai lungă pauză plus 20 %. Apoi continuă să ajusteze timpul. Setarea de mai jos este atunci ignorată.",
+            "zeit_automatisch": "Ausfallwächter observă timp de 24 de ore cât stă de obicei pe loc o valoare și permite dublul celei mai lungi pauze. Apoi continuă să ajusteze timpul. Setarea de mai jos este atunci ignorată.",
             "unveraendert_seit": "Zile, ore, minute și secunde. Dacă valoarea stă pe loc mai mult, semaforul devine galben. Pentru dispozitive și integrări este suficientă o valoare care se schimbă. Pentru valori care nu se schimbă aproape niciodată, renunță la această verificare: semaforul este verde cât timp există o valoare.",
             "zeit_von": "În afara acestui interval semaforul este albastru. Poate trece de miezul nopții, de exemplu 22:00 – 06:00."
           }

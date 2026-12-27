@@ -146,7 +146,7 @@
           },
           "data_description": {
             "werte_gut": "Värden så som Home Assistant sparar dem internt, till exempel on och off. Du kan skriva egna. Ett av de två fälten räcker.",
-            "zeit_automatisch": "Ausfallwächter observerar i 24 timmar hur länge ett värde normalt står still och använder den längsta pausen plus 20 %. Därefter fortsätter tiden att justeras. Inställningen nedan ignoreras då.",
+            "zeit_automatisch": "Ausfallwächter observerar i 24 timmar hur länge ett värde normalt står still och tillåter det dubbla av den längsta pausen. Därefter fortsätter tiden att justeras. Inställningen nedan ignoreras då.",
             "unveraendert_seit": "Dagar, timmar, minuter och sekunder. Om värdet står still längre blir lampan gul. För enheter och integrationer räcker ett värde som ändras. För värden som nästan aldrig ändras bör du utelämna kontrollen: lampan är då grön så länge det finns ett värde.",
             "zeit_von": "Utanför denna tid är lampan blå. Den får gå över midnatt, till exempel 22:00 till 06:00."
           }

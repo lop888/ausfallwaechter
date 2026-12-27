@@ -22,13 +22,13 @@ async def test_manuell_uebernimmt_gelerntes(hass, freezer) -> None:
     for _ in range(3):
         await aussetzen(hass, freezer, 10)
     await takt(hass, freezer, "sensor.x", 60, 24)
-    a = ampel(hass, "x")
-    assert (a.attributes["pruefzeit"], a.attributes["meldezeit_gelernt"]) == (8640, 900)
+    a = ampel(hass, "x").attributes
+    assert (a["pruefzeit"], a["meldezeit_gelernt"]) == (14400, 900)
     await dienst(hass, "lernmodus", SCHALTER, modus="manuell")
     assert daten(entry)["unveraendert_seit"] == {
         "days": 0,
-        "hours": 2,
-        "minutes": 24,
+        "hours": 4,
+        "minutes": 0,
         "seconds": 0,
     }
     assert daten(entry)["meldezeit"]["minutes"] == 15
@@ -36,7 +36,7 @@ async def test_manuell_uebernimmt_gelerntes(hass, freezer) -> None:
     s = hass.states.get(SCHALTER)
     assert (s.attributes["modus"], s.attributes["lernt"]) == ("manuell", None)
     await setzen(hass, "sensor.x", "neu")
-    await spaeter(hass, freezer, minutes=143)
+    await spaeter(hass, freezer, minutes=239)
     assert ampel(hass, "x").state == "ok"
     await spaeter(hass, freezer, minutes=1)
     assert ampel(hass, "x").state == "gestoert"
@@ -45,23 +45,45 @@ async def test_manuell_uebernimmt_gelerntes(hass, freezer) -> None:
     # Zurück auf Lernen: von vorn
     await dienst(hass, "lernmodus", SCHALTER, modus="lernen")
     assert ampel(hass, "x").state == "ok"
-    assert ampel(hass, "x").attributes["pruefzeit"] is None
+    assert "pruefzeit" not in ampel(hass, "x").attributes
+
+
+async def test_manuell_ohne_gelerntes(hass, freezer) -> None:
+    """Sonst gälte die Vorgabe von einer Stunde, und vieles würde sofort gelb."""
+    entry = await anlegen(hass, ["sensor.x"])
+    await dienst(hass, "lernmodus", SCHALTER, modus="manuell")
+    assert daten(entry)["unveraendert_seit"]["days"] == 1
+    await spaeter(hass, freezer, hours=23)
+    assert ampel(hass, "x").state == "ok"
+    await spaeter(hass, freezer, hours=1)
+    assert ampel(hass, "x").state == "gestoert"
+
+
+async def test_manuell_behaelt_feste_zeit(hass) -> None:
+    entry = await anlegen(
+        hass,
+        ["sensor.x"],
+        details={"zeit_automatisch": False, "unveraendert_seit": {"hours": 3}},
+        aussetzer_lernen=True,
+    )
+    await dienst(hass, "lernmodus", SCHALTER, modus="manuell")
+    assert daten(entry)["unveraendert_seit"] == {"hours": 3}
 
 
 async def test_neu_anlernen(hass, freezer) -> None:
     entry = await anlegen(hass, ["sensor.x"])
     await takt(hass, freezer, "sensor.x", 60, 24)
-    assert ampel(hass, "x").attributes["pruefzeit"] == 4320
+    assert ampel(hass, "x").attributes["pruefzeit"] == 7200
     assert hass.states.get(SCHALTER).attributes["lernt"] == "runde"
     await dienst(hass, "neu_anlernen", SCHALTER)
-    assert ampel(hass, "x").attributes["pruefzeit"] is None
+    assert "pruefzeit" not in ampel(hass, "x").attributes
     s = hass.states.get(SCHALTER)
     assert s.attributes["lernt"] == "lernen"
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
-    assert ampel(hass, "x").attributes["pruefzeit"] is None
+    assert "pruefzeit" not in ampel(hass, "x").attributes
     await takt(hass, freezer, "sensor.x", 120, 12)
-    assert ampel(hass, "x").attributes["pruefzeit"] == 8640
+    assert ampel(hass, "x").attributes["pruefzeit"] == 14400
 
 
 async def test_manuell_im_dialog(hass) -> None:
@@ -88,13 +110,13 @@ async def test_neu_anlernen_im_dialog(hass, freezer) -> None:
         context={"source": "reconfigure", "subentry_id": sub_id},
     )
     assert f["description_placeholders"]["gelernt"] == (
-        "Learned so far: standstill up to 1 h 12 min."
+        "Learned so far: standstill up to 2 h."
     )
     s1 = seite(["sensor.x"], ["offline", "unveraendert"], modus="neu")
     f = await dialog(hass, entry, s1, {"zeit_automatisch": True}, sub_id)
     assert f["reason"] == "reconfigure_successful"
     assert daten(entry)["modus"] == "lernen"
-    assert ampel(hass, "x").attributes["pruefzeit"] is None
+    assert "pruefzeit" not in ampel(hass, "x").attributes
 
 
 async def test_anhalten_im_dialog_schlaegt_gelerntes_vor(hass, freezer) -> None:
@@ -105,7 +127,7 @@ async def test_anhalten_im_dialog_schlaegt_gelerntes_vor(hass, freezer) -> None:
     assert f["step_id"] == "details"
     feld = next(k for k in f["data_schema"].schema if k == "unveraendert_seit")
     vorschlag = feld.description["suggested_value"]
-    assert (vorschlag["hours"], vorschlag["minutes"]) == (1, 12)
+    assert (vorschlag["hours"], vorschlag["minutes"]) == (2, 0)
 
 
 async def test_zeiten_am_board_aendern(hass, freezer) -> None:

@@ -574,8 +574,8 @@ class AusfallwaechterBoard extends HTMLElement {
     const unter = [
       a.seit && this._t("seit {0}", "since {0}", this._datum(a.seit)),
       a.pruefzeit === null && this._t("lernt noch, wie oft sich der Wert ändert", "still learning how often the value changes"),
-      a.pruefzeit && a.grund === "unveraendert" && this._t("üblich ist höchstens {0} Pause", "usually pauses for {0} at most", this._dauer(a.pruefzeit)),
-      a.meldezeit_gelernt && a.farbe === "gelb" && this._t("setzt öfter aus, Meldung erst nach {0}", "often drops out, reported after {0}", this._dauer(a.meldezeit_gelernt)),
+      a.pruefzeit && a.grund === "unveraendert" && this._t("üblich ist höchstens {0} Pause", "usually pauses for {0} at most", this._zeitspanne(a.pruefzeit / 2)),
+      a.meldezeit_gelernt && a.farbe === "gelb" && this._t("setzt öfter aus, Meldung erst nach {0}", "often drops out, reported after {0}", this._zeitspanne(a.meldezeit_gelernt)),
       a.grund === "bekannt" && (a.bekannt_bis ? this._t("wieder melden ab {0}", "report again from {0}", this._datum(a.bekannt_bis)) : this._t("bis behoben", "until fixed")),
     ].filter(Boolean);
     return `<div class="reihe"><button class="zeile ${sicher(a.farbe)}" data-id="${sicher(s.entity_id)}"><span class="lampe"></span>
@@ -628,12 +628,12 @@ class AusfallwaechterBoard extends HTMLElement {
     return `<section><h2>${this._t("Neue Geräte ohne Überwachung", "New devices not monitored")}</h2>${zeilen.join("")}</section>`;
   }
 
-  /** 4200 → „1 h 10 min“ */
+  /** 4200 → „1 h 10 min“, 7200 → „2 h“ */
   _zeitspanne(sek) {
     const min = Math.round(sek / 60);
     if (min < 60) return `${Math.max(min, 1)} min`;
     const h = Math.floor(min / 60);
-    return h < 48 ? `${h} h ${min % 60} min` : this._t("{0} Tage", "{0} days", Math.round(h / 24));
+    return h < 48 ? `${h} h${min % 60 ? ` ${min % 60} min` : ""}` : this._t("{0} Tage", "{0} days", Math.round(h / 24));
   }
 
   _ausfallTeil() {

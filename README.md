@@ -160,14 +160,16 @@ sind 3 Tage).
 - Ein Gerät mit laufender Störung bleibt bis zur nächsten Runde unverändert.
 - Ohne Wirkung bei „Die Entität selbst“, bei bestimmten Werten und bei Zahlengrenzen.
 
-**Prüfzeit:** Nach 24 Stunden, also einmal Tag und Nacht, gilt für jede Ampel die längste Pause plus
-20 %, mindestens 5 Minuten und höchstens 24 Stunden. Alle paar Tage wird neu gemessen.
+**Prüfzeit:** Nach 24 Stunden, also einmal Tag und Nacht, darf jeder Wert doppelt so lange stillstehen wie
+in seiner längsten Pause, mindestens 5 Minuten. Alle paar Tage wird neu gemessen, frühere lange Pausen
+klingen dabei langsam ab.
 
 - Bis dahin wird der Stillstand nicht geprüft.
 - Steht ein Wert länger als gelernt und bewegt sich dann von selbst weiter, war die Pause normal: Die
-  Zeit wird sofort verlängert. Derselbe Fehlalarm kommt so kein zweites Mal.
-- Von gestörten Geräten wird nichts gelernt. Werte, die sich kaum ändern, werden gar nicht auf
-  Stillstand geprüft.
+  Zeit wird sofort verlängert.
+- Werte, die sich kaum ändern oder öfter einen halben Tag stehen, zum Beispiel bei einem selten benutzten
+  Licht, werden gar nicht auf Stillstand geprüft.
+- Von gestörten Geräten wird nichts gelernt.
 
 **Regelmäßige Aussetzer:** Ist ein Gerät in den ersten 24 Stunden mindestens dreimal kurz weg, gilt das
 als normal. Die Meldezeit wird für diese Ampel auf den längsten Aussetzer plus 50 % verlängert, so lange

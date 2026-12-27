@@ -146,7 +146,7 @@
           },
           "data_description": {
             "werte_gut": "Werte so, wie Home Assistant sie intern führt, zum Beispiel on und off. Eigene Werte lassen sich eintippen. Eines der beiden Felder genügt.",
-            "zeit_automatisch": "Der Ausfallwächter beobachtet 24 Stunden, wie lange ein Wert normalerweise steht, und nimmt die längste Pause plus 20 %. Danach passt er die Zeit laufend an. Die Angabe darunter gilt dann nicht.",
+            "zeit_automatisch": "Der Ausfallwächter beobachtet 24 Stunden, wie lange ein Wert normalerweise steht, und erlaubt das Doppelte der längsten Pause. Danach passt er die Zeit laufend an. Die Angabe darunter gilt dann nicht.",
             "unveraendert_seit": "Tage, Stunden, Minuten und Sekunden. Steht der Wert länger still, wird die Ampel gelb. Bei Gerät und Integration genügt ein Wert, der sich ändert. Für Werte, die sich kaum ändern, diese Prüfung weglassen: Dann ist die Ampel grün, solange ein Wert da ist.",
             "zeit_von": "Außerhalb dieser Zeit ist die Ampel blau. Über Mitternacht ist erlaubt, zum Beispiel 22:00 bis 06:00."
           }

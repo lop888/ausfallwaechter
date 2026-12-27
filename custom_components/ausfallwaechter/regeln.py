@@ -81,14 +81,15 @@ def zeit_automatisch(daten: Mapping[str, Any]) -> bool:
 
 
 def pruefzeit(pausen: Iterable[float]) -> timedelta | None:
-    """Erlaubter Stillstand aus der längsten normalen Pause je Wert, plus 20 %.
+    """Erlaubter Stillstand: das Doppelte der längsten normalen Pause je Wert.
 
-    Weil ein bewegter Wert für die ganze Gruppe genügt, zählt der lebhafteste.
+    Weil ein bewegter Wert für die ganze Gruppe genügt, zählt der lebhafteste. Steht
+    auch der oft einen halben Tag, sagt Stillstand nichts aus: None, nicht prüfen.
     """
-    if (pause := min(pausen, default=None)) is None:
+    pause = min(pausen, default=None)
+    if pause is None or pause * 2 > PRUEFZEIT_MAX:
         return None
-    sekunden = min(max(pause * 1.2, PRUEFZEIT_MIN), PRUEFZEIT_MAX)
-    return timedelta(seconds=round(sekunden))
+    return timedelta(seconds=round(max(pause * 2, PRUEFZEIT_MIN)))
 
 
 def meldezeit(fest: timedelta, aussetzer: Iterable[float]) -> timedelta:

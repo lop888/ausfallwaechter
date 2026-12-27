@@ -146,7 +146,7 @@
           },
           "data_description": {
             "werte_gut": "Values as Home Assistant stores them internally, for example on and off. You can type your own. One of the two fields is enough.",
-            "zeit_automatisch": "Ausfallwächter watches for 24 hours how long a value normally stands still and uses the longest pause plus 20 %. After that it keeps adjusting the time. The setting below is then ignored.",
+            "zeit_automatisch": "Ausfallwächter watches for 24 hours how long a value normally stands still and allows twice the longest pause. After that it keeps adjusting the time. The setting below is then ignored.",
             "unveraendert_seit": "Days, hours, minutes and seconds. If the value stands still for longer, the light turns yellow. For devices and integrations one changing value is enough. For values that hardly ever change, leave this check out: the light is then green as long as there is a value.",
             "zeit_von": "Outside this time the light is blue. It may span midnight, for example 22:00 to 06:00."
           }

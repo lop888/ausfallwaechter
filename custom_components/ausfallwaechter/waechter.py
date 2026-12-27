@@ -74,6 +74,7 @@ from .lauf import lauf_holen, speicher
 from .nacht import Nacht
 from .regeln import (
     AUSSETZER_MAX,
+    PRUEFZEIT_MAX,
     Ergebnis,
     Regel,
     als_dauer,
@@ -93,6 +94,7 @@ RUNDE_OHNE_WAHL = 3  # Tage, wenn nur die Prüfzeit gelernt wird
 GENUG_AUSSETZER = 3  # darunter sind sie nicht regelmäßig
 AUSSETZER_MERKEN = 100
 GENUG_AENDERUNGEN = 3  # darunter ändert sich ein Wert nicht regelmäßig
+NACHWIRKEN = 0.8  # so viel zählt eine lange Pause in der nächsten Runde noch
 ERSTE_WAHL = timedelta(hours=2)  # so lange zählen, bevor zum ersten Mal gewählt wird
 ERSTES_LERNEN = timedelta(hours=24)  # einmal Tag und Nacht
 
@@ -909,13 +911,16 @@ class Waechter:
         """Zwischen Lernen und Manuell umschalten.
 
         Beim Wechsel auf manuell bleiben die gelernten Zeiten als feste Werte stehen,
-        sonst gäbe es sofort wieder die Fehlalarme von vorher.
+        sonst gäbe es sofort wieder die Fehlalarme von vorher. Ist noch nichts gelernt,
+        gilt für den Stillstand die längste mögliche Zeit und nicht die Vorgabe.
         """
         sub = self.entry.subentries[sub_id]
         if modus == sub.data.get(CONF_MODUS, MODUS_LERNEN):
             return
         neu = {**sub.data, CONF_MODUS: modus}
         if modus == MODUS_MANUELL:
+            if zeit_automatisch(sub.data):
+                neu[CONF_UNVERAENDERT] = als_dauer(timedelta(seconds=PRUEFZEIT_MAX))
             neu |= {k: als_dauer(z) for k, z in self.gelernte_zeiten(sub_id).items()}
         self.hass.config_entries.async_update_subentry(self.entry, sub, data=neu)
 
@@ -1084,9 +1089,13 @@ class Waechter:
             state = self.hass.states.get(entity_id)
             if zahl < GENUG_AENDERUNGEN or state is None or entity_id in gestoert:
                 continue
-            # Auch die gerade laufende Pause zählt mit
-            laufend = self._pause(aktivitaet, state.last_changed, jetzt) or 0
-            self.gelernt[entity_id] = max(aktivitaet.pausen.get(entity_id, 0), laufend)
+            # Auch die laufende Pause zählt mit. Frühere lange klingen langsam ab, sonst
+            # wäre nach ein paar lebhaften Tagen das nächste ruhige Wochenende auffällig
+            self.gelernt[entity_id] = max(
+                aktivitaet.pausen.get(entity_id, 0),
+                self._pause(aktivitaet, state.last_changed, jetzt) or 0,
+                self.gelernt.get(entity_id, 0) * NACHWIRKEN,
+            )
 
     @callback
     def _erneuern(self, jetzt: datetime) -> None:
@@ -1118,7 +1127,6 @@ class Waechter:
             else:
                 if aktivitaet.lernt:
                     self._lernen(aktivitaet, gestoert, jetzt)
-                    self._neu_schreiben(sub_id)
                 if aktivitaet.phase is not Phase.RUNDE:
                     aktivitaet.angelernt = aktivitaet.angelernt or jetzt
                 aktivitaet.phase = Phase.RUNDE
@@ -1128,6 +1136,7 @@ class Waechter:
                 aktivitaet.pausen.clear()
                 aktivitaet.aussetzer.clear()
             aktivitaet.erneuert = jetzt
+            self._neu_schreiben(sub_id)
             self._spaeter_speichern()
             self._gesamt_melden()
             if neu != bisher:

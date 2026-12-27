@@ -146,7 +146,7 @@
           },
           "data_description": {
             "werte_gut": "Waarden zoals Home Assistant ze intern opslaat, bijvoorbeeld on en off. Je kunt ook eigen waarden typen. Eén van de twee velden is genoeg.",
-            "zeit_automatisch": "Ausfallwächter observeert 24 uur hoe lang een waarde normaal stilstaat en neemt de langste pauze plus 20 %. Daarna blijft het de tijd aanpassen. De instelling hieronder wordt dan genegeerd.",
+            "zeit_automatisch": "Ausfallwächter observeert 24 uur hoe lang een waarde normaal stilstaat en staat het dubbele van de langste pauze toe. Daarna blijft het de tijd aanpassen. De instelling hieronder wordt dan genegeerd.",
             "unveraendert_seit": "Dagen, uren, minuten en seconden. Staat de waarde langer stil, dan wordt het lampje geel. Bij apparaten en integraties is één veranderende waarde genoeg. Laat deze controle weg bij waarden die bijna nooit veranderen: het lampje is dan groen zolang er een waarde is.",
             "zeit_von": "Buiten deze tijd is het lampje blauw. Het mag over middernacht gaan, bijvoorbeeld 22:00 tot 06:00."
           }

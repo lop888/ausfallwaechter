@@ -65,6 +65,23 @@ async def test_erst_nach_24_stunden(hass, freezer, hass_storage) -> None:
     assert sum(achse()["tage"].values()) == pytest.approx(3610, abs=1)
 
 
+async def test_nur_beim_lernen_heisst_es_lernt_noch(hass, freezer) -> None:
+    """Das Board zeigt „lernt noch“, solange die Prüfzeit da, aber leer ist."""
+    entry = await einrichten(hass)
+    await setzen(hass, "sensor.ram", "1")
+    await profil(
+        hass,
+        entry,
+        ["sensor.ram"],
+        ["offline", "unveraendert"],
+        {"zeit_automatisch": True},
+    )
+    await spaeter(hass, freezer, hours=23)
+    assert ampel(hass, "ram").attributes["pruefzeit"] is None
+    await spaeter(hass, freezer, hours=1)
+    assert "pruefzeit" not in ampel(hass, "ram").attributes
+
+
 async def test_manuell_meldet_sofort(hass, freezer) -> None:
     entry = await einrichten(hass)
     await setzen(hass, "sensor.x", "unavailable")

@@ -187,7 +187,9 @@ class AmpelSensor(SensorEntity):
         }
         if ampel.lernt:
             erlaubt = self._waechter.pruefzeit(ampel)
-            attribute["pruefzeit"] = erlaubt and erlaubt.total_seconds()
+            # Angelernt und doch keine Zeit: Der Stillstand wird hier nicht geprüft
+            if erlaubt or self._waechter.lernt_noch(ampel.sub_id):
+                attribute["pruefzeit"] = erlaubt and erlaubt.total_seconds()
         erwartet = self._waechter.meldezeit(ampel)
         if erwartet != ampel.regel.meldezeit:
             attribute["meldezeit_gelernt"] = erwartet.total_seconds()
