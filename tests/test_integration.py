@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 
 import pytest
@@ -18,6 +19,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from custom_components.ha_monitoring.lauf import LAUF
+from custom_components.ha_monitoring.waechter import Waechter
 
 try:
     from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
@@ -345,6 +347,82 @@ async def test_umbenennen(hass, freezer, fremd) -> None:
     assert a.state == "ausfall"
     assert a.attributes["ziel"] == ["sensor.neu_a"]
     assert a.attributes["seit"] == seit
+
+
+def umbenennen(hass, alt, neu):
+    zustand = hass.states.get(alt)
+    hass.states.async_remove(alt)
+    er.async_get(hass).async_update_entity(alt, new_entity_id=neu)
+    hass.states.async_set(neu, zustand.state)
+
+
+@pytest.mark.parametrize("wann", ["davor", "mittendrin", "danach"])
+async def test_umbenennen_waehrend_des_ladens(hass, fremd, monkeypatch, wann) -> None:
+    """Mit dem Gerät benennt Home Assistant seine Entitäten kurz nacheinander um."""
+    entry = await einrichten(hass)
+    sub = await profil(hass, entry, ["sensor.dach_a", "sensor.dach_b"], zweck="geraet")
+    offen = [("sensor.dach_b", "sensor.neu_b")]
+
+    async def zweite() -> None:
+        while offen:
+            umbenennen(hass, *offen.pop())
+            for _ in range(5):  # Die Meldung geht raus, solange keiner zuhört
+                await asyncio.sleep(0)
+
+    vorbereiten, aufbauen = Waechter.async_vorbereiten, Waechter._aufbauen
+
+    async def laden(self) -> None:
+        if wann == "davor":
+            await zweite()
+        await vorbereiten(self)
+        if wann == "danach":
+            await zweite()
+
+    async def bauen(self, sub) -> None:
+        if wann == "mittendrin":
+            await zweite()
+        await aufbauen(self, sub)
+
+    monkeypatch.setattr(Waechter, "async_vorbereiten", laden)
+    monkeypatch.setattr(Waechter, "_aufbauen", bauen)
+    umbenennen(hass, "sensor.dach_a", "sensor.neu_a")
+    await hass.async_block_till_done()
+    assert not offen
+    assert entry.subentries[sub.subentry_id].data["entitaeten"] == [
+        "sensor.neu_a",
+        "sensor.neu_b",
+    ]
+    ampeln = [s for s in hass.states.async_all("sensor") if "ziel" in s.attributes]
+    assert [a.state for a in ampeln] == ["ok"]
+
+
+async def test_umbenannt_waehrend_die_integration_aus_war(hass, freezer, fremd) -> None:
+    """Auch vertauschte Namen, und das Gelernte zieht mit um."""
+    entry = await einrichten(hass)
+    sub = await profil(
+        hass, entry, ["sensor.dach_a", "sensor.dach_b"], aussetzer_lernen=True
+    )
+    waechter = entry.runtime_data
+    waechter.aussetzer["sensor.dach_a"] = 1234.0
+    for _ in range(3):
+        await setzen(hass, "sensor.dach_a", "unavailable")
+        await spaeter(hass, freezer, seconds=7)
+        await setzen(hass, "sensor.dach_a", "1")
+    gezaehlt = waechter.aktivitaet[sub.subentry_id].aussetzer["sensor.dach_a"]
+    assert gezaehlt == [7, 7, 7]
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    umbenennen(hass, "sensor.dach_a", "sensor.zwischen")
+    umbenennen(hass, "sensor.dach_b", "sensor.dach_a")
+    umbenennen(hass, "sensor.zwischen", "sensor.dach_b")
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.subentries[sub.subentry_id].data["entitaeten"] == [
+        "sensor.dach_b",
+        "sensor.dach_a",
+    ]
+    waechter = entry.runtime_data
+    assert waechter.aussetzer == {"sensor.dach_b": 1234.0}
+    assert waechter.aktivitaet[sub.subentry_id].aussetzer == {"sensor.dach_b": gezaehlt}
 
 
 async def test_geloescht_wird_gemeldet(hass, freezer, fremd) -> None:

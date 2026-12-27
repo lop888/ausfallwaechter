@@ -216,10 +216,24 @@ class Waechter:
         self._gesamt: list[Callable[[], None]] = []
         self._war_bereit = False
         self._laedt_neu = False
+        # Überwachte Entität → ihre Kennung, die auch beim Umbenennen gleich bleibt
+        self._kennungen: dict[str, str] = {}
+        self._stand = entry.subentries, entry.options
 
     async def async_vorbereiten(self) -> None:
         """Ampeln aus den Profilen aufbauen und den alten Stand laden."""
         daten = await self._speicher.async_load() or {}
+        self._umbenannte_nachziehen(daten)
+        # Alles in einem Augenblick festhalten: Beim Aufbauen kann sich schon wieder
+        # etwas ändern
+        self._stand = self.entry.subentries, self.entry.options
+        registry = er.async_get(self.hass)
+        self._kennungen = {
+            entity_id: reg.id
+            for sub in self.entry.subentries.values()
+            for entity_id in sub.data.get(CONF_ENTITAETEN, [])
+            if (reg := registry.async_get(entity_id))
+        }
         self.lauf, neu = lauf_holen(self.hass, daten)
         if neu and self.lauf.miterlebt:
             self.lauf.beginn = await self.hass.async_add_executor_job(prozessbeginn)
@@ -838,6 +852,7 @@ class Waechter:
             "laeuft": laeuft and ende is None,
             "ende": ende.isoformat() if ende else None,
             "aus": sorted(self.aus),
+            "kennungen": self._kennungen,
             "bekannt": {k: b.isoformat() if b else "" for k, b in self.bekannt.items()},
             "geraete": {k: sorted(v) for k, v in self._geraete.items()},
             "ausgeblendet": sorted(self._ausgeblendet),
@@ -1085,6 +1100,7 @@ class Waechter:
             if a.roh.grund is Grund.UNVERAENDERT
             for e in a.entitaeten
         } | {key.rpartition("|")[2] for key in self._stoerungen}
+        listen: dict[str, list[str]] = {}
         for sub_id, aktivitaet in self.aktivitaet.items():
             if (sub := self.entry.subentries.get(sub_id)) is None:
                 continue
@@ -1115,10 +1131,20 @@ class Waechter:
             self._spaeter_speichern()
             self._gesamt_melden()
             if neu != bisher:
-                # Löst das Neuladen aus; dabei wird auch gespeichert
-                self.hass.config_entries.async_update_subentry(
-                    self.entry, sub, data={**sub.data, CONF_ENTITAETEN: neu}
-                )
+                listen[sub_id] = neu
+        if listen:
+            # Alle auf einmal, damit die Ampeln nur einmal kurz weg sind
+            self._laedt_neu = True
+            self._listen_setzen(listen)
+            self.hass.config_entries.async_schedule_reload(self.entry.entry_id)
+
+    @callback
+    def _listen_setzen(self, listen: dict[str, list[str]]) -> None:
+        for sub_id, liste in listen.items():
+            sub = self.entry.subentries[sub_id]
+            self.hass.config_entries.async_update_subentry(
+                self.entry, sub, data={**sub.data, CONF_ENTITAETEN: liste}
+            )
 
     # --- Umbenannt, gelöscht, neu -------------------------------------------
 
@@ -1130,36 +1156,70 @@ class Waechter:
         alt = daten.get("old_entity_id", daten["entity_id"])
         if self._laedt_neu or self.hass.is_stopping or alt not in self.je_entitaet:
             return
-        if daten["action"] == "update":
-            if alt != daten["entity_id"]:
-                self._umbenennen(alt, daten["entity_id"])
-                return
-            if not daten["changes"].keys() & {
-                "config_entry_id",
-                "device_id",
-                "name",
-                "platform",
-            }:
-                self._pruefen(self.je_entitaet[alt])
-                return
-        self._neu_laden()
+        if daten["action"] == "update" and not daten["changes"].keys() & {
+            "config_entry_id",
+            "device_id",
+            "entity_id",
+            "name",
+            "platform",
+        }:
+            self._pruefen(self.je_entitaet[alt])
+            return
+        self.neu_laden()
 
-    def _umbenennen(self, alt: str, neu: str) -> None:
-        self._stoerungen = {
-            f"{key.removesuffix(alt)}{neu}" if key.endswith(f"|{alt}") else key: s
-            for key, s in self._stoerungen.items()
+    @callback
+    def _umbenannte_nachziehen(self, daten: dict[str, Any]) -> None:
+        """Neue Namen in die Profile und in alles Gemerkte übernehmen.
+
+        Verglichen wird bei jedem Laden über die Kennung. So geht nichts verloren, wenn
+        viele Entitäten zugleich anders heißen oder die Integration gerade aus war.
+        """
+        registry = er.async_get(self.hass)
+        namen = {
+            alt: reg.entity_id
+            for alt, kennung in daten.get("kennungen", {}).items()
+            if (reg := registry.entities.get_entry(kennung)) and reg.entity_id != alt
         }
-        for sub in list(self.entry.subentries.values()):
+        if not namen:
+            return
+        listen = {}
+        for sub in self.entry.subentries.values():
             liste = sub.data.get(CONF_ENTITAETEN, [])
-            if alt in liste:
-                ersetzt = dict.fromkeys(neu if e == alt else e for e in liste)
-                self.hass.config_entries.async_update_subentry(
-                    self.entry, sub, data={**sub.data, CONF_ENTITAETEN: list(ersetzt)}
+            if namen.keys() & set(liste):
+                listen[sub.subentry_id] = list(
+                    dict.fromkeys(namen.get(e, e) for e in liste)
                 )
+        self._listen_setzen(listen)
 
-    def _neu_laden(self) -> None:
-        self._laedt_neu = True
-        self.hass.config_entries.async_schedule_reload(self.entry.entry_id)
+        def neu(alt: dict[str, Any], feld: str) -> dict[str, Any]:
+            return {namen.get(e, e): wert for e, wert in alt.get(feld, {}).items()}
+
+        for feld in ("gelernt", "aussetzer"):
+            daten[feld] = neu(daten, feld)
+        for aktivitaet in daten.get("aktivitaet", {}).values():
+            for feld in ("zahlen", "pausen", "aussetzer"):
+                aktivitaet[feld] = neu(aktivitaet, feld)
+        stoerungen = {}
+        for key, stoerung in daten.get("stoerungen", {}).items():
+            ampel, _, entity_id = key.rpartition("|")
+            stoerungen[f"{ampel}|{namen.get(entity_id, entity_id)}"] = stoerung
+        daten["stoerungen"] = stoerungen
+
+    @property
+    def veraltet(self) -> bool:
+        """Ob sich während des Ladens etwas geändert hat; da hört noch keiner zu."""
+        entities = er.async_get(self.hass).entities
+        return self._stand != (self.entry.subentries, self.entry.options) or any(
+            (reg := entities.get_entry(kennung)) is None or reg.entity_id != entity_id
+            for entity_id, kennung in self._kennungen.items()
+        )
+
+    @callback
+    def neu_laden(self) -> None:
+        """Nur einmal, auch wenn sich mehrere Profile auf einen Schlag ändern."""
+        if not self._laedt_neu:
+            self._laedt_neu = True
+            self.hass.config_entries.async_schedule_reload(self.entry.entry_id)
 
     # --- Für die Gesamtanzeigen ---------------------------------------------
 

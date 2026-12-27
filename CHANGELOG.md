@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.5.3
+
+- Statistik, Verbrauchszähler und andere Helfer am Gerät werden nicht mehr als Anzeiger gewählt. Sie liefern
+  weiter Werte, wenn das Gerät schon weg ist, die Ampel blieb dann gelb statt rot. Bereits gewählte Helfer
+  tauscht HA Monitoring beim nächsten Erneuern aus
+- Gerät umbenannt: Die Profile übernehmen alle neuen Namen, auch wenn viele Entitäten auf einmal anders heißen
+  oder die Integration gerade aus war. Bisher gingen einzelne verloren und wurden als Ausfall gemeldet
+- Ändern sich mehrere Profile zugleich, wird nur einmal neu geladen, und nichts geht dabei verloren
+
 ## 0.5.2
 
 - Während der Lernzeit (24 Stunden) wird kein Ausfall gemeldet, auffällige Ampeln sind so lange blau

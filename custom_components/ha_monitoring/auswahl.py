@@ -9,7 +9,12 @@ from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.selector import SelectOptionDict
-from homeassistant.loader import IntegrationNotFound, async_get_integration
+from homeassistant.loader import (
+    IntegrationNotFound,
+    IntegrationNotLoaded,
+    async_get_integration,
+    async_get_loaded_integration,
+)
 
 from .const import DOMAIN, ZWECK_GERAET
 
@@ -132,12 +137,44 @@ def _beste(hass: HomeAssistant, regs: list[er.RegistryEntry]) -> list[er.Registr
 
 
 @callback
+def _helfer(hass: HomeAssistant, reg: er.RegistryEntry) -> bool:
+    """Statistik, Verbrauchszähler und andere, die nur mit Werten weiterrechnen."""
+    try:
+        integration = async_get_loaded_integration(hass, reg.platform)
+    except IntegrationNotLoaded:
+        return False
+    return integration.integration_type == "helper"
+
+
+@callback
 def _je_geraet(
-    hass: HomeAssistant, geraete: set[str]
+    hass: HomeAssistant, entitaeten: Iterable[str]
 ) -> dict[str, list[er.RegistryEntry]]:
+    """Was als Anzeiger der Geräte in Frage kommt, die in der Liste vertreten sind.
+
+    Nur aus denselben Integrationen: Am Gerät hängen oft auch Helfer oder Entitäten
+    des Routers. Die leben weiter, wenn das Gerät selbst längst weg ist.
+    """
+    registry = er.async_get(hass)
+    regs = [r for e in entitaeten if (r := registry.async_get(e)) and r.device_id]
+    echte = [r for r in regs if not _helfer(hass, r)] or regs
+    herkunft: dict[str | None, set[tuple[str, str | None]]] = {}
+    for reg in echte:
+        herkunft.setdefault(reg.device_id, set()).add(
+            (reg.platform, reg.config_entry_id)
+        )
+    # Hat ein Gerät nur noch Helfer in der Liste, zeigen die übrigen, wohin es gehört
+    arten = {r.platform for r in echte}
+    geraete = {r.device_id for r in regs}
     erg: dict[str, list[er.RegistryEntry]] = {}
     for reg in _entitaeten(hass):
-        if reg.device_id in geraete and reg.domain not in UNGEEIGNET:
+        if reg.device_id not in geraete or reg.domain in UNGEEIGNET:
+            continue
+        if eigene := herkunft.get(reg.device_id):
+            passt = (reg.platform, reg.config_entry_id) in eigene
+        else:
+            passt = reg.platform in arten
+        if passt and reg.device_id:
             erg.setdefault(reg.device_id, []).append(reg)
     return erg
 
@@ -152,9 +189,8 @@ def _geraete(hass: HomeAssistant, entitaeten: Iterable[str]) -> dict[str, str]:
 
 @callback
 def kandidaten(hass: HomeAssistant, entitaeten: Iterable[str]) -> set[str]:
-    """Alle Entitäten der Geräte, die in der Liste schon vertreten sind."""
-    geraete = set(_geraete(hass, entitaeten).values())
-    return {r.entity_id for rs in _je_geraet(hass, geraete).values() for r in rs}
+    """Alle Entitäten, die für die Geräte in der Liste einspringen könnten."""
+    return {r.entity_id for rs in _je_geraet(hass, entitaeten).values() for r in rs}
 
 
 @callback
@@ -170,15 +206,21 @@ def aktivste(
     """
     zuordnung = _geraete(hass, entitaeten)
     fest = {zuordnung[e] for e in behalten if e in zuordnung}
-    alle = _je_geraet(hass, set(zuordnung.values()) - fest)
+    alle = {g: r for g, r in _je_geraet(hass, entitaeten).items() if g not in fest}
+    registry = er.async_get(hass)
+    helfer = {e for e in zuordnung if _helfer(hass, registry.entities[e])}
     ersatz: dict[str, list[str]] = {}
     for geraet, regs in alle.items():
         bisher = [e for e in entitaeten if zuordnung.get(e) == geraet]
+        moeglich = {r.entity_id for r in regs}
+        bleibt = {e for e in bisher if e in moeglich or e not in helfer}
         # Bei Gleichstand bleibt der bisherige; was nie zählte, verdrängt keinen
         rang = sorted(
-            {r.entity_id for r in regs if zahlen.get(r.entity_id)} | set(bisher),
+            {e for e in moeglich if zahlen.get(e)} | bleibt,
             key=lambda e: (-zahlen.get(e, 0), e not in bisher, e),
         )
+        # Fiel ein Helfer weg (bis 0.5.2 wurden sie mitgewählt), rückt etwas nach
+        rang += [r.entity_id for r in _beste(hass, regs) if r.entity_id not in rang]
         ersatz[geraet] = rang[: len(bisher)]
     erg: list[str] = []
     for entity_id in entitaeten:

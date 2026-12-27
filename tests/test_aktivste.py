@@ -2,8 +2,26 @@
 
 from __future__ import annotations
 
+from types import MappingProxyType
+
 import pytest
+from homeassistant.config_entries import ConfigSubentry
 from homeassistant.helpers import entity_registry as er
+
+from custom_components.ha_monitoring.waechter import Waechter
+
+try:
+    from pytest_homeassistant.common import (
+        MockConfigEntry,
+        MockModule,
+        mock_integration,
+    )
+except ImportError:  # Home Assistant vor 2026.12
+    from pytest_homeassistant_custom_component.common import (
+        MockConfigEntry,
+        MockModule,
+        mock_integration,
+    )
 
 from .test_integration import (
     ampel,
@@ -13,6 +31,7 @@ from .test_integration import (
     gestartet,
     integration_waehlen,
     neustart,
+    seite,
     setzen,
     shellys,  # noqa: F401
     spaeter,
@@ -135,3 +154,154 @@ async def test_ampel_bleibt_dieselbe(hass, freezer, shellys) -> None:  # noqa: F
     a = ampel(hass, "dose_1a")
     assert a.attributes["ziel"] == ["switch.dose_1a_relais"]
     assert er.async_get(hass).async_get("sensor.ampel_dose_1a").unique_id == kennung
+
+
+@pytest.fixture
+def helfer(hass, shellys):  # noqa: F811
+    """Statistik und Tageszähler, die Home Assistant an die Dosen 1a und 1b hängt."""
+    registry = er.async_get(hass)
+    namen = []
+    for geraet, art in (
+        ("1a", "statistics"),
+        ("1a", "utility_meter"),
+        ("1b", "statistics"),
+    ):
+        quelle = registry.async_get(f"sensor.dose_{geraet}_leistung")
+        eintrag = MockConfigEntry(domain=art, title=f"Dose {geraet} {art}")
+        eintrag.add_to_hass(hass)
+        reg = registry.async_get_or_create(
+            "sensor",
+            art,
+            f"{geraet}{art}",
+            config_entry=eintrag,
+            device_id=quelle.device_id,
+            suggested_object_id=f"dose_{geraet}_{art}",
+        )
+        hass.states.async_set(reg.entity_id, "1")
+        namen.append(reg.entity_id)
+        mock_integration(
+            hass, MockModule(art, partial_manifest={"integration_type": "helper"})
+        )
+    return namen
+
+
+async def test_helfer_zeigen_kein_geraet_an(hass, freezer, helfer) -> None:
+    """Ein Mittelwert lebt weiter, wenn die Dose weg ist: Sie wäre nie rot."""
+    entry = await einrichten(hass)
+    sub_id = await anlegen(hass, entry, entitaeten=["sensor.dose_1a_leistung"])
+    for e in helfer:
+        await bewegen(hass, e, 30)
+    await bewegen(hass, "switch.dose_1a_relais", 4)
+    await spaeter(hass, freezer, hours=2)
+    assert liste(entry, sub_id) == ["switch.dose_1a_relais"]
+
+
+async def test_nur_die_eigene_integration(hass, freezer, shellys) -> None:  # noqa: F811
+    """Auch was der Router über die Dose weiß, sagt nichts über Shelly."""
+    registry = er.async_get(hass)
+    router = MockConfigEntry(domain="fritz", title="Router")
+    router.add_to_hass(hass)
+    dose = registry.async_get("sensor.dose_1a_leistung").device_id
+    registry.async_get_or_create(
+        "switch",
+        "fritz",
+        "wlan",
+        config_entry=router,
+        device_id=dose,
+        suggested_object_id="dose_1a_internet",
+    )
+    hass.states.async_set("switch.dose_1a_internet", "1")
+    entry = await einrichten(hass)
+    sub_id = await anlegen(hass, entry, entitaeten=["sensor.dose_1a_leistung"])
+    await bewegen(hass, "switch.dose_1a_internet", 30)
+    await bewegen(hass, "switch.dose_1a_relais", 4)
+    await spaeter(hass, freezer, hours=2)
+    assert liste(entry, sub_id) == ["switch.dose_1a_relais"]
+
+
+async def test_helfer_aus_alten_fassungen_verschwinden(hass, freezer, helfer) -> None:
+    """Bis 0.5.2 konnten sie hineingeraten, bei manchen Geräten sogar als einzige."""
+    entry = await einrichten(hass)
+    alt = ["sensor.dose_1a_leistung", *helfer]
+    sub_id = await anlegen(hass, entry, entitaeten=alt)
+    for e in helfer:
+        await bewegen(hass, e, 30)
+    await bewegen(hass, "switch.dose_1a_relais", 4)
+    await spaeter(hass, freezer, hours=2)
+    # Aufgefüllt wird mit dem, was am Gerät gerade lebt
+    assert liste(entry, sub_id) == [
+        "switch.dose_1a_relais",
+        "sensor.dose_1a_leistung",
+        "sensor.dose_1b_leistung",
+    ]
+
+
+async def test_reines_helferprofil_bleibt(hass, freezer, helfer) -> None:
+    """Wer ausdrücklich Helfer überwacht, bekommt nichts anderes untergeschoben."""
+    entry = await einrichten(hass)
+    sub_id = await anlegen(hass, entry, entitaeten=[helfer[0]])
+    await bewegen(hass, "switch.dose_1a_relais", 30)
+    await bewegen(hass, helfer[1], 30)
+    await spaeter(hass, freezer, hours=2)
+    assert liste(entry, sub_id) == [helfer[0]]
+
+
+async def test_ein_neuladen_fuer_alle(hass, freezer, shellys, monkeypatch) -> None:  # noqa: F811
+    """Tauschen mehrere Profile zugleich, sind die Ampeln nur einmal kurz weg."""
+    entry = await einrichten(hass)
+    for dose in ("1a", "1b", "2a"):
+        await dialog(
+            hass,
+            entry,
+            seite(
+                [f"sensor.dose_{dose}_leistung"],
+                name=dose,
+                zweck="geraet",
+                aktivste_erneuern=3,
+            ),
+        )
+        await bewegen(hass, f"switch.dose_{dose}_relais", 4)
+    geladen = []
+    vorbereiten = Waechter.async_vorbereiten
+
+    async def zaehlen(self) -> None:
+        geladen.append(self)
+        await vorbereiten(self)
+
+    monkeypatch.setattr(Waechter, "async_vorbereiten", zaehlen)
+    await spaeter(hass, freezer, hours=2)
+    assert [liste(entry, s) for s in entry.subentries] == [
+        [f"switch.dose_{d}_relais"] for d in ("1a", "1b", "2a")
+    ]
+    assert len(geladen) == 1
+    # Auch danach reagiert es noch auf Änderungen
+    await dialog(hass, entry, seite(["sensor.dose_2b_leistung"], name="neu"))
+    assert len(geladen) == 2
+    assert ampel(hass, "dose_2b_leistung").state == "ok"
+    assert [
+        ampel(hass, f"dose_{d}").attributes["ziel"] for d in ("1a", "1b", "2a")
+    ] == [[f"switch.dose_{d}_relais"] for d in ("1a", "1b", "2a")]
+
+
+async def test_profil_waehrend_des_ladens(hass, freezer, shellys, monkeypatch) -> None:  # noqa: F811
+    """Was hinzukommt, während noch geladen wird, darf nicht verloren gehen."""
+    entry = await einrichten(hass)
+    vorbereiten = Waechter.async_vorbereiten
+    neu = [
+        ConfigSubentry(
+            data=MappingProxyType(seite(["sensor.dose_1b_leistung"])),
+            subentry_type="profil",
+            title="dazwischen",
+            unique_id=None,
+        )
+    ]
+
+    async def stoeren(self) -> None:
+        await vorbereiten(self)
+        if neu:
+            hass.config_entries.async_add_subentry(entry, neu.pop())
+
+    monkeypatch.setattr(Waechter, "async_vorbereiten", stoeren)
+    await dialog(hass, entry, seite(["sensor.dose_1a_leistung"], name="erstes"))
+    assert ampel(hass, "dose_1a_leistung").state == "ok"
+    assert ampel(hass, "dose_1b_leistung").state == "ok"

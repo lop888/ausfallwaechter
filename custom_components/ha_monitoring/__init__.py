@@ -22,7 +22,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: HaMonitoringEntry) -> bo
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     waechter.async_starten()
     await board.async_zeigen(hass, entry.options.get(CONF_BOARD, BOARD_SEITE))
-    entry.async_on_unload(entry.add_update_listener(_neu_laden))
+    entry.async_on_unload(entry.add_update_listener(_geaendert))
+    if waechter.veraltet:
+        waechter.neu_laden()
     return True
 
 
@@ -42,8 +44,8 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaMonitoringEntry) -> N
     await verlauf.speicher(hass, entry.entry_id).async_remove()
 
 
-async def _neu_laden(hass: HomeAssistant, entry: HaMonitoringEntry) -> None:
-    await hass.config_entries.async_reload(entry.entry_id)
+async def _geaendert(hass: HomeAssistant, entry: HaMonitoringEntry) -> None:
+    entry.runtime_data.neu_laden()
 
 
 def _alte_entfernen(
