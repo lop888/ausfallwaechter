@@ -64,18 +64,6 @@ HACS → ⋮ → Benutzerdefinierte Repositories → den Link von oben mit Typ *
 Den Ordner `custom_components/ausfallwaechter` nach `/config/custom_components/` kopieren und Home
 Assistant neu starten.
 
-## Umzug von HA Monitoring
-
-Bis Version 0.5 hieß der Ausfallwächter „HA Monitoring“. Wer die alte Fassung noch hat:
-
-1. Den Ausfallwächter zusätzlich installieren.
-2. Unter Einstellungen → Geräte & Dienste die Integration „Ausfallwächter“ hinzufügen.
-
-Dabei ziehen alle Profile, das Gelernte, der Verlauf und die Ampeln mit um. Ihre Namen bleiben gleich,
-der alte Eintrag verschwindet. Danach lässt sich HA Monitoring im Marketplace deinstallieren. In eigenen
-Dashboards und Automationen heißt die Karte jetzt `custom:ausfallwaechter-board`, und die Aktionen
-beginnen mit `ausfallwaechter.`
-
 ## Einrichtung
 
 1. Einstellungen → Geräte & Dienste → **Integration hinzufügen** → „Ausfallwächter“
@@ -385,7 +373,6 @@ Bitte als [Issue](https://github.com/lop888/ausfallwaechter/issues) mit Home-Ass
 | `verlauf.py` | Ausfälle und Zeitachse der letzten 30 Tage |
 | `ladezeit.py`, `lauf.py` | Ladezeiten, Start und Ende von Home Assistant |
 | `config_flow.py` | Einrichtung und Profile |
-| `umzug.py` | übernimmt alles aus HA Monitoring |
 | `board.py`, `www/` | Seite und Karte |
 
 Die Tests laufen gegen ein echtes Home Assistant (Python 3.14):
@@ -409,7 +396,7 @@ Es ist kein offizielles Produkt von Home Assistant. Nutzung auf eigene Verantwor
 
 ## English summary
 
-**Ausfallwächter** (German for “outage guard”, called HA Monitoring until 0.5) is a Home Assistant custom
+**Ausfallwächter** (German for “outage guard”) is a Home Assistant custom
 integration that watches integrations, devices and single entities and shows each of them as a
 **traffic light**.
 
