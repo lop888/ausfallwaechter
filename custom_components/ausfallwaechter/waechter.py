@@ -89,6 +89,7 @@ from .regeln import (
 from .verlauf import Verlauf
 
 TAKT = timedelta(seconds=10)
+WERTE_TAKT = timedelta(minutes=1)  # öfter steht kein neuer Messwert an der Ampel
 SPEICHERN_NACH = 10
 RUNDE_OHNE_WAHL = 3  # Tage, wenn nur die Prüfzeit gelernt wird
 GENUG_AUSSETZER = 3  # darunter sind sie nicht regelmäßig
@@ -97,6 +98,7 @@ GENUG_AENDERUNGEN = 3  # darunter ändert sich ein Wert nicht regelmäßig
 NACHWIRKEN = 0.8  # so viel zählt eine lange Pause in der nächsten Runde noch
 ERSTE_WAHL = timedelta(hours=2)  # so lange zählen, bevor zum ersten Mal gewählt wird
 ERSTES_LERNEN = timedelta(hours=24)  # einmal Tag und Nacht
+UNGEPRUEFT = (Grund.AUSGESCHALTET, Grund.DEAKTIVIERT)  # von Hand abgeschaltet
 
 type AusfallwaechterEntry = ConfigEntry[Waechter]
 
@@ -138,11 +140,14 @@ class Info:
 class Stoerung:
     """Eine laufende Auffälligkeit einer Entität."""
 
-    seit: datetime
+    seit: datetime  # wann sie wirklich begann; so steht es an der Ampel
     ausfall: bool = False
     grund: Grund | None = None
-    wert: str | None = None  # beim Erkennen; der laufende Wert steht an der Entität
-    frei_ab: datetime | None = None  # vorher war etwas anderes schuld
+    wert: str | None = None  # der aktuelle; None: bei der nächsten Prüfung neu nehmen
+    folge: bool = False  # gerade ist etwas anderes schuld
+    frei_ab: datetime | None = None  # als das behoben war; ab da zählt die Meldezeit
+    # Ab da zählt sie im Verlauf: Vorher war etwas anderes schuld oder das Profil aus
+    eigen_ab: datetime | None = None
 
 
 class Phase(StrEnum):
@@ -218,6 +223,7 @@ class Waechter:
         self._gesamt: list[Callable[[], None]] = []
         self._war_bereit = False
         self._laedt_neu = False
+        self._werte_vom = dt_util.utcnow()
         # Überwachte Entität → ihre Kennung, die auch beim Umbenennen gleich bleibt
         self._kennungen: dict[str, str] = {}
         self._stand = entry.subentries, entry.options
@@ -246,7 +252,15 @@ class Waechter:
             seit = dt_util.parse_datetime(alt["seit"])
             # Über einen Neustart zählt nur weiter, was schon gemeldet war
             if seit and (alt["ausfall"] or not neu):
-                self._stoerungen[key] = Stoerung(seit, alt["ausfall"])
+                # Bis 0.6.2 standen nur Beginn und Ausfall im Speicher
+                frei_ab = alt.get("frei_ab") or ""
+                self._stoerungen[key] = Stoerung(
+                    seit,
+                    alt["ausfall"],
+                    folge=alt.get("folge", False),
+                    frei_ab=dt_util.parse_datetime(frei_ab),
+                    eigen_ab=dt_util.parse_datetime(alt.get("eigen_ab") or frei_ab),
+                )
 
         for sub in self.entry.subentries.values():
             if sub.subentry_type == SUBENTRY_PROFIL:
@@ -374,6 +388,7 @@ class Waechter:
             self._zuhoerer.pop()()
         if not self.hass.is_stopping:
             await self._speicher.async_save(self._daten(laeuft=False))
+            await self.verlauf.async_sichern()
 
     # --- Starten und Beenden -------------------------------------------------
 
@@ -403,6 +418,7 @@ class Waechter:
         self.ladezeiten.abbrechen()
         self._gesamt_melden()
         await self._speicher.async_save(self._daten(ende=dt_util.utcnow()))
+        await self.verlauf.async_sichern()
 
     @property
     def bereit(self) -> bool:
@@ -416,8 +432,14 @@ class Waechter:
 
     @callback
     def _takt(self, jetzt: datetime) -> None:
+        jetzt = dt_util.utcnow()
+        if not self._werte_vom <= jetzt < self._werte_vom + WERTE_TAKT:
+            # Alle zusammen: Jeder neue Wert schreibt auch die Gesamtampel neu
+            self._werte_vom = jetzt
+            for stoerung in self._stoerungen.values():
+                stoerung.wert = None
         self._alle_pruefen()
-        self._erneuern(dt_util.utcnow())
+        self._erneuern(jetzt)
 
     @callback
     def _alle_pruefen(self) -> None:
@@ -434,6 +456,8 @@ class Waechter:
             return
         jetzt = dt_util.utcnow()
         bereit = self.bereit
+        if bereit:
+            self.verlauf.wach(jetzt)
         gemessen = self._ladezeit_messen(ampeln, jetzt)
         geaendert = []
         for ampel in self._mit_abhaengigen(ampeln):
@@ -569,22 +593,32 @@ class Waechter:
             stoerung = None  # stammt aus einem früheren Zeitfenster
         if stoerung is None:
             assert befund.seit is not None
-            stoerung = self._stoerungen[key] = Stoerung(befund.seit)
+            stoerung = self._stoerungen[key] = Stoerung(
+                befund.seit,
+                # Eben erst wieder eingeschaltet: Die Zeit davor zählt nicht
+                eigen_ab=jetzt if ampel.roh.grund in UNGEPRUEFT else None,
+            )
             self._spaeter_speichern()
         elif stoerung.seit > jetzt:  # Uhr wurde zurückgestellt
             stoerung.seit = jetzt
-        if stoerung.grund != befund.grund:
-            stoerung.grund = befund.grund
-            stoerung.wert = state.state if state else None
-        if ursache:
-            stoerung.frei_ab = jetzt
+        if stoerung.folge != bool(ursache):
+            # Nur beim Wechsel, sonst liefe die Frist schon seit der Prüfung davor
+            stoerung.folge = bool(ursache)
+            stoerung.frei_ab = stoerung.eigen_ab = None if ursache else jetzt
+            self._spaeter_speichern()
+        elif stoerung.frei_ab and stoerung.frei_ab > jetzt:  # wie oben
+            stoerung.frei_ab = stoerung.eigen_ab = jetzt
         # Ist die Ursache behoben, bekommt das Gerät noch einmal die volle Meldezeit
         meldung_ab = max(stoerung.seit, stoerung.frei_ab or stoerung.seit)
         meldung_ab += self.meldezeit(ampel)
-        ausfall = jetzt >= meldung_ab
+        ausfall = not ursache and jetzt >= meldung_ab
         if ausfall != stoerung.ausfall:
             stoerung.ausfall = ausfall
+            stoerung.wert = None  # die Meldung soll den Wert von jetzt nennen
             self._spaeter_speichern()
+        if stoerung.grund != befund.grund or stoerung.wert is None:
+            stoerung.grund = befund.grund
+            stoerung.wert = state.state if state else None
         return Ergebnis(
             Status.AUSFALL if ausfall else Status.GESTOERT,
             befund.grund,
@@ -669,6 +703,13 @@ class Waechter:
                 return andere.name
         return None
 
+    def eigen_ab(self, ampel: Ampel) -> datetime | None:
+        """Ab wann eine laufende Störung der Ampel selbst zählt; None: von Anfang an."""
+        stoerungen = (
+            self._stoerungen.get(self._schluessel(ampel, e)) for e in ampel.entitaeten
+        )
+        return max((s.eigen_ab for s in stoerungen if s and s.eigen_ab), default=None)
+
     # --- Nachtruhe -----------------------------------------------------------------
 
     def ausfall_zu_ende(
@@ -677,7 +718,9 @@ class Waechter:
         """Aus dem Verlauf: Ein Ausfall ist vorbei oder ging in die Nacht über."""
         if ausfall["grund"] not in (Grund.OFFLINE, Grund.UNBEKANNT, Grund.FEHLT):
             return
-        von = dt_util.parse_datetime(ausfall["von"], raise_on_error=True)
+        # Für die Nacht zählt, wann das Gerät wirklich wegging, egal wer schuld war
+        weg_seit = ausfall.get("seit", ausfall["von"])
+        von = dt_util.parse_datetime(weg_seit, raise_on_error=True)
         if ampel.key in self.nacht.grenzen:
             abends = ampel.roh.grund is Grund.GEPLANT_OFFLINE
             morgens = ampel.nacht_bis and von - ampel.nacht_bis < timedelta(minutes=1)
@@ -876,7 +919,18 @@ class Waechter:
                 for sub_id, a in self.aktivitaet.items()
             },
             "stoerungen": {
-                key: {"seit": s.seit.isoformat(), "ausfall": s.ausfall}
+                key: {
+                    "seit": s.seit.isoformat(),
+                    "ausfall": s.ausfall,
+                    "folge": s.folge,
+                    "frei_ab": s.frei_ab.isoformat() if s.frei_ab else None,
+                    # Meist ist es derselbe Zeitpunkt, dann genügt der eine
+                    **(
+                        {"eigen_ab": s.eigen_ab.isoformat()}
+                        if s.eigen_ab and s.eigen_ab != s.frei_ab
+                        else {}
+                    ),
+                }
                 for key, s in self._stoerungen.items()
             },
         }
@@ -1127,14 +1181,19 @@ class Waechter:
             else:
                 if aktivitaet.lernt:
                     self._lernen(aktivitaet, gestoert, jetzt)
-                if aktivitaet.phase is not Phase.RUNDE:
-                    aktivitaet.angelernt = aktivitaet.angelernt or jetzt
+                angelernt = aktivitaet.phase is not Phase.RUNDE
                 aktivitaet.phase = Phase.RUNDE
                 aktivitaet.von_hand = False
                 aktivitaet.seit = jetzt
                 aktivitaet.zahlen.clear()
                 aktivitaet.pausen.clear()
                 aktivitaet.aussetzer.clear()
+                if angelernt:
+                    aktivitaet.angelernt = aktivitaet.angelernt or jetzt
+                    # Der Verlauf zählt genau ab hier, nicht erst ab dem nächsten Takt
+                    for ampel in self.ampeln.values():
+                        if ampel.sub_id == sub_id:
+                            self.verlauf.notieren(ampel, jetzt)
             aktivitaet.erneuert = jetzt
             self._neu_schreiben(sub_id)
             self._spaeter_speichern()

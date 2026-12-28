@@ -15,7 +15,7 @@ from .test_integration import einrichten, profil, setzen
 SOFORT = {"seconds": 0}
 
 WURZEL = Path(__file__).parent.parent
-README = (WURZEL / "README.md").read_text()
+README = (WURZEL / "README.md").read_text(encoding="utf-8")
 YAML = [yaml.safe_load(b) for b in re.findall(r"```yaml\n(.*?)```", README, re.DOTALL)]
 
 
@@ -68,7 +68,7 @@ async def test_markdown_zeigt_alle_ampeln(hass: HomeAssistant) -> None:
 def test_ansichten_und_bilder_stimmen() -> None:
     board = (
         WURZEL / "custom_components/ausfallwaechter/www/ausfallwaechter-board.js"
-    ).read_text()
+    ).read_text(encoding="utf-8")
     block = re.search(r"const ANSICHTEN = \{(.*?)\n\};", board, re.DOTALL)
     assert block
     im_board = re.findall(r"^\s+(\w+):", block[1], re.MULTILINE)
@@ -79,7 +79,6 @@ def test_ansichten_und_bilder_stimmen() -> None:
 
 
 def test_aktionen_stehen_alle_da() -> None:
-    dienste = yaml.safe_load(
-        (WURZEL / "custom_components/ausfallwaechter/services.yaml").read_text()
-    )
+    services = WURZEL / "custom_components/ausfallwaechter/services.yaml"
+    dienste = yaml.safe_load(services.read_text(encoding="utf-8"))
     assert set(re.findall(r"`ausfallwaechter\.(\w+)`", README)) == set(dienste)

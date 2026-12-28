@@ -17,6 +17,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.loader import async_get_integration
 from homeassistant.util.hass_dict import HassKey
 
+from .auswahl import integrationsname
 from .const import BOARD_AUS, BOARD_SEITE, CONF_KNOPF, DOMAIN
 from .waechter import Waechter
 
@@ -114,11 +115,16 @@ async def ws_board(
         _nicht_da(connection, msg)
         return
     zeiten = waechter.ladezeiten
+    laufend = zeiten.bericht() if zeiten.misst else None
+    starts = [*zeiten.verlauf, *([laufend] if laufend else [])]
+    domains = {z["domain"] for s in starts for z in s["integrationen"] if z["domain"]}
     connection.send_result(
         msg["id"],
         {
-            "laufend": zeiten.bericht() if zeiten.misst else None,
+            "laufend": laufend,
             "verlauf": zeiten.verlauf,
+            # In den Starts steht jeder Eintrag mit seinem Titel, etwa „Shelly Küche“
+            "namen": {d: await integrationsname(hass, d) for d in domains},
             "ausfaelle": waechter.verlauf.bericht(),
             "neue_geraete": waechter.neue_geraete(),
             "nachfragen": waechter.nachfragen(),

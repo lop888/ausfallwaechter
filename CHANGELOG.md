@@ -1,5 +1,57 @@
 # Änderungen
 
+## 0.6.5
+
+- Zeitachse: Die Prozentzahl gilt jetzt nur noch für die Zeit, in der wirklich überwacht wurde. Nicht mitgerechnet
+  wird, solange das Profil aus ist oder angelernt wird, außerhalb des Zeitfensters, nachts geplant offline, als
+  Folge eines anderen Ausfalls, ohne Wert und solange Home Assistant aus ist oder anläuft. Gibt es noch keine
+  überwachte Zeit, steht dort „–“
+- Zeitachse: Tage ganz ohne Überwachung sind grau statt grün
+- Verlauf: Fällt ein Gerät kurz vor dem Ende des Anlernens aus, zählt es jetzt immer erst ab diesem Ende als
+  Ausfall. Bisher zählte ein Teil der Lernzeit mit, wenn das Profil dabei auf „Manuell“ gestellt oder nicht zum
+  ersten Mal angelernt wurde. Wann gemeldet wird, ist unverändert
+- Verlauf: Wird eine Prüfung erst später eingeschaltet, zählt die Zeit davor nicht mehr rückwirkend als Ausfall
+- Ausfälle: Anzahl, Summe und einzelne Zeilen zeigen jetzt dieselben 30 Tage, auch rund um die Zeitumstellung.
+  Reicht ein Ausfall weiter zurück, zählt nur der Teil darin, und darunter steht, wann er wirklich begann
+- Uhr zurückgestellt: Ein laufender Ausfall behält seine Dauer. Bisher konnte er enden, bevor er begann, und
+  zählte dann gar nicht
+- Bereits Gespeichertes bleibt unverändert. Wann vor diesem Update nicht überwacht wurde, ist nicht bekannt;
+  diese Zeit zählt weiter als überwacht und ist nach 30 Tagen aus der Anzeige verschwunden
+
+## 0.6.4
+
+- Verlauf: Bleibt ein Gerät weg, nachdem die Ursache eines Folgeausfalls behoben ist, zählt sein eigener Ausfall
+  erst ab diesem Augenblick. Bisher kam die Zeit als Folge dazu, teils sogar doppelt. An der Ampel steht weiter,
+  seit wann es wirklich fehlt
+- Verlauf: Keine Zeit zählt mehr doppelt. Das kam auch vor, wenn nach einem Neustart von Home Assistant kurz der
+  alte Wert dastand, wenn ein Profil aus- und wieder eingeschaltet oder die Meldezeit verlängert wurde
+- Verlauf: Solange ein Profil ausgeschaltet ist oder angelernt wird, zählt nichts. Liste und Zeitachse zeigen
+  jetzt immer dieselben Zeiten
+- Bereits Gespeichertes bleibt erhalten, Überschneidungen darin zählen nur noch einmal. Wie lange ein schon
+  beendeter Ausfall nur Folge war, ist nicht mehr bekannt; diese Einträge verschwinden nach 30 Tagen
+- Neu laden direkt nach einem Ausfall: Er fehlt danach nicht mehr im Verlauf
+- Board: Verschwindet eine Ampel und kommt zugleich eine andere dazu, steht die neue sofort da. Bisher konnte
+  die Anzeige dabei hängen bleiben
+- Board: Lässt sich ein Profil nicht ein- oder ausschalten, steht ein Hinweis am Schalter. Ein zweiter Versuch
+  macht den ersten nicht rückgängig
+
+## 0.6.3
+
+- Folgeausfälle: Ist die Ursache behoben, gilt die volle Meldezeit jetzt wirklich ab diesem Augenblick. Bisher
+  zählte sie schon ab der letzten Prüfung davor, die Ampel wurde also einige Sekunden zu früh rot
+- Wird der Ausfallwächter während dieser Zeit neu geladen, läuft sie weiter. Bisher konnte die Ampel dabei
+  sofort rot werden
+- Die Meldung und das Attribut `wert` nennen den aktuellen Messwert statt den vom Beginn der Störung.
+  Nachgeführt wird er höchstens einmal pro Minute, damit die Datenbank nicht vollläuft
+- Board: Lässt sich etwas nicht speichern, steht ein Hinweis am Knopf, und verstellte Zeiten bleiben stehen
+- Board: Was sich während einer Abfrage ändert, wird gleich danach nachgeholt
+- Zweimal „Ja, ist normal“ gedrückt: Die beobachtete Grenze für die Nacht bleibt erhalten
+
+## 0.6.2
+
+- Ladezeiten: Ein Start zeigt zuerst nur die Integrationen mit ihrer Zeit. Aufgeklappt zeigt jede ihre Geräte
+  und darin die einzelnen Werte. Bisher stand jeder Eintrag einzeln da, bei Shelly also jedes Gerät
+
 ## 0.6.1
 
 - Viel weniger falsches Gelb bei selten benutzten Geräten: Ein Wert darf jetzt doppelt so lange stillstehen wie

@@ -6,7 +6,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from . import board, ladezeit, umzug, verlauf
+from . import board, ladezeit, verlauf
 from .const import BETRIEB, BOARD_SEITE, CONF_BOARD, SCHALTER
 from .lauf import speicher
 from .waechter import AusfallwaechterEntry, Waechter
@@ -15,8 +15,6 @@ PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR, Platform.SWITCH]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: AusfallwaechterEntry) -> bool:
-    if umzug.MERKER in entry.data:
-        await umzug.async_umziehen(hass, entry)
     waechter = Waechter(hass, entry)
     await waechter.async_vorbereiten()
     entry.runtime_data = waechter

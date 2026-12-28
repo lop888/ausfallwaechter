@@ -183,6 +183,9 @@ Switch oder vom Router. Fällt das aus, werden die abhängigen Ampeln blau statt
 wird gemeldet. Das geht auch über mehrere Stufen (Switch → Accesspoint → Shelly). Ist die Ursache
 behoben, haben die Geräte noch einmal die volle Meldezeit, um sich zu verbinden.
 
+Bleibt eines danach weg, zählt sein eigener Ausfall im Verlauf ab der Behebung der Ursache. An der Ampel
+steht weiter, seit wann es wirklich fehlt.
+
 ## Start und Ende von Home Assistant
 
 Beim Beenden friert der Ausfallwächter ein. Nach dem Start wartet er, bis Home Assistant fertig ist, und
@@ -197,7 +200,7 @@ Ansicht, „Glas“ schaltet auf das durchsichtige Design um. Beides merkt sich 
 | | |
 |---|---|
 | ![Kacheln](images/kacheln.webp)<br>**Kacheln:** eine je Integration, ein Tipp klappt ihre Ampeln auf | ![Raster](images/raster.webp)<br>**Raster:** ein Kästchen je Ampel, gut bei vielen Geräten |
-| ![Zeitachse](images/zeitachse.webp)<br>**Zeitachse:** 30 Tage je Ampel, der rote Anteil ist die Dauer des Ausfalls | ![Ladezeiten](images/ladezeiten.webp)<br>**Ladezeiten:** je Start ein Baum, das Langsamste oben |
+| ![Zeitachse](images/zeitachse.webp)<br>**Zeitachse:** 30 Tage je Ampel, der rote Anteil ist die Dauer des Ausfalls. Grau heißt nicht überwacht | ![Ladezeiten](images/ladezeiten.webp)<br>**Ladezeiten:** je Start eine Liste der Integrationen, das Langsamste oben. Aufgeklappt zeigt jede ihre Geräte |
 
 An roten und gelben Ampeln gibt es zwei Knöpfe:
 
@@ -229,10 +232,10 @@ design: glas      # weglassen für das normale Aussehen
 | `ampeln` | nur die Ampeln mit Übersicht |
 | `gruppen` | Kacheln je Integration |
 | `raster` | ein farbiges Kästchen je Ampel |
-| `zeitachse` | 30 Tage je Ampel; Grau heißt nicht aufgezeichnet |
+| `zeitachse` | 30 Tage je Ampel; Grau heißt nicht überwacht |
 | `offen` | nur, was gerade nicht lernt |
 | `ausfaelle` | nur die Ausfälle der letzten 30 Tage |
-| `ladezeiten` | nur den Ladezeiten-Baum |
+| `ladezeiten` | nur die Ladezeiten |
 | `status` | Farbfläche mit kurzer Meldung fürs Startboard; Titel änderbar mit `titel: …` |
 | `ring` | Ring mit den Anteilen der Farben und kurzer Meldung |
 | `leiste` | eine schmale Zeile mit Meldung und Zahlen |
@@ -251,7 +254,11 @@ von beiden gibt.
 
 Nach jedem Start misst der Ausfallwächter, wann jede überwachte Entität ihren ersten Wert hat, gerechnet
 vom Start des Home-Assistant-Prozesses. Die letzten 10 Starts bleiben gespeichert. Was 10 Minuten nach dem
-Start noch keinen Wert hat, steht als „kein Wert“ da.
+Start noch keinen Wert hat, steht als „kein Wert“ ganz oben.
+
+Ein Start zeigt zuerst nur die Integrationen mit ihrer Zeit, das Langsamste zuerst. Jede lässt sich
+aufklappen: Darin stehen ihre Geräte und in den Geräten die einzelnen Werte. Die Zeit ist immer die des
+langsamsten Werts darunter.
 
 Nicht bewertet wird, was beim Start außerhalb seines Zeitfensters liegt, was im Profil unter „Ladezeit
 nach dem Start bewerten“ abgewählt ist und alles in ausgeschalteten Profilen.
@@ -267,6 +274,10 @@ nach dem Start bewerten“ abgewählt ist und alles in ausgeschalteten Profilen.
 | `sensor.ampel_betrieb_…` | je Profil: wie es gerade arbeitet |
 | `switch.ampel_…` | je Profil: Überwachung an oder aus |
 | `binary_sensor.ampel_ausfall` | an, sobald eine Ampel rot ist |
+
+`wert` ist der aktuelle Messwert, auch in der `meldung`. Solange eine Störung läuft, wird er höchstens
+einmal pro Minute nachgeführt, sonst schriebe jede Messung die Ampel neu in die Datenbank. Wird die Ampel
+rot, steht dort immer der Wert von diesem Moment.
 
 ## Aktionen
 
@@ -346,7 +357,15 @@ Assistant. In allen anderen Sprachen erscheint Englisch.
   Board. Wer das sofort wissen will, muss Home Assistant von außen überwachen.
 - Entitäten, die eine Integration nicht mehr liefert, führt Home Assistant als „nicht verfügbar“
   weiter. Sie gelten als offline, bis sie dort gelöscht oder aus dem Profil genommen werden.
-- Kurze Aussetzer unterhalb der Meldezeit und Folgeausfälle zählen nicht als Ausfall.
+- Kurze Aussetzer unterhalb der Meldezeit und Folgeausfälle zählen nicht als Ausfall. Dasselbe gilt für
+  die Zeit, in der ein Profil ausgeschaltet ist oder angelernt wird.
+- Die Prozentzahl der Zeitachse ist der Anteil ohne Ausfall, gerechnet nur über die Zeit, in der wirklich
+  überwacht wurde. Nicht mitgerechnet wird, solange das Profil aus ist oder angelernt wird, außerhalb des
+  Zeitfensters, nachts geplant offline, als Folge eines anderen Ausfalls, ohne Wert und solange Home Assistant
+  aus ist oder anläuft. Gibt es noch keine überwachte Zeit, steht dort „–“. Nach einem Absturz ist nur auf etwa
+  15 Minuten genau bekannt, bis wann überwacht wurde.
+- Ausfälle und Zeitachse zeigen heute und die 29 Tage davor. Reicht ein Ausfall weiter zurück, zählt nur der
+  Teil darin.
 - Manche Integrationen zeigen nach dem Start zuerst ihren zuletzt gespeicherten Wert. Er zählt als
   erster Wert, ihre Ladezeit wirkt dann kürzer.
 - Geprüft wird bei jeder Änderung und zusätzlich alle 10 Sekunden.
@@ -382,6 +401,8 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements_test.txt
 .venv/bin/python -m pytest
 ```
+
+Ist Node.js installiert, prüfen sie auch das Board (`tests/board.test.mjs`).
 
 Geprüft mit Home Assistant 2026.8.3, 2026.10.4 und 2026.12.3. Änderungen je Version stehen im
 [Changelog](CHANGELOG.md).

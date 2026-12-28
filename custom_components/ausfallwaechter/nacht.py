@@ -83,7 +83,9 @@ class Nacht:
     def antwort(self, key: str, *, normal: bool) -> None:
         frage = self.fragen.pop(key, None)
         if normal:
-            self.grenzen[key] = frage["grenze"] if frage else VORGABE
+            # Ohne offene Frage: Eine schon beobachtete Grenze bleibt, wie sie ist
+            bisher = self.grenzen.get(key, VORGABE)
+            self.grenzen[key] = frage["grenze"] if frage else bisher
             self._nein.discard(key)
         else:
             self.grenzen.pop(key, None)

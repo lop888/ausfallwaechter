@@ -37,14 +37,34 @@ def beginn(freezer, monkeypatch):
     )
 
 
-def test_prozessbeginn() -> None:
-    alter = dt_util.utcnow() - ladezeit.prozessbeginn()
-    assert timedelta(0) <= alter < timedelta(hours=1)
+@pytest.mark.parametrize(
+    ("rechner_laeuft", "alter"),
+    [("2620.50", 120.5), ("2499.99", 0)],  # gerundet darf er nie später beginnen
+)
+def test_prozessbeginn(freezer, monkeypatch, rechner_laeuft, alter) -> None:
+    """Der Prozess startete 2500 Sekunden nach dem Rechner."""
+    # Der Name in Klammern darf selbst Klammern und Leerzeichen enthalten
+    dateien = {
+        "stat": f"17 (python3 (HA) x) S {'0 ' * 18}250000 0 0",
+        "uptime": f"{rechner_laeuft} 9999.99",
+    }
+    monkeypatch.setattr(Path, "read_text", lambda pfad: dateien[pfad.name])
+    # Gibt es unter Windows nicht
+    monkeypatch.setattr(ladezeit.os, "sysconf", lambda _: 100, raising=False)
+    assert ladezeit.prozessbeginn() == dt_util.utcnow() - timedelta(seconds=alter)
 
 
-def test_prozessbeginn_ohne_proc(monkeypatch) -> None:
-    monkeypatch.setattr(Path, "read_text", lambda *_: "quatsch")
-    assert dt_util.utcnow() - ladezeit.prozessbeginn() < timedelta(seconds=5)
+@pytest.mark.parametrize("inhalt", [None, "", "quatsch"])
+def test_prozessbeginn_ohne_proc(freezer, monkeypatch, inhalt) -> None:
+    """Ohne Linux oder mit unlesbaren Angaben zählt es ab jetzt."""
+
+    def lesen(pfad: Path) -> str:
+        if inhalt is None:
+            raise FileNotFoundError(pfad)
+        return inhalt
+
+    monkeypatch.setattr(Path, "read_text", lesen)
+    assert ladezeit.prozessbeginn() == dt_util.utcnow()
 
 
 async def weg(hass, *ids):
@@ -179,6 +199,29 @@ async def test_abfrage(hass, hass_ws_client) -> None:
     await hass.config_entries.async_unload(entry.entry_id)
     await client.send_json_auto_id({"type": "ausfallwaechter/board"})
     assert not (await client.receive_json())["success"]
+
+
+async def test_abfrage_namen(hass, hass_ws_client, monkeypatch) -> None:
+    """Eine Zeile je Integration braucht deren Namen ohne den Titel des Eintrags."""
+
+    def start(*domains: str | None) -> dict:
+        return {"integrationen": [{"domain": d} for d in domains]}
+
+    assert await async_setup_component(hass, "websocket_api", {})
+    entry = await einrichten(hass)
+    zeiten = entry.runtime_data.ladezeiten
+    monkeypatch.setattr(zeiten, "verlauf", [start("sun", None), start("ausgebaut")])
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "ausfallwaechter/board"})
+    namen = (await client.receive_json())["result"]["namen"]
+    assert namen == {"sun": "Sun", "ausgebaut": "ausgebaut"}
+    # Die laufende Messung steht noch nicht im Verlauf
+    monkeypatch.setattr(ladezeit.Ladezeiten, "misst", True)
+    monkeypatch.setattr(zeiten, "bericht", lambda: start("person"))
+    await client.send_json_auto_id({"type": "ausfallwaechter/board"})
+    ergebnis = (await client.receive_json())["result"]
+    assert ergebnis["laufend"] == start("person")
+    assert ergebnis["namen"] == namen | {"person": "Person"}
 
 
 async def test_board(hass, hass_client) -> None:

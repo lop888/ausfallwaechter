@@ -38,7 +38,6 @@ from homeassistant.helpers.selector import (
     TimeSelector,
 )
 
-from . import umzug
 from .auswahl import anzeiger, integrationen
 from .const import (
     ABSCHNITT,
@@ -148,16 +147,11 @@ class AusfallwaechterConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        alt = umzug.vorgaenger(self.hass)
         if user_input is not None:
             return self.async_create_entry(
-                title="Ausfallwächter",
-                data={umzug.MERKER: True} if alt else {},
-                options=user_input,
+                title="Ausfallwächter", data={}, options=user_input
             )
-        return self.async_show_form(
-            step_id="user", data_schema=_optionen(alt.options if alt else {})
-        )
+        return self.async_show_form(step_id="user", data_schema=_optionen({}))
 
     @staticmethod
     @callback

@@ -1,1 +1,3 @@
 pytest-homeassistant[bluetooth]==2026.12.3
+# Nummer aus homeassistant/components/frontend/manifest.json, passend zur Zeile oben
+home-assistant-frontend==20261125.7

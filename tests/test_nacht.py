@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 import pytest
+from homeassistant.util import dt as dt_util
 
 from .test_erweitert import dienst
 from .test_integration import ampel, einrichten, profil, setzen, spaeter
@@ -27,7 +28,7 @@ async def bis(hass, freezer, zeit):
     """In 5-Minuten-Schritten vorspulen, wie der Takt im Betrieb."""
     ziel = datetime.fromisoformat(zeit)
     while True:
-        rest = ziel - freezer.time_to_freeze.astimezone(ziel.tzinfo)
+        rest = ziel - dt_util.utcnow()
         if rest <= timedelta(0):
             return
         await spaeter(hass, freezer, seconds=min(rest.total_seconds(), 300))
@@ -60,6 +61,16 @@ async def test_nachfrage_und_antwort(hass, freezer, haus) -> None:
     # Bleibt er am Morgen weg, wird es nach der Meldezeit rot
     await bis(hass, freezer, "2030-12-29T11:00:00+01:00")
     assert ampel(hass, "growatt").state == "ausfall"
+
+
+async def test_zweites_ja_behaelt_die_grenze(hass, freezer, haus) -> None:
+    """Ging die Bestätigung verloren, wird am Board noch einmal gedrückt."""
+    w = haus.runtime_data
+    await nacht(hass, freezer, "2030-12-27T16:00:00+01:00", "2030-12-28T08:45:00+01:00")
+    await dienst(hass, "nachts_offline", "sensor.ampel_growatt", normal=True)
+    beobachtet = dict(w.nacht.grenzen)
+    await dienst(hass, "nachts_offline", "sensor.ampel_growatt", normal=True)
+    assert w.nacht.grenzen == beobachtet
 
 
 async def test_im_sommer_gilt_der_sonnenstand(hass, freezer, haus) -> None:
