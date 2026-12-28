@@ -6,7 +6,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from . import board, ladezeit, verlauf
+from . import board, gespeichertes, ladezeit, verlauf
 from .const import BETRIEB, BOARD_SEITE, CONF_BOARD, SCHALTER
 from .lauf import speicher
 from .waechter import AusfallwaechterEntry, Waechter
@@ -39,9 +39,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: AusfallwaechterEntry) -
 
 async def async_remove_entry(hass: HomeAssistant, entry: AusfallwaechterEntry) -> None:
     board.async_entfernen(hass)
-    await speicher(hass, entry.entry_id).async_remove()
-    await ladezeit.speicher(hass, entry.entry_id).async_remove()
-    await verlauf.speicher(hass, entry.entry_id).async_remove()
+    for ablage in (speicher, ladezeit.speicher, verlauf.speicher):
+        await gespeichertes.entfernen(hass, ablage(hass, entry.entry_id))
 
 
 async def _geaendert(hass: HomeAssistant, entry: AusfallwaechterEntry) -> None:

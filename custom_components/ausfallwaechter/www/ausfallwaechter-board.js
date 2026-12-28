@@ -74,6 +74,9 @@ const REITER = {
 const DESIGNS = { standard: ["Wie Home Assistant", "Like Home Assistant"], glas: ["Glas", "Glass"] };
 const SEITE = "ausfallwaechter";
 const TAGE = 30;
+// Dauer, Quote und Datum ändern sich hier mit der Zeit, auch wenn keine Ampel umspringt
+const ZEITABHAENGIG = { alles: true, zeitachse: true, ausfaelle: true };
+const FRISCH = 60000; // so viele Millisekunden genügt dort eine Antwort
 
 // --- Sprachen ----------------------------------------------------------------
 
@@ -279,6 +282,7 @@ class AusfallwaechterBoard extends HTMLElement {
     this._ansicht = "alles";
     this._design = "standard";
     this._gruppen = merken(MERKER) === "profil" ? "profil" : "integration";
+    this._sichtbar = () => !document.hidden && this._auffrischen();
     this.shadowRoot.addEventListener("click", (e) => this._klick(e));
     // toggle steigt nicht auf, deshalb in der Fangphase
     this.shadowRoot.addEventListener("toggle", (e) => this._geklappt(e), true);
@@ -307,13 +311,13 @@ class AusfallwaechterBoard extends HTMLElement {
     const design = config.design ?? "standard";
     if (!Object.hasOwn(ANSICHTEN, ansicht)) throw new Error(`ansicht: ${Object.keys(ANSICHTEN).join(", ")}`);
     if (!Object.hasOwn(DESIGNS, design)) throw new Error(`design: ${Object.keys(DESIGNS).join(", ")}`);
-    const holen = this._karte && KLEIN.includes(this._ansicht) && !KLEIN.includes(ansicht);
+    const holen = this._karte && this._ansicht !== ansicht;
     this._ansicht = ansicht;
     this._design = design;
     this._titel = config.titel;
     this._karte = true;
     this._zeichnen();
-    if (holen && this._hass) this._holen(); // im Editor von einer kleinen Karte umgestellt
+    if (holen && this._hass) this._holen(); // im Editor umgestellt
   }
 
   /** Als eigene Seite: mit Reitern, die Wahl bleibt im Browser. */
@@ -335,18 +339,21 @@ class AusfallwaechterBoard extends HTMLElement {
 
   connectedCallback() {
     this._getrennt = false;
-    this._uhr = setInterval(() => this._zeiten?.laufend && !this._holt && this._holen(), 5000);
+    this._uhr = setInterval(() => this._takt(), 5000);
+    document.addEventListener?.("visibilitychange", this._sichtbar); // ohne Browser gibt es das nicht
     if (this._hass && !this._holt) this._holen(); // sonst läuft die erste Abfrage schon
   }
 
   disconnectedCallback() {
     this._getrennt = true;
     clearInterval(this._uhr);
+    document.removeEventListener?.("visibilitychange", this._sichtbar);
   }
 
   set hass(hass) {
     const alt = this._hass;
     this._hass = hass;
+    if (alt?.connected === false && hass.connected) this._geholt = 0; // wieder verbunden: gleich beim nächsten Takt
     const sprache = laden(this._sprache());
     if (sprache && !sprache.texte && !sprache.wartet?.has(this)) {
       (sprache.wartet ??= new Set()).add(this); // die Texte kommen gleich, dann neu zeichnen
@@ -380,6 +387,28 @@ class AusfallwaechterBoard extends HTMLElement {
     return this._ids?.find((id) => this._hass.entities?.[id]?.translation_key === schluessel);
   }
 
+  /** Eine laufende Messung sofort, sonst einmal pro Minute und zu Beginn eines neuen Tages. */
+  _takt() {
+    if (document.hidden) return; // beim Zurückkommen wird nachgeholt
+    if (this._zeiten?.laufend && !this._holt) this._holen();
+    const alter = Date.now() - this._geholt;
+    if (!(alter >= 0 && alter < FRISCH) || this._heute() !== this._tag) this._auffrischen();
+  }
+
+  /** Neu abfragen, wenn die Ansicht von der Uhr abhängt und nicht ohnehin gerade gefragt wird. */
+  _auffrischen() {
+    if (this._hass && !this._holt && ZEITABHAENGIG[this._ansicht]) this._holen();
+  }
+
+  /** Welcher Tag bei Home Assistant gerade ist, nur zum Vergleichen. */
+  _heute() {
+    try {
+      return new Intl.DateTimeFormat("en", { timeZone: this._hass.config?.time_zone }).format(Date.now());
+    } catch {
+      return ""; // kennt der Browser die Zeitzone nicht, genügt der Minutentakt
+    }
+  }
+
   /** Nie zwei Abfragen zugleich. Was währenddessen dazukommt, holt danach genau eine weitere nach. */
   async _holen() {
     if (KLEIN.includes(this._ansicht)) return;
@@ -389,12 +418,14 @@ class AusfallwaechterBoard extends HTMLElement {
     try {
       while (this._faellig && !this._getrennt) {
         this._faellig = false;
+        this._tag = this._heute();
         try {
           this._zeiten = await this._hass.callWS({ type: "ausfallwaechter/board" });
           this._fehler = false;
         } catch {
           this._fehler = true;
         }
+        this._geholt = Date.now();
         this._zeichnen();
       }
     } finally {
@@ -417,6 +448,7 @@ class AusfallwaechterBoard extends HTMLElement {
       this._ansicht = reiter.dataset.reiter;
       merken(MERKER_REITER, this._ansicht);
       this._zeichnen();
+      this._auffrischen();
       return;
     }
     if (e.target.closest("[data-design]")) {
@@ -588,6 +620,9 @@ class AusfallwaechterBoard extends HTMLElement {
 
   _zeichnen() {
     if (!this._hass || !this._ids) return;
+    // Das Ereignis „toggle“ kommt erst kurz nach dem Antippen. Wird genau dazwischen neu
+    // gezeichnet, klappte sonst wieder zu, was eben aufging
+    for (const d of this.shadowRoot.querySelectorAll("details[data-key]")) this._offen[d.open ? "add" : "delete"](d.dataset.key);
     // Was gerade den Fokus hat, soll ihn nach dem Neuaufbau behalten
     const aktiv = this.shadowRoot.activeElement;
     const fokus = aktiv && [...this.shadowRoot.querySelectorAll("button, summary")].indexOf(aktiv);
@@ -595,8 +630,8 @@ class AusfallwaechterBoard extends HTMLElement {
     this.setAttribute("design", this._design);
     this.toggleAttribute("dunkel", Boolean(this._hass.themes?.darkMode));
     if (KLEIN.includes(this._ansicht)) {
-      this.shadowRoot.innerHTML = `<style>${STIL}</style><ha-card class="${glas}">${this._klein()}</ha-card>`;
-      if (aktiv) this.shadowRoot.querySelector("button")?.focus({ preventScroll: true });
+      const neu = this._einsetzen(`<style>${STIL}</style><ha-card class="${glas}">${this._klein()}</ha-card>`);
+      if (neu && aktiv) this.shadowRoot.querySelector("button")?.focus({ preventScroll: true });
       return;
     }
     const teile = this._reiter ? [this._reiterTeil()] : [];
@@ -610,11 +645,20 @@ class AusfallwaechterBoard extends HTMLElement {
     if (zeigen("ladezeiten")) teile.push(this._ladeTeil());
     const innen = `<div class="rahmen ${this._karte ? "" : "breit"}">${teile.join("")}</div>`;
     const hinten = this.shadowRoot.querySelector(".reiter")?.scrollLeft;
-    this.shadowRoot.innerHTML = `<style>${STIL}</style>${this._karte ? `<ha-card class="${glas}">${innen}</ha-card>` : glas ? `<div class="glas breit">${innen}</div>` : innen}`;
-    if (hinten) this.shadowRoot.querySelector(".reiter").scrollLeft = hinten;
-    if (aktiv) this.shadowRoot.querySelectorAll("button, summary")[fokus]?.focus({ preventScroll: true });
+    const html = `<style>${STIL}</style>${this._karte ? `<ha-card class="${glas}">${innen}</ha-card>` : glas ? `<div class="glas breit">${innen}</div>` : innen}`;
+    if (this._einsetzen(html)) {
+      if (hinten) this.shadowRoot.querySelector(".reiter").scrollLeft = hinten;
+      if (aktiv) this.shadowRoot.querySelectorAll("button, summary")[fokus]?.focus({ preventScroll: true });
+    }
     // Ist der Knopf nicht mehr da, soll sein Hinweis nicht beim nächsten Ausfall wieder auftauchen
     if (!this.shadowRoot.querySelector(".misslungen")) this._misslungen.clear();
+  }
+
+  /** Nur wenn sich etwas geändert hat. Sonst verschwände bei jeder Abfrage, worauf gerade jemand drückt. */
+  _einsetzen(html) {
+    if (html === this._html) return false;
+    this.shadowRoot.innerHTML = this._html = html;
+    return true;
   }
 
   _zeile(s, knoepfe = true) {
@@ -651,7 +695,7 @@ class AusfallwaechterBoard extends HTMLElement {
     else if (farbe === "rot" || farbe === "gelb") {
       const [bekannt, laden] = ["bekannt", "laden"].map((x) => this._frage === `${x}:${id}`);
       knoepfe = this._knopf("fragen", id, this._t("Weiß ich schon", "I know already"), "bekannt", bekannt);
-      if (this._zeiten?.neu_laden && integration) knoepfe += this._knopf("fragen", id, this._t("Neu laden", "Reload"), "laden", laden);
+      if (this._zeiten?.neu_laden && integration && this._hass.user?.is_admin) knoepfe += this._knopf("fragen", id, this._t("Neu laden", "Reload"), "laden", laden);
       if (bekannt) knoepfe += `</div><div class="aktionen">${DAUERN.map(([, de, en], i) => this._knopf("bestaetigen", id, this._t(de, en), i)).join("")}`;
       if (laden) {
         knoepfe += `</div><div class="aktionen">${this._knopf("integration_neu_laden", id, this._t("Ja, {0} neu laden", "Yes, reload {0}", integration))}${this._knopf("fragen", id, this._t("Abbrechen", "Cancel"), "laden")}`;

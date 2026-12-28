@@ -474,7 +474,7 @@ async def test_uhr_zurueck_und_wieder_da(hass, freezer) -> None:
 
 @pytest.mark.parametrize("laden", [False, True], ids=["durchgehend", "neu_laden"])
 async def test_uhr_zurueck_und_weiter_weg(hass, freezer, laden) -> None:
-    """Sonst zählte er erst wieder, wenn die Uhr den alten Beginn eingeholt hat."""
+    """Er bleibt gemeldet, und es bleibt ein einziger Ausfall."""
     entry = await einrichten(hass)
     await setzen(hass, "sensor.x", "1")
     await profil(hass, entry, ["sensor.x"], modus="manuell")
@@ -484,13 +484,12 @@ async def test_uhr_zurueck_und_weiter_weg(hass, freezer, laden) -> None:
     freezer.tick(timedelta(hours=-1))
     null = dt_util.utcnow()
     await takt(hass, freezer, entry)
-    for _ in range(4):
+    for minuten in range(0, 20, 5):
         if laden:
             await neu_laden(hass, entry)
+        assert ampel(hass, "x").state == "ausfall"
+        assert gezaehlt(entry, "x", null) == [(-10, minuten)]
         await takt(hass, freezer, entry, minutes=5)
-    # Die Meldezeit beginnt wie bisher von vorn, gezählt wird trotzdem lückenlos
-    assert ampel(hass, "x").state == "ausfall"
-    assert gezaehlt(entry, "x", null) == [(-10, 0), (0, 20)]
 
 
 async def test_uhr_zurueck_beim_neustart(hass, freezer, hass_storage) -> None:

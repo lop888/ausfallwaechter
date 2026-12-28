@@ -1,0 +1,207 @@
+"""Gespeichertes lesen und Unbrauchbares dabei weglassen, statt nicht zu starten.
+
+Kaputt gehen die Dateien selten, etwa durch eine volle Platte oder eine Änderung von
+Hand. Was nicht passt, bleibt vollständig in einer eigenen Datei liegen.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable
+from math import isfinite
+from typing import Any
+
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+
+_LOGGER = logging.getLogger(__name__)
+
+UNLESBAR = ".unlesbar"
+WEG = object()  # passt nicht und fällt weg
+
+type Form = Callable[[Any], Any]
+
+
+def text(x: Any) -> Any:
+    return x if isinstance(x, str) else WEG
+
+
+def ja_nein(x: Any) -> Any:
+    return x if isinstance(x, bool) else WEG
+
+
+def zahl(x: Any) -> Any:
+    # Eine Zahl, mit der sich rechnen lässt. True ist keine, und 100 Jahre reichen
+    gut = isinstance(x, int | float) and not isinstance(x, bool)
+    return x if gut and isfinite(x) and abs(x) < 3.2e9 else WEG
+
+
+def grenzwert(x: Any) -> Any:
+    # So, wie er im Dialog steht, auch sehr groß
+    gut = isinstance(x, int | float) and not isinstance(x, bool)
+    return x if gut and isfinite(x) else WEG
+
+
+def zeit(x: Any) -> Any:
+    wann = dt_util.parse_datetime(x) if isinstance(x, str) else None
+    # Ohne Zeitzone ließe sie sich nicht vergleichen, ganz am Rand nicht verschieben
+    gut = wann and wann.tzinfo and 1970 < wann.year < 9000
+    return x if gut else WEG
+
+
+def oder_nichts(form: Form) -> Form:
+    return lambda x: None if x is None else form(x)
+
+
+def liste(form: Form) -> Form:
+    def lesen(x: Any) -> Any:
+        if not isinstance(x, list):
+            return WEG
+        return [y for y in map(form, x) if y is not WEG]
+
+    return lesen
+
+
+def nach_namen(form: Form) -> Form:
+    def lesen(x: Any) -> Any:
+        if not isinstance(x, dict):
+            return WEG
+        return {k: y for k, v in x.items() if (y := form(v)) is not WEG}
+
+    return lesen
+
+
+def eintrag(noetig: dict[str, Form], **mehr: Form) -> Form:
+    """Ein Verzeichnis mit festen Feldern. Was hier nicht steht, bleibt, wie es ist."""
+
+    def lesen(x: Any) -> Any:
+        if not isinstance(x, dict):
+            return WEG
+        erg = {
+            k: (noetig | mehr)[k](v) if k in noetig or k in mehr else v
+            for k, v in x.items()
+        }
+        erg = {k: v for k, v in erg.items() if v is not WEG}
+        return erg if noetig.keys() <= erg.keys() else WEG
+
+    return lesen
+
+
+STRECKE = eintrag(
+    {"von": zeit, "bis": oder_nichts(zeit), "grund": text},
+    seit=zeit,
+    lernt=ja_nein,
+    vor=zahl,
+)
+WERT = eintrag({"entity_id": text, "name": text, "dauer": oder_nichts(zahl)})
+VERLAUF = eintrag(
+    {},
+    seit=zeit,
+    zuletzt=zeit,
+    ausfaelle=nach_namen(liste(STRECKE)),
+    pausen=nach_namen(liste(STRECKE)),
+    luecken=liste(eintrag({"von": zeit, "bis": zeit}, vor=zahl)),
+    spruenge=liste(
+        eintrag({"bis": zeit, "vor": zahl}, start=zeit, luecke=zeit, ganz=zahl)
+    ),
+    angelegt=nach_namen(zeit),
+)
+LADEZEITEN = eintrag(
+    {},
+    verlauf=liste(
+        eintrag(
+            {
+                "beginn": zeit,
+                "gestartet": oder_nichts(zahl),
+                "dauer": oder_nichts(zahl),
+                "offen": zahl,
+                "integrationen": liste(
+                    eintrag(
+                        {
+                            "name": text,
+                            "domain": oder_nichts(text),
+                            "dauer": oder_nichts(zahl),
+                            "werte": liste(WERT),
+                        }
+                    )
+                ),
+                "ausgenommen": liste(WERT),
+            }
+        )
+    ),
+)
+STAND = eintrag(
+    {},
+    laeuft=ja_nein,
+    ende=oder_nichts(zeit),
+    aus=liste(text),
+    kennungen=nach_namen(text),
+    bekannt=nach_namen(lambda x: x if x == "" else zeit(x)),
+    geraete=nach_namen(liste(text)),
+    ausgeblendet=liste(text),
+    gelernt=nach_namen(zahl),
+    aussetzer=nach_namen(zahl),
+    einheiten=nach_namen(
+        eintrag(
+            {
+                "einheit": text,
+                "min": oder_nichts(grenzwert),
+                "max": oder_nichts(grenzwert),
+            }
+        )
+    ),
+    nacht=eintrag(
+        {},
+        grenzen=nach_namen(zahl),
+        fragen=nach_namen(eintrag({"von": zeit, "bis": zeit, "grenze": zahl})),
+        nein=liste(text),
+    ),
+    aktivitaet=nach_namen(
+        eintrag(
+            {"seit": zeit},
+            erneuert=oder_nichts(zeit),
+            angelernt=oder_nichts(zeit),
+            zahlen=nach_namen(zahl),
+            pausen=nach_namen(zahl),
+            aussetzer=nach_namen(liste(zahl)),
+            lernt=ja_nein,
+            von_hand=ja_nein,
+            phase=lambda x: x if x in ("wahl", "lernen", "runde") else WEG,
+        )
+    ),
+    stoerungen=nach_namen(
+        eintrag(
+            {"seit": zeit, "ausfall": ja_nein},
+            folge=ja_nein,
+            frei_ab=oder_nichts(zeit),
+            eigen_ab=oder_nichts(zeit),
+        )
+    ),
+)
+
+
+async def lesen(
+    hass: HomeAssistant, speicher: Store[dict[str, Any]], form: Form
+) -> dict[str, Any]:
+    roh = await speicher.async_load()
+    if roh is None:
+        return {}
+    daten = form(roh)
+    if daten == roh:
+        return daten
+    beiseite = Store[Any](hass, 1, f"{speicher.key}{UNLESBAR}")
+    _LOGGER.warning(
+        "Ein Teil von .storage/%s ist unbrauchbar und wird übergangen. "
+        "Der alte Inhalt liegt in .storage/%s",
+        speicher.key,
+        beiseite.key,
+    )
+    await beiseite.async_save(roh)
+    return {} if daten is WEG else daten
+
+
+async def entfernen(hass: HomeAssistant, speicher: Store[dict[str, Any]]) -> None:
+    """Mit allem, was beiseitegelegt wurde."""
+    await speicher.async_remove()
+    await Store[Any](hass, 1, f"{speicher.key}{UNLESBAR}").async_remove()

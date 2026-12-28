@@ -171,11 +171,19 @@ class Befund:
 
 
 def pruefe(
-    regel: Regel, state: State | None, jetzt: datetime, ab: datetime | None
+    regel: Regel,
+    state: State | None,
+    jetzt: datetime,
+    ab: datetime | None,
+    *,
+    geaendert: datetime | None = None,
+    still_seit: datetime | None = None,
 ) -> Befund:
     """Eine Entität prüfen.
 
     ab: früher zählt nichts (Beginn des Zeitfensters, Ende der Anlaufzeit).
+    geaendert, still_seit: seit wann der Zustand so ist und der Wert stillsteht, falls
+    die Uhr seitdem verstellt wurde.
     """
 
     def seit(zeit: datetime) -> datetime:
@@ -185,24 +193,25 @@ def pruefe(
         if PRUEF_OFFLINE in regel.pruefungen:
             return Befund(Grund.FEHLT, jetzt)
         return Befund(Grund.KEIN_WERT, pause=True)
+    geaendert = geaendert or state.last_changed
     for zustand, pruefung, grund in (
         (STATE_UNAVAILABLE, PRUEF_OFFLINE, Grund.OFFLINE),
         (STATE_UNKNOWN, PRUEF_UNBEKANNT, Grund.UNBEKANNT),
     ):
         if state.state == zustand:
             if pruefung in regel.pruefungen:
-                return Befund(grund, seit(state.last_changed))
+                return Befund(grund, seit(geaendert))
             return Befund(Grund.KEIN_WERT, pause=True)
 
     if PRUEF_WERT in regel.pruefungen:
         wert = state.state.strip().casefold()
         if wert in regel.schlecht or (regel.gut and wert not in regel.gut):
-            return Befund(Grund.WERT, seit(state.last_changed))
+            return Befund(Grund.WERT, seit(geaendert))
     if PRUEF_BEREICH in regel.pruefungen:
         if grund_bereich := _bereich(regel, state.state):
-            return Befund(grund_bereich, seit(state.last_changed))
+            return Befund(grund_bereich, seit(geaendert))
     if PRUEF_UNVERAENDERT in regel.pruefungen:
-        faellig = seit(state.last_changed) + regel.unveraendert
+        faellig = seit(still_seit or geaendert) + regel.unveraendert
         if jetzt >= faellig:
             return Befund(Grund.UNVERAENDERT, faellig)
     return Befund()
@@ -234,6 +243,7 @@ class Ergebnis:
     entitaet: str | None = None  # an welcher Entität es erkannt wurde
     ursache: str | None = None  # Name der Ampel, die schuld ist
     bekannt_bis: datetime | None = None
+    einheit: str = ""  # zum Wert, für die Meldung
 
 
 def zusammenfassen(teile: list[Ergebnis]) -> Ergebnis:
@@ -273,6 +283,7 @@ def zusammenfassen(teile: list[Ergebnis]) -> Ergebnis:
             letzter.meldung_ab,
             letzter.wert,
             letzter.entitaet,
+            einheit=letzter.einheit,
         )
     return Ergebnis(
         Status.GESTOERT,
@@ -281,6 +292,7 @@ def zusammenfassen(teile: list[Ergebnis]) -> Ergebnis:
         None,
         erster.wert,
         erster.entitaet,
+        einheit=erster.einheit,
     )
 
 

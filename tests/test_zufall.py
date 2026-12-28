@@ -142,9 +142,6 @@ class Mitschrift:
             self.beginn, self.rot = None, False
         if pause and self.pause_ab is None:
             self.pause_ab = self.uhr
-            # Kurze fallen mit der nächsten weg, sonst füllt ein Wackelkontakt alles
-            if self.pausen and laenge(self.pausen[-1:]) < 10:
-                self.pausen.pop()
         elif not pause and self.pause_ab is not None:
             self.pausen.append((self.pause_ab, self.uhr))
             self.pause_ab = None

@@ -1,5 +1,46 @@
 # Änderungen
 
+## 0.6.7
+
+- Speicherdateien: Steht darin Unsinn, etwa nach einer vollen Platte, startet der Ausfallwächter trotzdem. Übergangen
+  wird nur, was nicht zu lesen ist. Der alte Inhalt liegt daneben in einer Datei mit der Endung `.unlesbar`, und im
+  Log steht ein Hinweis. Bisher lief danach gar keine Überwachung mehr
+- „Neu laden“: Das dürfen jetzt nur noch Administratoren und Automationen, wie bei Home Assistant selbst. Wer keiner
+  ist, sieht den Knopf nicht mehr. Bisher konnte auch ein einfacher Benutzer Integrationen neu laden
+- `sensor.ampel_gesamt`: Fallen sehr viele Geräte zugleich aus (ab etwa 180), stehen in `meldungen` nur noch die ersten
+  und in `weitere`, wie viele fehlen. Bisher wurden die Attribute so groß, dass Home Assistant sie nicht mehr
+  aufzeichnete. Die Anzahl in `ausfall` stimmt immer
+- Grenzwerte: Meldet ein Sensor auf einmal in einer anderen Einheit, etwa kW statt W, rechnet der Ausfallwächter die
+  Grenzen um. Bisher galt „mindestens 100“ dann für 0,35 kW, und das gab Fehlalarm. Maßgeblich ist die Einheit, die
+  der Sensor beim Einstellen hatte, nach dem Update zuerst die von jetzt. Wer die Grenzen danach ändert, gibt sie in
+  der neuen Einheit an
+- Meldungen nennen zum Messwert jetzt auch die Einheit: „Pumpe ist zu niedrig: 0.05 kW“
+- Board: Wird genau in dem Moment neu gezeichnet, in dem man etwas aufklappt, bleibt es jetzt offen
+- Sonst ist alles wie in 0.6.6
+
+## 0.6.6
+
+- Board: Prozentzahl, Dauer und Datum bleiben aktuell, auch wenn sich an keiner Ampel etwas ändert. Übersicht,
+  Ausfälle und Zeitachse holen sich den Stand jetzt einmal pro Minute, nach Mitternacht, beim Wechsel der Ansicht
+  und bei der Rückkehr zum Tab. Im Hintergrund ruhen sie, und die kleinen Karten fragen wie bisher nicht nach
+- Board: Hat sich nichts geändert, wird auch nicht neu gezeichnet
+- Falsche Uhrzeit nach dem Start, etwa nach einem Stromausfall: Wird die Uhr richtig gestellt, während noch alles
+  lädt oder kurz danach, gibt das keine Fehlalarme mehr. Bisher war sofort rot, was noch fehlte, und die Zeit ohne
+  Strom zählte als Ausfall
+- Ging die Uhr beim Start vor, blieben nach dem Stellen alle Ampeln grau, bis die alte Uhrzeit wieder erreicht war.
+  Jetzt wird gleich weiter überwacht und gemeldet
+- Uhr zurückgestellt: Ausfälle behalten ihre Dauer jetzt auch bei wenigen Minuten, und was rot ist, bleibt rot.
+  Bisher fehlte ein Teil der Zeit, beendete Ausfälle verschwanden für eine Weile aus der Liste, und nach einem
+  großen Sprung wurde derselbe Ausfall ein zweites Mal gemeldet und auch als zweiter gezählt
+- Falsches Datum: Es löscht keine früheren Ausfälle mehr. Sobald es wieder stimmt, stimmt auch der Verlauf
+- „Wert muss sich regelmäßig ändern“: Wird die Uhr vorgestellt, sieht das nicht mehr wie ein langer Stillstand aus.
+  Bisher waren danach viele Ampeln kurz gelb, und beim Lernen konnte die Prüfzeit so lang werden, dass Stillstand
+  für Wochen nicht mehr auffiel
+- Zeitachse: Auch viele ganz kurze Pausen, etwa wenn eine Automation ein Profil ständig aus- und einschaltet,
+  zählen nicht mehr als überwacht. Bisher galt das nur ab zehn Sekunden. Der Speicherbedarf bleibt begrenzt
+- Zeitachse: Stand der Rechner still, etwa im Ruhezustand, zählt auch das nicht mehr als überwacht
+- Sonst wird wie bisher gemeldet, und bereits Gespeichertes bleibt, wie es ist
+
 ## 0.6.5
 
 - Zeitachse: Die Prozentzahl gilt jetzt nur noch für die Zeit, in der wirklich überwacht wurde. Nicht mitgerechnet

@@ -30,13 +30,14 @@ from homeassistant.core import (
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import (
-    async_track_point_in_utc_time,
+    async_call_later,
     async_track_state_change_event,
     async_track_time_interval,
 )
 from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util
 
+from . import einheiten, gespeichertes
 from .auswahl import (
     aktivste,
     beste,
@@ -59,6 +60,7 @@ from .const import (
     DOMAIN,
     MODUS_LERNEN,
     MODUS_MANUELL,
+    PRUEF_BEREICH,
     PRUEF_UNVERAENDERT,
     PRUEF_ZEITFENSTER,
     SUBENTRY_PROFIL,
@@ -144,10 +146,15 @@ class Stoerung:
     ausfall: bool = False
     grund: Grund | None = None
     wert: str | None = None  # der aktuelle; None: bei der nächsten Prüfung neu nehmen
+    einheit: str = ""  # gehört zu diesem Wert
     folge: bool = False  # gerade ist etwas anderes schuld
     frei_ab: datetime | None = None  # als das behoben war; ab da zählt die Meldezeit
     # Ab da zählt sie im Verlauf: Vorher war etwas anderes schuld oder das Profil aus
     eigen_ab: datetime | None = None
+
+    def wert_merken(self, state: State | None) -> None:
+        self.wert = state.state if state else None
+        self.einheit = einheiten.einheit(state)
 
 
 class Phase(StrEnum):
@@ -202,6 +209,8 @@ class Waechter:
         self.anlauf = timedelta(seconds=entry.options.get(CONF_ANLAUF, ANLAUF_STANDARD))
         self._speicher = speicher(hass, entry.entry_id)
         self._stoerungen: dict[str, Stoerung] = {}
+        # Je Entität mit Grenzwerten: in welcher Einheit sie gemeint sind
+        self._einheiten: dict[str, dict[str, Any]] = {}
         self._zuhoerer: list[CALLBACK_TYPE] = []
         self.je_entitaet: dict[str, list[Ampel]] = {}
         self.info: dict[str, Info] = {}
@@ -230,7 +239,9 @@ class Waechter:
 
     async def async_vorbereiten(self) -> None:
         """Ampeln aus den Profilen aufbauen und den alten Stand laden."""
-        daten = await self._speicher.async_load() or {}
+        daten = await gespeichertes.lesen(
+            self.hass, self._speicher, gespeichertes.STAND
+        )
         self._umbenannte_nachziehen(daten)
         # Alles in einem Augenblick festhalten: Beim Aufbauen kann sich schon wieder
         # etwas ändern
@@ -274,6 +285,13 @@ class Waechter:
             self._schluessel(a, e) for a in self.ampeln.values() for e in a.entitaeten
         }
         self._stoerungen = {k: v for k, v in self._stoerungen.items() if k in gueltig}
+        self._einheiten = {
+            key: daten["einheiten"][key]
+            for a in self.ampeln.values()
+            if PRUEF_BEREICH in a.regel.pruefungen
+            for key in (self._schluessel(a, e) for e in a.entitaeten)
+            if key in daten.get("einheiten", {})
+        }
         self._aktivitaet_vorbereiten(daten)
         self._alle_pruefen()
         await self._speicher.async_save(self._daten())
@@ -387,27 +405,29 @@ class Waechter:
         while self._zuhoerer:
             self._zuhoerer.pop()()
         if not self.hass.is_stopping:
-            await self._speicher.async_save(self._daten(laeuft=False))
+            # Zuerst der Verlauf: Merkt er noch, dass die Uhr zurückgestellt wurde,
+            # ändert das auch, was hier gespeichert wird
             await self.verlauf.async_sichern()
+            await self._speicher.async_save(self._daten(laeuft=False))
 
     # --- Starten und Beenden -------------------------------------------------
 
     @callback
     def _ha_gestartet(self, hass: HomeAssistant) -> None:
         if self.lauf.miterlebt and self.lauf.gestartet is None:
-            self.lauf.gestartet = dt_util.utcnow()
-        if not self.bereit and (ab := self.lauf.bereit_ab(self.anlauf)):
-            # Genau dann prüfen, sonst hängen die Ampeln bis zum nächsten Takt nach
-            self._zuhoerer.append(
-                async_track_point_in_utc_time(
-                    self.hass, HassJob(self._anlauf_vorbei, cancel_on_shutdown=True), ab
-                )
-            )
+            self.lauf.starten(dt_util.utcnow())
         self._alle_pruefen()
+        if not self.bereit and (ab := self.lauf.bereit_ab(self.anlauf)):
+            # Genau dann prüfen, sonst hängen die Ampeln bis zum nächsten Takt nach. Die
+            # Dauer gilt und nicht die Uhrzeit, denn die kann sich noch ändern
+            vorbei = HassJob(self._anlauf_vorbei, cancel_on_shutdown=True)
+            rest = ab - dt_util.utcnow()
+            self._zuhoerer.append(async_call_later(self.hass, rest, vorbei))
         self._gesamt_melden()
 
     @callback
     def _anlauf_vorbei(self, jetzt: datetime) -> None:
+        self.lauf.bereit = True
         self._alle_pruefen()
         self._gesamt_melden()
 
@@ -417,16 +437,13 @@ class Waechter:
                 ampel.melden()
         self.ladezeiten.abbrechen()
         self._gesamt_melden()
-        await self._speicher.async_save(self._daten(ende=dt_util.utcnow()))
         await self.verlauf.async_sichern()
+        await self._speicher.async_save(self._daten(ende=dt_util.utcnow()))
 
     @property
     def bereit(self) -> bool:
         """Ob die Anlaufzeit nach dem Start vorbei ist."""
-        if not self.lauf.miterlebt:
-            return True
-        ab = self.lauf.bereit_ab(self.anlauf)
-        return ab is not None and dt_util.utcnow() >= ab
+        return self.lauf.bereit
 
     # --- Prüfen --------------------------------------------------------------
 
@@ -449,15 +466,21 @@ class Waechter:
     def _zustand_geaendert(self, event: Event[EventStateChangedData]) -> None:
         self._pruefen(self.je_entitaet[event.data["entity_id"]])
 
+    def _uhr_lesen(self, jetzt: datetime) -> None:
+        """Vor allem anderen: Wurde sie verstellt, zählt das nicht als vergangen."""
+        if not self.bereit:
+            self.lauf.anlaufen(jetzt, self.anlauf)
+        if self.bereit:
+            self.verlauf.wach(jetzt)
+
     @callback
     def _pruefen(self, ampeln: list[Ampel]) -> None:
         # Beim Beenden fallen reihenweise Entitäten weg; das ist kein Ausfall
         if self.hass.is_stopping:
             return
         jetzt = dt_util.utcnow()
+        self._uhr_lesen(jetzt)
         bereit = self.bereit
-        if bereit:
-            self.verlauf.wach(jetzt)
         gemessen = self._ladezeit_messen(ampeln, jetzt)
         geaendert = []
         for ampel in self._mit_abhaengigen(ampeln):
@@ -565,7 +588,8 @@ class Waechter:
                 if erlaubt
                 else regel.pruefungen - {PRUEF_UNVERAENDERT},
             )
-        befund = pruefe(regel, state, jetzt, ab)
+        regel = self._grenzen_anpassen(key, regel, None if weg else state)
+        befund = pruefe(regel, state, jetzt, ab, **self._seit_wann(state, jetzt))
         if befund.grund is None or befund.pause:
             # Beim Start zeigen manche kurz ihren alten Wert; das ist noch keine
             # Erholung. Erst nach der Anlaufzeit gilt ein Ausfall als beendet.
@@ -586,10 +610,11 @@ class Waechter:
                 None,
                 state.state if state else None,
                 entity_id,
+                einheit=einheiten.einheit(state),
             )
 
         stoerung = self._stoerungen.get(key)
-        if stoerung and beginn and stoerung.seit < beginn:
+        if stoerung and beginn and stoerung.seit < self.verlauf.heutig(beginn):
             stoerung = None  # stammt aus einem früheren Zeitfenster
         if stoerung is None:
             assert befund.seit is not None
@@ -599,7 +624,7 @@ class Waechter:
                 eigen_ab=jetzt if ampel.roh.grund in UNGEPRUEFT else None,
             )
             self._spaeter_speichern()
-        elif stoerung.seit > jetzt:  # Uhr wurde zurückgestellt
+        elif stoerung.seit > jetzt:  # Uhr wurde ein klein wenig zurückgestellt
             stoerung.seit = jetzt
         if stoerung.folge != bool(ursache):
             # Nur beim Wechsel, sonst liefe die Frist schon seit der Prüfung davor
@@ -618,7 +643,7 @@ class Waechter:
             self._spaeter_speichern()
         if stoerung.grund != befund.grund or stoerung.wert is None:
             stoerung.grund = befund.grund
-            stoerung.wert = state.state if state else None
+            stoerung.wert_merken(state)
         return Ergebnis(
             Status.AUSFALL if ausfall else Status.GESTOERT,
             befund.grund,
@@ -626,7 +651,28 @@ class Waechter:
             None if ausfall else meldung_ab,
             stoerung.wert,
             entity_id,
+            einheit=stoerung.einheit,
         )
+
+    def _grenzen_anpassen(self, key: str, regel: Regel, state: State | None) -> Regel:
+        """Meldet ein Sensor jetzt kW statt W, gelten die Grenzen weiter in W."""
+        if state is None or PRUEF_BEREICH not in regel.pruefungen:
+            return regel
+        alt = self._einheiten.get(key)
+        gemeint = einheiten.merken(regel, state, alt)
+        if gemeint != alt:
+            self._einheiten[key] = gemeint
+            self._spaeter_speichern()
+        return einheiten.angepasst(regel, state, gemeint["einheit"])
+
+    def _seit_wann(self, state: State | None, jetzt: datetime) -> dict[str, datetime]:
+        """Für die Prüfung, falls die Uhr seit der letzten Änderung verstellt wurde."""
+        if state is None or not self.lauf.verstellt:
+            return {}
+        return {
+            "geaendert": self.lauf.heutig(state.last_changed, jetzt),
+            "still_seit": self.lauf.heutig(state.last_changed, jetzt, still=True),
+        }
 
     def _ruhe(
         self, ampel: Ampel, entity_id: str, *, offen: bool, nachts: bool, weg: bool
@@ -709,6 +755,22 @@ class Waechter:
             self._stoerungen.get(self._schluessel(ampel, e)) for e in ampel.entitaeten
         )
         return max((s.eigen_ab for s in stoerungen if s and s.eigen_ab), default=None)
+
+    def uhr_verstellt(self, neu: Callable[[datetime], datetime]) -> None:
+        """Alles im Verlauf rückt, und was noch läuft, rückt hier mit.
+
+        So bleibt die Meldezeit, wie sie eingestellt ist, und was rot ist, bleibt rot.
+        """
+        for stoerung in self._stoerungen.values():
+            stoerung.seit = neu(stoerung.seit)
+            if stoerung.frei_ab:
+                stoerung.frei_ab = neu(stoerung.frei_ab)
+            if stoerung.eigen_ab:
+                stoerung.eigen_ab = neu(stoerung.eigen_ab)
+        for aktivitaet in self.aktivitaet.values():
+            if aktivitaet.angelernt:
+                aktivitaet.angelernt = neu(aktivitaet.angelernt)
+        self._spaeter_speichern()
 
     # --- Nachtruhe -----------------------------------------------------------------
 
@@ -903,6 +965,7 @@ class Waechter:
             "ausgeblendet": sorted(self._ausgeblendet),
             "gelernt": self.gelernt,
             "aussetzer": self.aussetzer,
+            "einheiten": self._einheiten,
             "nacht": self.nacht.daten(),
             "aktivitaet": {
                 sub_id: {
@@ -1053,6 +1116,7 @@ class Waechter:
 
     @callback
     def _zaehlen(self, event: Event[EventStateChangedData]) -> None:
+        self._uhr_lesen(dt_util.utcnow())
         alt, neu = event.data["old_state"], event.data["new_state"]
         self._aussetzer_merken(event.data["entity_id"], alt, neu)
         # Ausfall und Wiederkehr sind keine Aktivität
@@ -1118,8 +1182,10 @@ class Waechter:
             for ampel in self.je_entitaet.get(entity_id, []):
                 self._neu_schreiben(ampel.sub_id)
 
-    @staticmethod
-    def _pause(aktivitaet: Aktivitaet, von: datetime, bis: datetime) -> float | None:
+    def _pause(
+        self, aktivitaet: Aktivitaet, von: datetime, bis: datetime
+    ) -> float | None:
+        von = self.lauf.heutig(von, bis, still=True)
         offen, beginn = aktivitaet.regel.fenster(bis)
         if not offen:
             return None
@@ -1267,11 +1333,12 @@ class Waechter:
         for aktivitaet in daten.get("aktivitaet", {}).values():
             for feld in ("zahlen", "pausen", "aussetzer"):
                 aktivitaet[feld] = neu(aktivitaet, feld)
-        stoerungen = {}
-        for key, stoerung in daten.get("stoerungen", {}).items():
-            ampel, _, entity_id = key.rpartition("|")
-            stoerungen[f"{ampel}|{namen.get(entity_id, entity_id)}"] = stoerung
-        daten["stoerungen"] = stoerungen
+        for feld in ("stoerungen", "einheiten"):
+            je_ampel = {}
+            for key, wert in daten.get(feld, {}).items():
+                ampel, _, entity_id = key.rpartition("|")
+                je_ampel[f"{ampel}|{namen.get(entity_id, entity_id)}"] = wert
+            daten[feld] = je_ampel
 
     @property
     def veraltet(self) -> bool:

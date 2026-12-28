@@ -96,7 +96,7 @@ Anzeiger ausfallen; fällt nur ein Teil aus, bleibt sie gelb.
 | Offline | die Entität nicht verfügbar ist oder fehlt |
 | Unbekannt | sie keinen Wert hat |
 | Bestimmte Werte | der Wert nicht erlaubt oder ausdrücklich verboten ist |
-| Zahl von – bis | die Zahl außerhalb der Grenzen liegt oder keine Zahl ist |
+| Zahl von – bis | die Zahl außerhalb der Grenzen liegt oder keine Zahl ist. Meldet der Sensor später kW statt W, rechnet der Ausfallwächter die Grenzen um |
 
 **Wert muss sich regelmäßig ändern** erkennt eingefrorene Geräte. Steht der Wert länger still als
 erlaubt, wird die Ampel gelb, nicht rot. Bei Gerät und Integration genügt ein Wert, der sich ändert.
@@ -190,7 +190,8 @@ steht weiter, seit wann es wirklich fehlt.
 
 Beim Beenden friert der Ausfallwächter ein. Nach dem Start wartet er, bis Home Assistant fertig ist, und
 dann noch die Anlaufzeit (Vorgabe 120 Sekunden). Ein schon gemeldeter Ausfall behält über den Neustart
-seinen Beginn.
+seinen Beginn. Bekommt der Rechner die richtige Uhrzeit erst danach, etwa nach einem Stromausfall, gibt das
+keine Fehlalarme.
 
 ## Board und Karten
 
@@ -207,7 +208,7 @@ An roten und gelben Ampeln gibt es zwei Knöpfe:
 - **Weiß ich schon:** macht die Ampel für 8 Stunden, 1 Tag, 1 Woche oder bis zur Behebung blau. Läuft
   alles wieder, endet das von selbst, und der nächste Ausfall wird normal gemeldet.
 - **Neu laden:** lädt die Integration dahinter nach einer Rückfrage neu. Von selbst lädt der
-  Ausfallwächter nie etwas neu.
+  Ausfallwächter nie etwas neu. Den Knopf sehen und benutzen nur Administratoren.
 
 Kommt bei einer überwachten Integration ein **neues Gerät** dazu, bietet das Board an, es ins Profil
 aufzunehmen oder auszublenden. Ein gestrichelter Rahmen **„Nicht angelernt“** zeigt Integrationen, die
@@ -268,14 +269,14 @@ nach dem Start bewerten“ abgewählt ist und alles in ausgeschalteten Profilen.
 | Entität | Inhalt |
 |---|---|
 | `sensor.ampel_…` | eine je Ampel, mit den Attributen `farbe`, `meldung` (fertiger Satz), `grund`, `seit`, `meldung_ab`, `erkannt_an`, `wert`, `zweck`, `profil`, `ziel` und `integration` |
-| `sensor.ampel_gesamt` | der schlechteste Zustand, dazu die Anzahl je Zustand und in `meldungen` alle Ausfälle als Text |
+| `sensor.ampel_gesamt` | der schlechteste Zustand, dazu die Anzahl je Zustand und in `meldungen` alle Ausfälle als Text. Sind es sehr viele, stehen dort die ersten, und `weitere` nennt, wie viele fehlen |
 | `sensor.ampel_home_assistant` | startet, läuft an, läuft, wird beendet; dazu letzter Start, letztes Ende und ob sauber beendet wurde |
 | `sensor.ampel_ladezeit` | Dauer des letzten Starts bis zum letzten Wert |
 | `sensor.ampel_betrieb_…` | je Profil: wie es gerade arbeitet |
 | `switch.ampel_…` | je Profil: Überwachung an oder aus |
 | `binary_sensor.ampel_ausfall` | an, sobald eine Ampel rot ist |
 
-`wert` ist der aktuelle Messwert, auch in der `meldung`. Solange eine Störung läuft, wird er höchstens
+`wert` ist der aktuelle Messwert, auch in der `meldung`, dort mit Einheit. Solange eine Störung läuft, wird er höchstens
 einmal pro Minute nachgeführt, sonst schriebe jede Messung die Ampel neu in die Datenbank. Wird die Ampel
 rot, steht dort immer der Wert von diesem Moment.
 
@@ -361,11 +362,20 @@ Assistant. In allen anderen Sprachen erscheint Englisch.
   die Zeit, in der ein Profil ausgeschaltet ist oder angelernt wird.
 - Die Prozentzahl der Zeitachse ist der Anteil ohne Ausfall, gerechnet nur über die Zeit, in der wirklich
   überwacht wurde. Nicht mitgerechnet wird, solange das Profil aus ist oder angelernt wird, außerhalb des
-  Zeitfensters, nachts geplant offline, als Folge eines anderen Ausfalls, ohne Wert und solange Home Assistant
-  aus ist oder anläuft. Gibt es noch keine überwachte Zeit, steht dort „–“. Nach einem Absturz ist nur auf etwa
-  15 Minuten genau bekannt, bis wann überwacht wurde.
+  Zeitfensters, nachts geplant offline, als Folge eines anderen Ausfalls, ohne Wert, solange Home Assistant aus
+  ist oder anläuft und solange der Rechner stillsteht, etwa im Ruhezustand. Gibt es noch keine überwachte Zeit,
+  steht dort „–“. Nach einem Absturz ist nur auf etwa 15 Minuten genau bekannt, bis wann überwacht wurde.
 - Ausfälle und Zeitachse zeigen heute und die 29 Tage davor. Reicht ein Ausfall weiter zurück, zählt nur der
-  Teil darin.
+  Teil darin. Je Ampel bleiben höchstens 200 Ausfälle und 200 längere Unterbrechungen der Überwachung
+  gespeichert. Sind es mehr, zählt die Zeit davor nicht mit.
+- Ein offenes Board holt sich Dauer, Prozentzahl und Datum einmal pro Minute neu. Im Hintergrund ruht es, bei der
+  Rückkehr steht gleich der aktuelle Stand da.
+- Wird die Uhr des Rechners verstellt, behalten Ausfälle ihre Dauer, und auch die Meldezeit bleibt gleich lang. In
+  der Liste stehen sie mit den Zeiten, die damals auf der Uhr standen.
+- Springt die Uhr nur vor, ohne dass sie davor zurückgestellt wurde, zählt das als vergangene Zeit, in der niemand
+  überwacht hat. Nach einem Ruhezustand oder einer angehaltenen virtuellen Maschine sieht es nämlich genauso aus.
+  Nur in der ersten Stunde nach einem Start gilt es als Stellen der Uhr, denn da bekommen viele Rechner erst die
+  richtige Zeit.
 - Manche Integrationen zeigen nach dem Start zuerst ihren zuletzt gespeicherten Wert. Er zählt als
   erster Wert, ihre Ladezeit wirkt dann kürzer.
 - Geprüft wird bei jeder Änderung und zusätzlich alle 10 Sekunden.
@@ -387,9 +397,11 @@ Bitte als [Issue](https://github.com/lop888/ausfallwaechter/issues) mit Home-Ass
 |---|---|
 | `waechter.py` | hält alle Ampeln, verteilt Änderungen und entscheidet, was gemeldet wird |
 | `regeln.py` | die Prüfungen selbst, ohne Home Assistant |
+| `einheiten.py` | rechnet Grenzwerte um, wenn ein Sensor die Einheit wechselt |
+| `gespeichertes.py` | liest die Speicherdateien und lässt Unbrauchbares weg |
 | `auswahl.py` | sucht passende Entitäten zu einer Integration |
 | `nacht.py` | Sonnenstand und Nachfrage „nachts normal“ |
-| `verlauf.py` | Ausfälle und Zeitachse der letzten 30 Tage |
+| `verlauf.py` | Ausfälle und Zeitachse der letzten 30 Tage, auch wenn die Uhr verstellt wird |
 | `ladezeit.py`, `lauf.py` | Ladezeiten, Start und Ende von Home Assistant |
 | `config_flow.py` | Einrichtung und Profile |
 | `board.py`, `www/` | Seite und Karte |
@@ -402,7 +414,13 @@ python3 -m venv .venv
 .venv/bin/python -m pytest
 ```
 
-Ist Node.js installiert, prüfen sie auch das Board (`tests/board.test.mjs`).
+Ist Node.js installiert, prüfen sie auch das Board (`tests/board.test.mjs`), mit Playwright dazu in einem echten
+Browser (`tests/browser.test.mjs`):
+
+```bash
+npm install --no-save playwright
+npx playwright install chromium
+```
 
 Geprüft mit Home Assistant 2026.8.3, 2026.10.4 und 2026.12.3. Änderungen je Version stehen im
 [Changelog](CHANGELOG.md).

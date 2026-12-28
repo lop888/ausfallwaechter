@@ -15,6 +15,7 @@ from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from . import gespeichertes
 from .const import DOMAIN
 
 if TYPE_CHECKING:
@@ -61,7 +62,9 @@ class Ladezeiten:
         self.verlauf: list[dict[str, Any]] = []
 
     async def async_laden(self) -> None:
-        daten = await self._speicher.async_load() or {}
+        daten = await gespeichertes.lesen(
+            self._w.hass, self._speicher, gespeichertes.LADEZEITEN
+        )
         self.verlauf = daten.get("verlauf", [])
 
     @property

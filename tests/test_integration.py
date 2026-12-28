@@ -717,8 +717,11 @@ async def test_ohne_integrationen(hass) -> None:
 # --- Starten und Beenden ------------------------------------------------------
 
 
-async def neustart(hass, entry, hass_storage, *, sauber=True):
-    """HA beenden und so weit wieder hochfahren, dass es noch lädt."""
+async def neustart(hass, entry, hass_storage, *, sauber=True, aus=lambda: None):
+    """HA beenden und so weit wieder hochfahren, dass es noch lädt.
+
+    aus: was passiert, während es aus ist
+    """
     if sauber:
         hass.set_state(CoreState.stopping)
         hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
@@ -731,6 +734,7 @@ async def neustart(hass, entry, hass_storage, *, sauber=True):
     await hass.config_entries.async_unload(entry.entry_id)
     hass_storage[f"ausfallwaechter.{entry.entry_id}"]["data"] = gespeichert
     del hass.data[LAUF]
+    aus()
     hass.set_state(CoreState.not_running)
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()

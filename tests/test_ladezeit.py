@@ -27,6 +27,9 @@ from .test_integration import (
     setzen,
     spaeter,
 )
+from .test_quote import anlegen
+from .test_uhr import stellen, verstellen
+from .test_verlauf import takt
 
 
 @pytest.fixture
@@ -117,6 +120,25 @@ async def test_neustart_baum(hass, freezer, hass_storage, beginn, fremd) -> None
     assert float(s.state) == 20
     assert s.attributes["langsamste_integration"] == dach["name"]
     json.dumps(b)
+
+
+@pytest.mark.parametrize("danach", [4, 200], ids=["beim Anlaufen", "später"])
+async def test_neustart_mit_altem_datum(
+    hass, freezer, hass_storage, beginn, danach
+) -> None:
+    """Die Uhr wird erst gestellt, während noch gemessen wird."""
+    entry = await anlegen(hass, freezer)
+    await setzen(hass, "sensor.x", "unavailable")
+    await neustart(hass, entry, hass_storage)
+    stellen(freezer, entry, days=-300)
+    await spaeter(hass, freezer, seconds=3)
+    await gestartet(hass)
+    await takt(hass, freezer, entry, seconds=danach)
+    await verstellen(hass, freezer, entry, days=300, minutes=30)
+    await takt(hass, freezer, entry, seconds=5)
+    await setzen(hass, "sensor.x", "1")
+    (messung,) = entry.runtime_data.ladezeiten.verlauf
+    assert (messung["gestartet"], messung["dauer"]) == (3, 3 + danach + 5)
 
 
 async def test_neustart_zeitfenster_und_grenze(

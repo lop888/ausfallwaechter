@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from .const import ZWECK_ENTITAET, Status
+from .regeln import Grund
 from .waechter import Ampel
 
 # Je Sprache eine Datei. Home Assistant lädt Integrationen in einem eigenen Thread,
@@ -17,6 +18,7 @@ _TEXTE: dict[str, dict[str, Any]] = {
     datei.stem: json.loads(datei.read_text("utf-8"))
     for datei in (Path(__file__).parent / "meldungen").glob("*.json")
 }
+MIT_EINHEIT = {Grund.ZU_NIEDRIG, Grund.ZU_HOCH, Grund.UNVERAENDERT}
 _VERWANDT = {"gsw": "de", "nn": "nb"}
 
 
@@ -29,9 +31,12 @@ def _texte(sprache: str, teil: str) -> dict[str, Any]:
 def meldung(ampel: Ampel, sprache: str) -> str:
     texte = _texte(sprache, "meldung")
     ergebnis = ampel.ergebnis
+    wert = ergebnis.wert
+    if ergebnis.einheit and ergebnis.grund in MIT_EINHEIT:
+        wert = f"{wert} {ergebnis.einheit}"
     was = texte[ampel.zweck].format(name=ampel.name)
     satz = texte[ergebnis.grund or ergebnis.status].format(
-        was=was, wert=ergebnis.wert, ursache=ergebnis.ursache
+        was=was, wert=wert, ursache=ergebnis.ursache
     )
     if ergebnis.status not in (Status.GESTOERT, Status.AUSFALL):
         return satz

@@ -445,7 +445,7 @@ async def test_daten_aus_0_6_4(hass, freezer, hass_storage) -> None:
 
 
 async def test_wackelkontakt_fuellt_den_speicher_nicht(hass, freezer) -> None:
-    """Ganz kurze Pausen zählen nicht, und von vielen bleiben nur die letzten."""
+    """Kurze Pausen teilen sich einen Eintrag, von langen bleiben nur die letzten."""
     entry = await anlegen(hass, freezer)
     (ziel,) = entry.runtime_data.ampeln
     verlauf = entry.runtime_data.verlauf
@@ -458,6 +458,106 @@ async def test_wackelkontakt_fuellt_den_speicher_nicht(hass, freezer) -> None:
         assert len(verlauf._pausen.get(ziel, [])) == bleibt
     # Was davor war, ist nicht mehr bekannt und zählt deshalb nicht mit
     assert achse(entry)["ueberwacht"] == 200 * 50
+    # Das gilt auch noch, wenn danach wieder kurze kommen
+    for _ in range(30):
+        await schalten(hass, "profil_a", "off")
+        freezer.tick(timedelta(seconds=9))
+        await schalten(hass, "profil_a", "on")
+        freezer.tick(timedelta(seconds=50))
+        assert len(verlauf._pausen[ziel]) in (199, 200)
+    assert achse(entry)["ueberwacht"] == (198 + 30) * 50
+
+
+@pytest.mark.parametrize("laden", [False, True], ids=["durchgehend", "neu_laden"])
+@pytest.mark.parametrize("pause", [0, 1, 9, 10, 37])
+async def test_kurze_pausen_zaehlen_genau(hass, freezer, pause, laden) -> None:
+    """Auch wenn das Gerät in den Sekunden dazwischen fehlt."""
+    entry = await anlegen(hass, freezer)
+    (ziel,) = entry.runtime_data.ampeln
+    ok = rot = 0
+    for weg in (False, True, False):
+        await setzen(hass, "sensor.x", "unavailable" if weg else "1")
+        if weg:
+            await spaeter(hass, freezer, minutes=5)
+            rot += 300
+        for _ in range(40):
+            await schalten(hass, "profil_a", "off")
+            freezer.tick(timedelta(seconds=pause))
+            await schalten(hass, "profil_a", "on")
+            freezer.tick(timedelta(seconds=3))
+        ok, rot = (ok, rot + 120) if weg else (ok + 120, rot)
+        if laden:
+            await neu_laden(hass, entry)
+        a = achse(entry)
+        assert a["ueberwacht"] == ok + rot
+        assert a["quote"] == pytest.approx(ok / (ok + rot))
+    # Auch im Speicher steht ihre ganze Dauer
+    pausen = entry.runtime_data.verlauf._pausen[ziel]
+    zeiten = [[dt_util.parse_datetime(p[z]) for z in ("von", "bis")] for p in pausen]
+    dauer = sum((bis - von for von, bis in zeiten), timedelta())
+    assert dauer == timedelta(seconds=120 * pause)
+    assert len(pausen) == (1 if pause < 10 else 120)
+
+
+async def test_kurze_pausen_ueber_tage(hass, freezer) -> None:
+    """Zusammengelegt wird nur innerhalb eines Tages, damit jeder für sich stimmt."""
+    entry = await anlegen(hass, freezer)
+    (ziel,) = entry.runtime_data.ampeln
+    await spaeter(hass, freezer, minutes=7)
+    for _ in range(3 * 24):
+        await schalten(hass, "profil_a", "off")
+        freezer.tick(timedelta(seconds=6))
+        await schalten(hass, "profil_a", "on")
+        await spaeter(hass, freezer, seconds=3600 - 6)
+    a = achse(entry)
+    assert a["ueberwacht"] == 3 * 86400 + 7 * 60 - 3 * 24 * 6
+    assert (a["quote"], a["ohne"]) == (1, list(range(26)))
+    assert len(entry.runtime_data.verlauf._pausen[ziel]) == 4
+
+
+async def aus_und_an(hass, freezer, sekunden) -> None:
+    await schalten(hass, "profil_a", "off")
+    freezer.tick(timedelta(seconds=sekunden))
+    await schalten(hass, "profil_a", "on")
+
+
+async def test_kurze_und_lange_pausen_gemischt(hass, freezer) -> None:
+    """Nichts geht doppelt ab. Ein Ausfall beginnt erst nach der letzten Pause."""
+    entry = await anlegen(hass, freezer)
+    null = dt_util.utcnow()
+    for sekunden in (3, 4, 600, 5, 9, 10, 0, 2, 7):
+        await spaeter(hass, freezer, minutes=5)
+        await aus_und_an(hass, freezer, sekunden)
+    pruefen(entry, 45, 0)
+    await setzen(hass, "sensor.x", "unavailable")
+    await aus_und_an(hass, freezer, 6)
+    await spaeter(hass, freezer, minutes=15)
+    beginn = 45 + (3 + 4 + 600 + 5 + 9 + 10 + 2 + 7 + 6) / 60
+    assert gezaehlt(entry, "x", null) == [pytest.approx((beginn, beginn + 15))]
+    pruefen(entry, 45, 15)
+
+
+async def test_kurze_pausen_ueber_wochen(hass, freezer) -> None:
+    """Je Tag bleibt ein Eintrag, und mit dem Tag verschwindet er aus der Anzeige.
+
+    Eine Pause liegt jedes Mal genau um Mitternacht. Sie bleibt für sich.
+    """
+    entry = await anlegen(hass, freezer)
+    (ziel,) = entry.runtime_data.ampeln
+    pausen = []
+    await spaeter(hass, freezer, seconds=4)
+    for _ in range(24 * 40):
+        await spaeter(hass, freezer, seconds=3592)
+        beginn = dt_util.utcnow()
+        await aus_und_an(hass, freezer, 8)
+        pausen.append((beginn, dt_util.utcnow()))
+    rand = dt_util.start_of_local_day() - timedelta(days=29)
+    soll = dt_util.utcnow() - rand
+    for von, ende in pausen:
+        soll -= max(ende - max(von, rand), timedelta())
+    a = achse(entry)
+    assert (a["ueberwacht"], a["quote"]) == (soll.total_seconds(), 1)
+    assert len(entry.runtime_data.verlauf._pausen[ziel]) == 2 * 31 + 1
 
 
 async def test_puls(hass, freezer, hass_storage) -> None:

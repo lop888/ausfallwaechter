@@ -22,7 +22,7 @@ class Schatten {
 
 const klassen = {};
 globalThis.window = globalThis;
-globalThis.document = { documentElement: { lang: "de" } };
+globalThis.document = Object.assign(new EventTarget(), { documentElement: { lang: "de" }, hidden: false });
 globalThis.customElements = { get: () => undefined, define: (name, klasse) => (klassen[name] = klasse) };
 globalThis.HTMLElement = class {
   attachShadow() {
@@ -80,13 +80,13 @@ function leitung() {
 
 const gleich = () => new Promise((weiter) => setTimeout(weiter));
 
-function brett(t) {
+function brett(t, anfangs = hass()) {
   const ws = leitung();
   const dienste = leitung();
   const setzen = (stand) => (board.hass = { ...stand, callWS: ws.rufen, callService: dienste.rufen });
   const board = new klassen["ausfallwaechter-board"]();
   board._gruppen = "profil"; // nur dort gibt es die Zeiten zu verstellen
-  setzen(hass());
+  setzen(anfangs);
   board.connectedCallback();
   t.after(() => board.disconnectedCallback());
   return { board, setzen, abfragen: ws.aufrufe, dienste: dienste.aufrufe, html: () => board.shadowRoot.innerHTML };
@@ -247,6 +247,196 @@ test("Eine laufende Messung fragt nicht schneller, als die Antworten kommen", as
   assert.equal(abfragen.length, 3);
 });
 
+// --- Was sich mit der Zeit ändert --------------------------------------------------------
+
+/** Ein geladenes Board, dessen Uhr nur der Test weiterstellt; sein Takt kommt alle 5 Sekunden. */
+async function mitUhr(t, { ansicht = "zeitachse", jetzt = "2030-01-31T12:00:00Z", zone = "Europe/Berlin" } = {}) {
+  let uhr = Date.parse(jetzt);
+  const takte = new Set();
+  t.mock.method(Date, "now", () => uhr);
+  t.mock.method(globalThis, "setInterval", (rueckruf, abstand) => {
+    assert.equal(abstand, 5000);
+    takte.add(rueckruf);
+    return rueckruf;
+  });
+  t.mock.method(globalThis, "clearInterval", (rueckruf) => takte.delete(rueckruf));
+  t.after(() => (document.hidden = false));
+  const b = brett(t, { ...hass(), config: { time_zone: zone } });
+  b.board._ansicht = ansicht;
+  /** Beantwortet jede Abfrage sofort, außer es heißt „offen“ oder „fehler“. */
+  const antworten = async (wie = "ok") => {
+    while (wie !== "offen" && b.abfragen.some((a) => !a.fertig)) {
+      const a = b.abfragen.find((x) => !x.fertig);
+      a.fertig = true;
+      a[wie](ZEITEN);
+      await gleich();
+    }
+  };
+  const weiter = async (sekunden, wie) => {
+    for (let s = 0; s < sekunden; s += 5) {
+      uhr += 5000;
+      for (const takt of takte) takt();
+      await antworten(wie);
+    }
+  };
+  const zeigen = (hidden) => {
+    document.hidden = hidden;
+    document.dispatchEvent(new Event("visibilitychange"));
+  };
+  const reiter = (ziel) => b.board._klick({ target: { closest: (s) => (s === "[data-reiter]" ? { dataset: { reiter: ziel } } : null) } });
+  await antworten();
+  b.abfragen.length = 0;
+  return { ...b, takte, antworten, weiter, zeigen, reiter, stellen: (ms) => (uhr += ms) };
+}
+
+for (const ansicht of ["alles", "zeitachse", "ausfaelle"]) {
+  test(`„${ansicht}“ fragt einmal pro Minute nach, auch wenn sich keine Ampel ändert`, async (t) => {
+    const { abfragen, weiter } = await mitUhr(t, { ansicht });
+    await weiter(55);
+    assert.equal(abfragen.length, 0);
+    await weiter(5);
+    assert.equal(abfragen.length, 1);
+    await weiter(600);
+    assert.equal(abfragen.length, 11);
+  });
+}
+
+for (const ansicht of ["ampeln", "gruppen", "raster", "offen", "ladezeiten", "status", "ring", "leiste", "kachel"]) {
+  test(`„${ansicht}“ hängt nicht von der Uhr ab und fragt nicht nach`, async (t) => {
+    const { abfragen, weiter, zeigen } = await mitUhr(t, { ansicht });
+    await weiter(3600);
+    zeigen(true);
+    zeigen(false);
+    assert.equal(abfragen.length, 0);
+  });
+}
+
+test("Der neue Tag beginnt mit dem von Home Assistant und wird sofort geholt", async (t) => {
+  // In Tokio ist es 23:59:40, hier irgendetwas anderes
+  const { abfragen, weiter } = await mitUhr(t, { zone: "Asia/Tokyo", jetzt: "2030-01-31T14:59:40Z" });
+  await weiter(15);
+  assert.equal(abfragen.length, 0);
+  await weiter(5);
+  assert.equal(abfragen.length, 1);
+  // Geht die Uhr des Browsers vor, kommt noch der alte Tag. Dann gilt wieder der Minutentakt
+  await weiter(55);
+  assert.equal(abfragen.length, 1);
+  await weiter(5);
+  assert.equal(abfragen.length, 2);
+});
+
+test("Kennt der Browser die Zeitzone nicht, bleibt es beim Minutentakt", async (t) => {
+  const { abfragen, weiter } = await mitUhr(t, { zone: "Mond/Tycho" });
+  await weiter(120);
+  assert.equal(abfragen.length, 2);
+});
+
+test("Dauert eine Antwort, wird nicht noch einmal gefragt, nach einem Fehler erst in einer Minute", async (t) => {
+  const { board, abfragen, weiter, antworten } = await mitUhr(t);
+  await weiter(60, "offen");
+  await weiter(300, "offen");
+  assert.equal(abfragen.length, 1);
+  await antworten("fehler");
+  assert.equal(board._fehler, true);
+  await weiter(55);
+  assert.equal(abfragen.length, 1);
+  await weiter(5);
+  assert.equal(abfragen.length, 2);
+  assert.equal(board._fehler, false);
+});
+
+test("Wechsel zur Zeitachse und Rückkehr zum Tab holen einmal den neuen Stand", async (t) => {
+  const { abfragen, weiter, antworten, zeigen, reiter } = await mitUhr(t, { ansicht: "raster" });
+  await weiter(3600);
+  reiter("ladezeiten");
+  assert.equal(abfragen.length, 0);
+  reiter("zeitachse");
+  reiter("alles"); // gefragt ist schon
+  assert.equal(abfragen.length, 1);
+  await antworten();
+  zeigen(true);
+  await weiter(3600); // sieht gerade niemand
+  assert.equal(abfragen.length, 1);
+  zeigen(false);
+  assert.equal(abfragen.length, 2);
+  await antworten();
+  await weiter(55);
+  assert.equal(abfragen.length, 2);
+});
+
+test("Im Editor umgestellt: Die neue Ansicht bekommt ihre Daten, ein neuer Titel fragt nichts ab", async (t) => {
+  const { board, abfragen, antworten } = await mitUhr(t, { ansicht: "raster" });
+  board.setConfig({ ansicht: "raster" });
+  board.setConfig({ ansicht: "zeitachse" });
+  assert.equal(abfragen.length, 1);
+  await antworten();
+  board.setConfig({ ansicht: "zeitachse", titel: "Haus" });
+  board.setConfig({ ansicht: "status", titel: "Haus" });
+  assert.equal(abfragen.length, 1);
+});
+
+test("Ist die Verbindung wieder da, wartet es keine Minute", async (t) => {
+  const { board, setzen, abfragen, weiter } = await mitUhr(t);
+  const verbunden = (connected) => setzen({ ...board._hass, connected });
+  verbunden(false);
+  await weiter(10);
+  assert.equal(abfragen.length, 0);
+  verbunden(true);
+  await weiter(5);
+  assert.equal(abfragen.length, 1);
+  await weiter(55);
+  assert.equal(abfragen.length, 1);
+});
+
+test("Die neue Antwort steht auch da, und gleich Gebliebenes wird nicht neu aufgebaut", async (t) => {
+  const { board, abfragen, html, weiter } = await mitUhr(t, { jetzt: "2030-01-31T22:59:30Z" }); // 23:59:30 Uhr
+  const mit = (heute, tage, quote) => ({ ...ZEITEN, ausfaelle: { seit: "2030-01-01T00:00:00+00:00", ampeln: [], zeitachse: { heute, ampeln: { [AMPEL]: { name: "X", lernt: false, tage, quote, ohne: [] } } } } });
+  const antwort = async (...stand) => {
+    abfragen.at(-1).ok(mit(...stand));
+    await gleich();
+    return [html().match(/[\d,]+\s%/)[0].replace(/\s/, " "), ...[...html().matchAll(/<i title="([^"]*)">/g)].slice(-2).map((m) => m[1])];
+  };
+  await weiter(30, "offen");
+  assert.deepEqual(await antwort("2030-02-01", { 28: 630, 29: 5 }, 0.49), ["49 %", "31.01.: 11 min", "01.02.: 1 min"]);
+  let neu = 0;
+  let inhalt = board.shadowRoot.innerHTML;
+  Object.defineProperty(board.shadowRoot, "innerHTML", { get: () => inhalt, set: (x) => ((inhalt = x), (neu += 1)) });
+  await weiter(60, "offen");
+  await antwort("2030-02-01", { 28: 630, 29: 5 }, 0.49);
+  assert.equal(neu, 0);
+  await weiter(60, "offen");
+  assert.deepEqual(await antwort("2030-02-01", { 28: 630, 29: 3570 }, 0.125), ["12,5 %", "31.01.: 11 min", "01.02.: 1 h"]);
+  assert.equal(neu, 1);
+});
+
+test("Wird die Uhr des Browsers zurückgestellt, geht es trotzdem weiter", async (t) => {
+  const { abfragen, weiter, stellen } = await mitUhr(t);
+  stellen(-3600000);
+  await weiter(5);
+  assert.equal(abfragen.length, 1);
+  await weiter(55);
+  assert.equal(abfragen.length, 1);
+  await weiter(5);
+  assert.equal(abfragen.length, 2);
+});
+
+test("Nach dem Trennen bleibt nichts zurück", async (t) => {
+  const zuhoerer = new Set();
+  t.mock.method(document, "addEventListener", (name, rueckruf) => zuhoerer.add(rueckruf));
+  t.mock.method(document, "removeEventListener", (name, rueckruf) => zuhoerer.delete(rueckruf));
+  const { board, abfragen, takte, stellen, zeigen } = await mitUhr(t);
+  assert.deepEqual([takte.size, zuhoerer.size], [1, 1]);
+  board.disconnectedCallback();
+  assert.deepEqual([takte.size, zuhoerer.size], [0, 0]);
+  stellen(3600000);
+  zeigen(true);
+  zeigen(false);
+  assert.equal(abfragen.length, 0);
+  board.connectedCallback();
+  assert.deepEqual([takte.size, zuhoerer.size], [1, 1]);
+  assert.equal(abfragen.length, 1);
+});
+
 // --- Ausfälle und Zeitachse ---------------------------------------------------------------
 
 /** Zeichnet einen Bericht vom 31.01.2030 um 1 Uhr; gezeigt wird ab dem 02.01. um Mitternacht. */
@@ -399,3 +589,37 @@ test("Ging nur die Antwort verloren, verschwindet der Hinweis mit dem neuen Zust
   druecken(board);
   assert.equal(dienste.at(-1).angaben[1], "turn_on");
 });
+
+test("Scheitert ein Knopf erst, wenn er schon weg ist, bleibt davon nichts übrig", async (t) => {
+  const { board, setzen, dienste, html } = await geladen(t);
+  const faerben = (farbe) => {
+    const h = hass();
+    h.states[AMPEL] = { ...h.states[AMPEL], attributes: { ...h.states[AMPEL].attributes, farbe } };
+    setzen(h);
+  };
+  board._aktion({ aktion: "fragen", ziel: AMPEL, wahl: "bekannt" });
+  assert.match(html(), /data-aktion="bestaetigen"/);
+  const fertig = board._aktion({ aktion: "bestaetigen", ziel: AMPEL, wahl: "0" });
+  faerben("gruen");
+  dienste[0].fehler();
+  await fertig;
+  assert.doesNotMatch(html(), /data-aktion="bestaetigen"/);
+  faerben("rot"); // der nächste Ausfall
+  assert.match(html(), /data-aktion="bestaetigen"/);
+  assert.ok(!html().includes(HINWEIS));
+});
+
+// --- Rechte ----------------------------------------------------------------------------
+
+for (const admin of [true, false]) {
+  test(`„Neu laden“ gibt es ${admin ? "für Administratoren" : "nicht für einfache Benutzer"}`, async (t) => {
+    const stand = hass();
+    stand.user = { is_admin: admin };
+    stand.states[AMPEL].attributes.integration = "Shelly";
+    const b = brett(t, stand);
+    b.abfragen[0].ok({ ...ZEITEN, neu_laden: true });
+    await gleich();
+    assert.ok(b.html().includes("Weiß ich schon"));
+    assert.equal(b.html().includes("Neu laden"), admin);
+  });
+}

@@ -11,7 +11,7 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.config_entries import ConfigEntryState, ConfigSubentry
 from homeassistant.const import EntityCategory, UnitOfTime
 from homeassistant.core import HomeAssistant, ServiceCall, callback
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import Entity
@@ -19,6 +19,7 @@ from homeassistant.helpers.entity_platform import (
     AddConfigEntryEntitiesCallback,
     async_get_current_platform,
 )
+from homeassistant.helpers.json import json_bytes
 from homeassistant.util import slugify
 
 from .const import BETRIEB, DOMAIN, SUBENTRY_PROFIL, Betrieb, Grund, Status
@@ -37,6 +38,9 @@ FARBEN = {
     Status.START: "grau",
 }
 # Das Schlimmste zuerst; Pause zählt nur, wenn sonst nichts geprüft wird
+# Ab 16 KB zeichnet Home Assistant die Attribute einer Entität gar nicht mehr auf
+MELDUNGEN_BYTES = 12_000
+
 RANG = [Status.AUSFALL, Status.GESTOERT, Status.START, Status.OK, Status.PAUSE]
 
 
@@ -90,6 +94,11 @@ async def _nachts_offline(entity: Entity, call: ServiceCall) -> None:
 
 async def _neu_laden(entity: Entity, call: ServiceCall) -> None:
     """Die Integration hinter der Ampel von Hand neu laden."""
+    # Wie bei Home Assistant selbst dürfen das nur Administratoren und Automationen
+    if call.context.user_id:
+        nutzer = await entity.hass.auth.async_get_user(call.context.user_id)
+        if nutzer is None or not nutzer.is_admin:
+            raise Unauthorized(context=call.context, entity_id=entity.entity_id)
     eintraege = entity.hass.config_entries
     eintrag = eintraege.async_get_entry(_nur_ampel(entity).eintrag_id or "")
     # Was sich nicht entladen lässt, wäre danach bis zum nächsten Neustart kaputt
@@ -265,14 +274,21 @@ class Gesamt(GesamtEntity, SensorEntity):
         ampeln = self._waechter.ampeln.values()
         zahl = Counter(a.ergebnis.status for a in ampeln)
         status = self.native_value
+        meldungen, platz = [], MELDUNGEN_BYTES
+        for a in ampeln:
+            if a.ergebnis.status is Status.AUSFALL:
+                satz = meldung(a, self.hass.config.language)
+                platz -= len(json_bytes(satz)) + 1
+                if platz < 0:
+                    break
+                meldungen.append(satz)
+        # Fällt fast alles aus, stehen nur die ersten da und die Zahl der übrigen
+        weitere = zahl[Status.AUSFALL] - len(meldungen)
         return {
             "farbe": FARBEN[Status(status)] if status else None,
             **{s.value: zahl[s] for s in Status},
-            "meldungen": [
-                meldung(a, self.hass.config.language)
-                for a in ampeln
-                if a.ergebnis.status is Status.AUSFALL
-            ],
+            "meldungen": meldungen,
+            **({"weitere": weitere} if weitere else {}),
         }
 
 
