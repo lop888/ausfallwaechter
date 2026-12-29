@@ -16,7 +16,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from . import gespeichertes
-from .const import DOMAIN
+from .const import DOMAIN, Grund
 
 if TYPE_CHECKING:
     from .waechter import Waechter
@@ -60,6 +60,7 @@ class Ladezeiten:
         self._w = waechter
         self._speicher = speicher(waechter.hass, waechter.entry.entry_id)
         self.verlauf: list[dict[str, Any]] = []
+        self._wartet_auf: str | None = None  # eine genügt, solange sie fehlt
 
     async def async_laden(self) -> None:
         daten = await gespeichertes.lesen(
@@ -86,15 +87,35 @@ class Ladezeiten:
         lauf.erste[entity_id] = round(max(dauer, 0), 1)
 
     def pruefen(self, jetzt: datetime) -> bool:
-        """Messung beenden, sobald alles da ist oder die Zeit um ist."""
+        """Messung beenden, sobald alles da ist oder die Zeit um ist.
+
+        Das läuft bei jeder Änderung. Den ganzen Bericht braucht es erst am Ende.
+        """
         gestartet = self._w.lauf.gestartet
         if not self.misst or gestartet is None:
             return False
-        bericht = self.bericht()
-        if bericht["offen"] and jetzt < gestartet + GRENZE:
+        if jetzt < gestartet + GRENZE and self._wartet():
             return False
-        self._abschliessen(bericht)
+        self._abschliessen(self.bericht())
         return True
+
+    def _wartet(self) -> bool:
+        """Ob noch etwas fehlt. Dafür genügt eine Entität, bis auch sie da ist."""
+        if self._wartet_auf is None or not self._fehlt(self._wartet_auf):
+            self._wartet_auf = next(filter(self._fehlt, self._w.je_entitaet), None)
+        return self._wartet_auf is not None
+
+    def _fehlt(self, entity_id: str) -> bool:
+        return entity_id not in self._w.lauf.erste and not all(self._gruende(entity_id))
+
+    def _gruende(self, entity_id: str) -> list[Grund | None]:
+        """Je Ampel, warum die Entität nicht zählt. Das kann sich jederzeit ändern."""
+        beginn = self._w.lauf.beginn
+        assert beginn is not None
+        return [
+            self._w.nicht_bewertet(ampel, entity_id, beginn)
+            for ampel in self._w.je_entitaet[entity_id]
+        ]
 
     def abbrechen(self) -> None:
         """Home Assistant endet: festhalten, was bis dahin gemessen ist."""
@@ -114,7 +135,7 @@ class Ladezeiten:
         assert lauf.beginn is not None
         baum: dict[str, dict[str, Any]] = {}
         ausgenommen = []
-        for entity_id, ampeln in self._w.je_entitaet.items():
+        for entity_id in self._w.je_entitaet:
             info = self._w.info[entity_id]
             wert = {
                 "entity_id": entity_id,
@@ -122,9 +143,7 @@ class Ladezeiten:
                 "geraet": info.geraet,
                 "dauer": lauf.erste.get(entity_id),
             }
-            gruende = [
-                self._w.nicht_bewertet(a, entity_id, lauf.beginn) for a in ampeln
-            ]
+            gruende = self._gruende(entity_id)
             if all(gruende):
                 ausgenommen.append(
                     {**wert, "grund": gruende[0], "integration": info.integration}

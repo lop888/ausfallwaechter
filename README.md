@@ -370,6 +370,9 @@ Assistant. In allen anderen Sprachen erscheint Englisch.
   gespeichert. Sind es mehr, zählt die Zeit davor nicht mit.
 - Ein offenes Board holt sich Dauer, Prozentzahl und Datum einmal pro Minute neu. Im Hintergrund ruht es, bei der
   Rückkehr steht gleich der aktuelle Stand da.
+- Ein Zeitfenster gilt nach der Uhrzeit. Beginnt oder endet es zwischen 2 und 3 Uhr, macht sich deshalb die
+  Zeitumstellung bemerkbar: Im Frühling fehlt diese Stunde, dann öffnet oder schließt es um 3 Uhr. Im Herbst gibt es
+  sie zweimal, dann geht es zwischendurch zu und wieder auf, und die Meldezeit beginnt von vorn.
 - Wird die Uhr des Rechners verstellt, behalten Ausfälle ihre Dauer, und auch die Meldezeit bleibt gleich lang. In
   der Liste stehen sie mit den Zeiten, die damals auf der Uhr standen.
 - Springt die Uhr nur vor, ohne dass sie davor zurückgestellt wurde, zählt das als vergangene Zeit, in der niemand
@@ -422,7 +425,7 @@ npm install --no-save playwright
 npx playwright install chromium
 ```
 
-Geprüft mit Home Assistant 2026.8.3, 2026.10.4 und 2026.12.3. Änderungen je Version stehen im
+Geprüft mit Home Assistant 2026.8.3, 2026.10.4, 2026.12.3 und 2026.12.4. Änderungen je Version stehen im
 [Changelog](CHANGELOG.md).
 
 ## Entstehung

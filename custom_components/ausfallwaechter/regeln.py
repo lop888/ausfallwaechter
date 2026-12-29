@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
 from math import isfinite
-from typing import Any
+from typing import Any, NamedTuple
 
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import State
@@ -111,6 +112,48 @@ def _norm(werte: Iterable[str] | None) -> frozenset[str]:
     return frozenset(w.strip().casefold() for w in werte or ())
 
 
+def _umstellung(von: datetime, bis: datetime) -> datetime:
+    """Wann dazwischen die Uhr umgestellt wurde. Das passiert zur vollen Sekunde."""
+    von = von.replace(microsecond=0)
+    neu = dt_util.as_local(bis).utcoffset()
+
+    def danach(sekunden: int) -> bool:
+        return dt_util.as_local(von + timedelta(seconds=sekunden)).utcoffset() == neu
+
+    alle = range(int((bis - von).total_seconds()) + 1)
+    return von + timedelta(seconds=bisect_left(alle, True, key=danach))
+
+
+class Fenster(NamedTuple):
+    """Ein Zeitfenster an jedem Tag, auch über Mitternacht.
+
+    Offen ist es allein nach der Uhrzeit. Die Zeitumstellung kann es deshalb öffnen und
+    schließen, und im Herbst öffnet es manchmal zweimal.
+    """
+
+    von: time
+    bis: time
+
+    def offen(self, zeit: datetime) -> bool:
+        uhr = dt_util.as_local(zeit).time()
+        if self.von < self.bis:
+            return self.von <= uhr < self.bis
+        return uhr >= self.von or uhr < self.bis
+
+    def seit(self, jetzt: datetime) -> datetime:
+        """Seit wann (UTC) es ohne Unterbrechung offen ist. Jetzt ist es das."""
+        lokal = dt_util.as_local(jetzt)
+        uhr = lokal.replace(tzinfo=None)
+        beginn = jetzt - (uhr - datetime.combine(uhr, self.von)) % timedelta(days=1)
+        davor = beginn - timedelta.resolution
+        if dt_util.as_local(davor).utcoffset() == lokal.utcoffset():
+            return beginn
+        # Seitdem wurde die Uhr umgestellt. War es davor zu, ging es genau dabei auf
+        umgestellt = _umstellung(davor, jetzt)
+        davor = umgestellt - timedelta.resolution
+        return self.seit(davor) if self.offen(davor) else umgestellt
+
+
 @dataclass(frozen=True)
 class Regel:
     """Was ein Profil prüft."""
@@ -144,21 +187,13 @@ class Regel:
         )
 
     def fenster(self, jetzt: datetime) -> tuple[bool, datetime | None]:
-        """Ob gerade geprüft wird und seit wann (UTC). Über Mitternacht erlaubt."""
+        """Ob gerade geprüft wird und seit wann (UTC)."""
         if PRUEF_ZEITFENSTER not in self.pruefungen or not self.von or not self.bis:
             return True, None
-        lokal = dt_util.as_local(jetzt)
-        uhr = lokal.time()
-        if self.von < self.bis:
-            offen = self.von <= uhr < self.bis
-        else:
-            offen = uhr >= self.von or uhr < self.bis
-        if not offen:
+        fenster = Fenster(self.von, self.bis)
+        if not fenster.offen(jetzt):
             return False, None
-        tag = lokal.date() if uhr >= self.von else lokal.date() - timedelta(days=1)
-        beginn = datetime.combine(tag, self.von, lokal.tzinfo)
-        # Bei der Zeitumstellung kann die Uhrzeit übersprungen worden sein
-        return True, min(dt_util.as_utc(beginn), dt_util.as_utc(jetzt))
+        return True, fenster.seit(dt_util.as_utc(jetzt))
 
 
 @dataclass(frozen=True)

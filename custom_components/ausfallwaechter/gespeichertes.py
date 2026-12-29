@@ -34,17 +34,23 @@ def ja_nein(x: Any) -> Any:
 def zahl(x: Any) -> Any:
     # Eine Zahl, mit der sich rechnen lässt. True ist keine, und 100 Jahre reichen
     gut = isinstance(x, int | float) and not isinstance(x, bool)
-    return x if gut and isfinite(x) and abs(x) < 3.2e9 else WEG
+    return x if gut and abs(x) < 3.2e9 else WEG  # NaN ist nie kleiner
 
 
 def grenzwert(x: Any) -> Any:
     # So, wie er im Dialog steht, auch sehr groß
     gut = isinstance(x, int | float) and not isinstance(x, bool)
-    return x if gut and isfinite(x) else WEG
+    try:
+        return x if gut and isfinite(x) else WEG
+    except OverflowError:  # so groß, dass sich damit nicht mehr rechnen lässt
+        return WEG
 
 
 def zeit(x: Any) -> Any:
-    wann = dt_util.parse_datetime(x) if isinstance(x, str) else None
+    try:
+        wann = dt_util.parse_datetime(x) if isinstance(x, str) else None
+    except ValueError:  # sieht aus wie eine Zeit, aber etwa im 13. Monat
+        return WEG
     # Ohne Zeitzone ließe sie sich nicht vergleichen, ganz am Rand nicht verschieben
     gut = wann and wann.tzinfo and 1970 < wann.year < 9000
     return x if gut else WEG

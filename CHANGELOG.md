@@ -1,5 +1,18 @@
 # Änderungen
 
+## 0.6.8
+
+- Zeitfenster, die zwischen 2 und 3 Uhr beginnen: In den Nächten der Zeitumstellung stimmt jetzt auch die Meldezeit.
+  Im Frühling fehlt diese Stunde, das Fenster öffnet dann um 3 Uhr. Bisher kam die Meldung danach bis zu eine Stunde
+  zu spät. Im Herbst gibt es die Stunde zweimal, und das Fenster geht zwischendurch kurz zu. Danach beginnt die
+  Meldezeit jetzt von vorn. Bisher galt sofort als ausgefallen, was dann fehlte
+- Speicherdateien: Ist darin nur eine Ziffer in einem Zeitpunkt verdreht, sodass es ihn nicht gibt (etwa im
+  13. Monat), startet der Ausfallwächter jetzt trotzdem. Übergangen wird nur dieser eine Eintrag. Zahlen, die zum
+  Rechnen zu groß sind, stören ebenfalls nicht mehr
+- Start von Home Assistant: Solange noch auf Geräte gewartet wird, macht jede Änderung viel weniger Arbeit. Am
+  Ergebnis der Ladezeiten ändert sich nichts
+- Sonst ist alles wie in 0.6.7
+
 ## 0.6.7
 
 - Speicherdateien: Steht darin Unsinn, etwa nach einer vollen Platte, startet der Ausfallwächter trotzdem. Übergangen
