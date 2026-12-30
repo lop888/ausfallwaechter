@@ -118,6 +118,8 @@ aufklappen):
 - **Neu anlernen** vergisst das Gelernte und beobachtet von vorn, zum Beispiel nach dem Umzug eines
   Geräts. Die Antworten zu „nachts normal“ bleiben erhalten.
 
+Jedes Profil lernt nur für sich. Überwachen mehrere dasselbe Gerät, ändert keines etwas am anderen.
+
 Was gerade gilt, zeigt der Sensor **Betrieb** am Gerät des Profils:
 
 | Betrieb | Bedeutung |
@@ -162,7 +164,11 @@ klingen dabei langsam ab.
 **Regelmäßige Aussetzer:** Ist ein Gerät in den ersten 24 Stunden mindestens dreimal kurz weg, gilt das
 als normal. Die Meldezeit wird für diese Ampel auf den längsten Aussetzer plus 50 % verlängert, so lange
 bleibt sie gelb. Danach wird alle paar Tage neu gelernt; läuft das Gerät wieder ruhig, gilt wieder die
-eingestellte Meldezeit. Ausfälle über einer Stunde werden nie angelernt.
+eingestellte Meldezeit.
+
+- Ausfälle über einer Stunde werden nie angelernt.
+- Es zählt nur, was die Ampel auch selbst melden würde, also keine Folgeausfälle, nichts aus der Nachtruhe,
+  nichts außerhalb des Zeitfensters und nichts, solange das Profil ausgeschaltet ist.
 
 </details>
 

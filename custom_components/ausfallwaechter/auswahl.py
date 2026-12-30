@@ -180,7 +180,7 @@ def _je_geraet(
 
 
 @callback
-def _geraete(hass: HomeAssistant, entitaeten: Iterable[str]) -> dict[str, str]:
+def geraet_von(hass: HomeAssistant, entitaeten: Iterable[str]) -> dict[str, str]:
     """Entität → Gerät; ohne Gerät dahinter gibt es nichts zum Tauschen."""
     registry = er.async_get(hass)
     regs = {e: registry.async_get(e) for e in entitaeten}
@@ -204,7 +204,7 @@ def aktivste(
 
     behalten: Geräte dieser Entitäten bleiben, wie sie sind (laufende Störung).
     """
-    zuordnung = _geraete(hass, entitaeten)
+    zuordnung = geraet_von(hass, entitaeten)
     fest = {zuordnung[e] for e in behalten if e in zuordnung}
     alle = {g: r for g, r in _je_geraet(hass, entitaeten).items() if g not in fest}
     registry = er.async_get(hass)

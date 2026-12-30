@@ -11,6 +11,7 @@ from datetime import timedelta
 import pytest
 from homeassistant.util import dt as dt_util
 
+from .conftest import Verstellt
 from .test_erweitert import dienst, netz  # noqa: F401
 from .test_integration import (
     ampel,
@@ -48,17 +49,10 @@ def entgegen(um) -> dict:
 
 
 def stellen(freezer, entry, **dauer) -> None:
-    """Nur die Uhr, Zeit vergeht dabei keine.
-
-    Freezegun bewegt auch monotonic(), und die verstellt in Wirklichkeit niemand.
-    """
+    """Nur die Uhr, Zeit vergeht dabei keine."""
     um = timedelta(**dauer)
     freezer.tick(um)
-    lauf = entry.runtime_data.lauf
-    for teil in (entry.runtime_data.verlauf, lauf):
-        teil._lief += um.total_seconds()
-    lauf.angefangen += um.total_seconds()
-    lauf.beendet = {k: z + um.total_seconds() for k, z in lauf.beendet.items()}
+    Verstellt.um += um.total_seconds()
 
 
 async def verstellen(hass, freezer, entry, **dauer) -> None:
@@ -1609,6 +1603,11 @@ async def test_neustart_und_gelernt(hass, freezer, hass_storage, um, wann) -> No
     Bis 0.6.5 galt danach eine Stunde Stillstand als normal. Nach einem falschen Datum
     war die Prüfung für Wochen ganz aus.
     """
+
+    def gelernt() -> dict[str, float]:
+        (aktivitaet,) = entry.runtime_data.aktivitaet.values()
+        return aktivitaet.gelernt
+
     entry = await einrichten(hass)
     await setzen(hass, "sensor.x", "0")
     pruefungen = ["offline", "unveraendert"]
@@ -1616,7 +1615,7 @@ async def test_neustart_und_gelernt(hass, freezer, hass_storage, um, wann) -> No
     for zahl in range(27 * 12):
         await setzen(hass, "sensor.x", str(zahl))
         await spaeter(hass, freezer, minutes=5)
-    assert entry.runtime_data.gelernt == {"sensor.x": 300}
+    assert gelernt() == {"sensor.x": 300}
     await neustart(hass, entry, hass_storage)
     stellen(freezer, entry, **entgegen(um))
     await setzen(hass, "sensor.x", "neu 0")
@@ -1630,5 +1629,5 @@ async def test_neustart_und_gelernt(hass, freezer, hass_storage, um, wann) -> No
         if minute != 9:  # dann merkt es zuerst, wer die Änderungen zählt
             await takt(hass, freezer, entry)
         assert ampel(hass, "x").state in ("start", "ok")
-    assert entry.runtime_data.gelernt == {"sensor.x": 300}
+    assert gelernt() == {"sensor.x": 300}
     assert ampel(hass, "x").attributes["pruefzeit"] == 600

@@ -1,11 +1,29 @@
 """Gemeinsames für alle Tests."""
 
+import time
+
 import pytest
+
+from custom_components.ausfallwaechter import lauf, verlauf, waechter
 
 
 @pytest.fixture(autouse=True)
 def _eigene_integrationen(enable_custom_integrations):
     return
+
+
+class Verstellt:
+    """Um wie viele Sekunden die Uhr in diesem Test bisher vorgestellt wurde."""
+
+    um = 0.0
+
+
+@pytest.fixture(autouse=True)
+def _monotonic_verstellt_niemand(monkeypatch) -> None:
+    """Freezegun bewegt mit der Uhr auch monotonic(). Das kommt hier wieder heraus."""
+    monkeypatch.setattr(Verstellt, "um", 0.0)
+    for modul in (lauf, verlauf, waechter):
+        monkeypatch.setattr(modul, "monotonic", lambda: time.monotonic() - Verstellt.um)
 
 
 @pytest.fixture

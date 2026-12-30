@@ -282,7 +282,7 @@ class AusfallwaechterBoard extends HTMLElement {
     this._ansicht = "alles";
     this._design = "standard";
     this._gruppen = merken(MERKER) === "profil" ? "profil" : "integration";
-    this._sichtbar = () => !document.hidden && this._auffrischen();
+    this._sichtbar = () => !document.hidden && (this._faellig ? this._holen() : this._auffrischen());
     this.shadowRoot.addEventListener("click", (e) => this._klick(e));
     // toggle steigt nicht auf, deshalb in der Fangphase
     this.shadowRoot.addEventListener("toggle", (e) => this._geklappt(e), true);
@@ -353,7 +353,11 @@ class AusfallwaechterBoard extends HTMLElement {
   set hass(hass) {
     const alt = this._hass;
     this._hass = hass;
-    if (alt?.connected === false && hass.connected) this._geholt = 0; // wieder verbunden: gleich beim nächsten Takt
+    if (alt?.connected === false && hass.connected) {
+      // Wieder verbunden: gleich beim nächsten Takt, und was ohne Verbindung misslang, noch einmal
+      this._geholt = 0;
+      this._faellig ||= this._fehler;
+    }
     const sprache = laden(this._sprache());
     if (sprache && !sprache.texte && !sprache.wartet?.has(this)) {
       (sprache.wartet ??= new Set()).add(this); // die Texte kommen gleich, dann neu zeichnen
@@ -390,7 +394,7 @@ class AusfallwaechterBoard extends HTMLElement {
   /** Eine laufende Messung sofort, sonst einmal pro Minute und zu Beginn eines neuen Tages. */
   _takt() {
     if (document.hidden) return; // beim Zurückkommen wird nachgeholt
-    if (this._zeiten?.laufend && !this._holt) this._holen();
+    if ((this._zeiten?.laufend || this._faellig) && !this._holt) this._holen();
     const alter = Date.now() - this._geholt;
     if (!(alter >= 0 && alter < FRISCH) || this._heute() !== this._tag) this._auffrischen();
   }
@@ -409,14 +413,14 @@ class AusfallwaechterBoard extends HTMLElement {
     }
   }
 
-  /** Nie zwei Abfragen zugleich. Was währenddessen dazukommt, holt danach genau eine weitere nach. */
+  /** Nie zwei Abfragen zugleich. Was währenddessen oder im Hintergrund dazukommt, holt danach genau eine weitere nach. */
   async _holen() {
     if (KLEIN.includes(this._ansicht)) return;
     this._faellig = true;
-    if (this._holt || this._getrennt) return;
+    if (this._holt) return;
     this._holt = true;
     try {
-      while (this._faellig && !this._getrennt) {
+      while (this._faellig && !this._getrennt && !document.hidden) {
         this._faellig = false;
         this._tag = this._heute();
         try {

@@ -437,6 +437,123 @@ test("Nach dem Trennen bleibt nichts zurück", async (t) => {
   assert.equal(abfragen.length, 1);
 });
 
+// --- Im Hintergrund ----------------------------------------------------------------------
+
+test("Im Hintergrund löst eine neue Gesamtampel keine Abfrage aus", async (t) => {
+  // Wie in der Codeprüfung der 0.6.8
+  const b = await geladen(t);
+  document.hidden = true;
+  try {
+    b.setzen(hass("2"));
+    assert.equal(b.abfragen.length, 0);
+  } finally {
+    document.hidden = false;
+  }
+  document.dispatchEvent(new Event("visibilitychange"));
+  assert.equal(b.abfragen.length, 1);
+});
+
+for (const ansicht of ["alles", "ampeln", "gruppen", "raster", "zeitachse", "offen", "ausfaelle", "ladezeiten"]) {
+  test(`„${ansicht}“ holt bei der Rückkehr genau einmal nach, was sich inzwischen änderte`, async (t) => {
+    const { board, abfragen, setzen, weiter, antworten, zeigen } = await mitUhr(t, { ansicht });
+    zeigen(true);
+    for (const n of ["2", "3", "4"]) {
+      setzen({ ...hass(n), config: board._hass.config });
+      await weiter(600);
+    }
+    assert.equal(abfragen.length, 0);
+    zeigen(false);
+    assert.equal(abfragen.length, 1);
+    await antworten();
+    await weiter(55);
+    assert.equal(abfragen.length, 1);
+  });
+}
+
+for (const ansicht of ["status", "ring", "leiste", "kachel"]) {
+  test(`„${ansicht}“ fragt auch dann nichts ab`, async (t) => {
+    const { abfragen, setzen, weiter, zeigen } = await mitUhr(t, { ansicht });
+    zeigen(true);
+    setzen(hass("2"));
+    zeigen(false);
+    await weiter(60);
+    assert.equal(abfragen.length, 0);
+  });
+}
+
+for (const wie of ["ok", "fehler"]) {
+  test(`Eine laufende Abfrage zieht im Hintergrund keine weitere nach sich (Antwort: ${wie})`, async (t) => {
+    const { board, abfragen, setzen, weiter, antworten, zeigen } = await mitUhr(t);
+    const neu = (n) => setzen({ ...hass(n), config: board._hass.config });
+    await weiter(60, "offen");
+    neu("2"); // da ist es noch zu sehen
+    zeigen(true);
+    neu("3");
+    await antworten(wie);
+    await weiter(600);
+    assert.equal(abfragen.length, 1);
+    zeigen(false);
+    assert.equal(abfragen.length, 2);
+    await antworten();
+    assert.equal(abfragen.length, 2);
+  });
+}
+
+test("Ist es wieder zu sehen, bevor die Antwort da ist, kommt danach genau eine weitere", async (t) => {
+  const { board, abfragen, setzen, weiter, antworten, zeigen } = await mitUhr(t);
+  await weiter(60, "offen");
+  zeigen(true);
+  setzen({ ...hass("2"), config: board._hass.config });
+  zeigen(false);
+  assert.equal(abfragen.length, 1);
+  await antworten();
+  assert.equal(abfragen.length, 2);
+});
+
+test("Im Hintergrund geöffnet, holt es seine Daten mit dem ersten Blick darauf", async (t) => {
+  t.after(() => (document.hidden = false));
+  document.hidden = true;
+  const { abfragen } = brett(t);
+  assert.equal(abfragen.length, 0);
+  document.hidden = false;
+  document.dispatchEvent(new Event("visibilitychange"));
+  assert.equal(abfragen.length, 1);
+});
+
+test("Steht die Verbindung bei der Rückkehr noch nicht, kommt die Abfrage danach noch einmal", async (t) => {
+  const { board, abfragen, setzen, weiter, antworten, zeigen } = await mitUhr(t, { ansicht: "raster" });
+  const verbunden = (connected) => setzen({ ...board._hass, connected });
+  zeigen(true);
+  setzen(hass("2"));
+  verbunden(false);
+  zeigen(false);
+  await antworten("fehler");
+  assert.equal(abfragen.length, 1);
+  await weiter(600); // ohne Verbindung wäre jeder Versuch vergebens
+  assert.equal(abfragen.length, 1);
+  verbunden(true);
+  await weiter(5);
+  assert.equal(abfragen.length, 2);
+  assert.equal(board._fehler, false);
+  // War nichts misslungen, gibt es in dieser Ansicht auch nichts nachzuholen
+  verbunden(false);
+  verbunden(true);
+  await weiter(600);
+  assert.equal(abfragen.length, 2);
+});
+
+test("Meldet der Browser die Rückkehr nicht, holt es der nächste Takt nach", async (t) => {
+  const { abfragen, setzen, weiter } = await mitUhr(t, { ansicht: "raster" });
+  document.hidden = true;
+  setzen(hass("2"));
+  document.hidden = false;
+  assert.equal(abfragen.length, 0);
+  await weiter(5);
+  assert.equal(abfragen.length, 1);
+  await weiter(600);
+  assert.equal(abfragen.length, 1);
+});
+
 // --- Ausfälle und Zeitachse ---------------------------------------------------------------
 
 /** Zeichnet einen Bericht vom 31.01.2030 um 1 Uhr; gezeigt wird ab dem 02.01. um Mitternacht. */

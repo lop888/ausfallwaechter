@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from enum import StrEnum
+from time import monotonic
 from typing import Any
 
 from homeassistant.config_entries import (
@@ -41,6 +42,7 @@ from . import einheiten, gespeichertes
 from .auswahl import (
     aktivste,
     beste,
+    geraet_von,
     geraete_der_eintraege,
     integrationsname,
     kandidaten,
@@ -85,6 +87,7 @@ from .regeln import (
     meldezeit,
     pruefe,
     pruefzeit,
+    vermisst,
     zeit_automatisch,
     zusammenfassen,
 )
@@ -101,6 +104,8 @@ NACHWIRKEN = 0.8  # so viel zählt eine lange Pause in der nächsten Runde noch
 ERSTE_WAHL = timedelta(hours=2)  # so lange zählen, bevor zum ersten Mal gewählt wird
 ERSTES_LERNEN = timedelta(hours=24)  # einmal Tag und Nacht
 UNGEPRUEFT = (Grund.AUSGESCHALTET, Grund.DEAKTIVIERT)  # von Hand abgeschaltet
+# Was ein Profil je Entität beobachtet und daraus gelernt hat; so steht es im Speicher
+JE_ENTITAET = ("zahlen", "pausen", "aussetzer", "gelernt", "ueblich")
 
 type AusfallwaechterEntry = ConfigEntry[Waechter]
 
@@ -122,9 +127,12 @@ class Ampel:
     ladezeit: bool = True
     nacht_bis: datetime | None = None  # zuletzt in der Nachtruhe
     lernt: bool = False  # Prüfzeit für „ändert sich“ selbst bestimmen
+    nachsichtig: bool = False  # Meldezeit nach den üblichen Aussetzern verlängern
     abhaengig: list[str] = field(default_factory=list)  # Schlüssel anderer Ampeln
     # Vor der Bestätigung von Hand; danach richten sich Verlauf und Abhängige
     roh: Ergebnis = field(default_factory=lambda: Ergebnis(Status.START))
+    # Die Anzeiger und was für sie einspringen könnte, falls das Profil etwas lernt
+    beobachtet: set[str] = field(default_factory=set, repr=False)
 
 
 @dataclass(frozen=True)
@@ -167,7 +175,7 @@ class Phase(StrEnum):
 
 @dataclass(eq=False)
 class Aktivitaet:
-    """Wie oft sich die Werte eines Profils geändert haben."""
+    """Was ein Profil beobachtet und gelernt hat. Es gilt nur für dieses Profil."""
 
     seit: datetime
     regel: Regel
@@ -177,7 +185,14 @@ class Aktivitaet:
     pausen: dict[str, float] = field(default_factory=dict)  # längste, in Sekunden
     # Kurz weg und von selbst wieder da, in Sekunden
     aussetzer: dict[str, list[float]] = field(default_factory=dict)
-    weg_seit: dict[str, datetime] = field(default_factory=dict)
+    # Seit wann gerade eine weg ist, nach monotonic(): Die Uhr kann verstellt werden
+    weg_seit: dict[str, float] = field(default_factory=dict)
+    # Längste normale Pause, aus der die Prüfzeit entsteht
+    gelernt: dict[str, float] = field(default_factory=dict)
+    # Längster üblicher Aussetzer; verlängert die Meldezeit
+    ueblich: dict[str, float] = field(default_factory=dict)
+    # Je beobachtete Entität die Ampeln, für die sie steht oder einspringen könnte
+    ampeln: dict[str, list[Ampel]] = field(default_factory=dict)
     lernt: bool = False
     von_hand: bool = False  # neu angestoßen, bis wieder angelernt ist
     phase: Phase = Phase.WAHL
@@ -187,8 +202,8 @@ class Aktivitaet:
         self.seit = dt_util.utcnow()
         self.erneuert = None
         self.phase = Phase.WAHL if waehlt else Phase.LERNEN
-        for merkliste in (self.zahlen, self.pausen, self.aussetzer, self.weg_seit):
-            merkliste.clear()
+        for merkliste in (*JE_ENTITAET, "weg_seit"):
+            getattr(self, merkliste).clear()
 
     def dauer(self, tage: int) -> timedelta:
         """Wie lange in dieser Phase beobachtet wird."""
@@ -224,10 +239,6 @@ class Waechter:
         self._geraete: dict[str, set[str]] = {}  # je Eintrag die gesehenen Geräte
         # Integrationen, die keiner überwachen will
         self._ausgeblendet: set[str] = set()
-        # Längste normale Pause je Entität, aus der die Prüfzeit entsteht
-        self.gelernt: dict[str, float] = {}
-        # Längster üblicher Aussetzer je Entität; verlängert die Meldezeit
-        self.aussetzer: dict[str, float] = {}
         self._zaehlt_fuer: dict[str, list[Aktivitaet]] = {}
         self._gesamt: list[Callable[[], None]] = []
         self._war_bereit = False
@@ -352,6 +363,7 @@ class Waechter:
                 eintrag_id=eintrag.entry_id if eintrag else None,
                 ladezeit=sub.data.get(CONF_LADEZEIT, True),
                 lernt=zeit_automatisch(sub.data),
+                nachsichtig=aussetzer_lernen(sub.data),
                 abhaengig=list(sub.data.get(CONF_ABHAENGIG, [])),
             )
 
@@ -499,6 +511,7 @@ class Waechter:
                     meldung_ab=None,
                     ursache=ursache,
                 )
+            self._fremdes_verwerfen(ampel)
             self.verlauf.notieren(ampel, jetzt)
             neu = self._bestaetigt(ampel, jetzt, bereit)
             if neu.status in (Status.GESTOERT, Status.AUSFALL) and self.lernt_noch(
@@ -963,8 +976,6 @@ class Waechter:
             "bekannt": {k: b.isoformat() if b else "" for k, b in self.bekannt.items()},
             "geraete": {k: sorted(v) for k, v in self._geraete.items()},
             "ausgeblendet": sorted(self._ausgeblendet),
-            "gelernt": self.gelernt,
-            "aussetzer": self.aussetzer,
             "einheiten": self._einheiten,
             "nacht": self.nacht.daten(),
             "aktivitaet": {
@@ -972,9 +983,7 @@ class Waechter:
                     "seit": a.seit.isoformat(),
                     "erneuert": a.erneuert.isoformat() if a.erneuert else None,
                     "angelernt": a.angelernt.isoformat() if a.angelernt else None,
-                    "zahlen": a.zahlen,
-                    "pausen": a.pausen,
-                    "aussetzer": a.aussetzer,
+                    **{feld: getattr(a, feld) for feld in JE_ENTITAET},
                     "lernt": a.lernt,
                     "phase": a.phase,
                     "von_hand": a.von_hand,
@@ -1002,7 +1011,9 @@ class Waechter:
 
     def pruefzeit(self, ampel: Ampel) -> timedelta | None:
         """Wie lange die Werte dieser Ampel stillstehen dürfen; None: unbekannt."""
-        return pruefzeit(self.gelernt[e] for e in ampel.entitaeten if e in self.gelernt)
+        aktivitaet = self.aktivitaet.get(ampel.sub_id)
+        gelernt = aktivitaet.gelernt if aktivitaet else {}
+        return pruefzeit(gelernt[e] for e in ampel.entitaeten if e in gelernt)
 
     def lernt_noch(self, sub_id: str) -> bool:
         """Bis das Profil angelernt ist, wird kein Ausfall gemeldet."""
@@ -1056,9 +1067,6 @@ class Waechter:
         """Alles Gelernte des Profils vergessen und von vorn beobachten."""
         if (aktivitaet := self.aktivitaet.get(sub_id)) is None:
             return False
-        for entity_id in self._beobachtet(aktivitaet):
-            self.gelernt.pop(entity_id, None)
-            self.aussetzer.pop(entity_id, None)
         aktivitaet.zuruecksetzen(
             waehlt=bool(erneuern_tage(self.entry.subentries[sub_id].data)),
             von_hand=True,
@@ -1095,24 +1103,39 @@ class Waechter:
                 # Gerade erst eingeschaltet: ganz von vorn beobachten
                 alt = {}
                 aktivitaet.zuruecksetzen(waehlt=bool(waehlt))
+            elif aktivitaet.phase is Phase.RUNDE:
+                # Bis 0.6.8 galt das Gelernte für alle Profile gemeinsam
+                bisher = {"gelernt": "gelernt", "ueblich": "aussetzer"}
+                alt = {k: daten.get(v, {}) for k, v in bisher.items()} | alt
             beobachtet = set(sub.data[CONF_ENTITAETEN]) if lernt else set()
             if waehlt:
                 beobachtet |= kandidaten(self.hass, sub.data[CONF_ENTITAETEN])
+            for feld in JE_ENTITAET:
+                werte = alt.get(feld, {}).items()
+                getattr(aktivitaet, feld).update(
+                    (e, wert) for e, wert in werte if e in beobachtet
+                )
+            self._ampeln_zuordnen(sub, aktivitaet, beobachtet)
             for entity_id in beobachtet:
-                if pause := alt.get("pausen", {}).get(entity_id):
-                    aktivitaet.pausen[entity_id] = pause
-                if liste := alt.get("aussetzer", {}).get(entity_id):
-                    aktivitaet.aussetzer[entity_id] = liste
-                if zahl := alt.get("zahlen", {}).get(entity_id):
-                    aktivitaet.zahlen[entity_id] = zahl
                 self._zaehlt_fuer.setdefault(entity_id, []).append(aktivitaet)
 
-        for name, ziel in (("gelernt", self.gelernt), ("aussetzer", self.aussetzer)):
-            ziel.update(
-                (e, sek)
-                for e, sek in daten.get(name, {}).items()
-                if e in self._zaehlt_fuer
-            )
+    def _ampeln_zuordnen(
+        self, sub: ConfigSubentry, aktivitaet: Aktivitaet, beobachtet: set[str]
+    ) -> None:
+        """Was nur einspringen könnte, gehört zu den Ampeln seines Geräts."""
+        geraet = geraet_von(self.hass, beobachtet.union(sub.data[CONF_ENTITAETEN]))
+        anzeiger: dict[str, list[Ampel]] = {}
+        am_geraet: dict[str | None, list[Ampel]] = {}
+        for ampel in self.ampeln.values():
+            if ampel.sub_id == sub.subentry_id:
+                anzeiger |= {e: [ampel] for e in ampel.entitaeten}
+                for g in {geraet[e] for e in ampel.entitaeten if e in geraet}:
+                    am_geraet.setdefault(g, []).append(ampel)
+        for entity_id in beobachtet:
+            ersatz = am_geraet.get(geraet.get(entity_id), [])
+            aktivitaet.ampeln[entity_id] = anzeiger.get(entity_id, ersatz)
+            for ampel in aktivitaet.ampeln[entity_id]:
+                ampel.beobachtet.add(entity_id)
 
     @callback
     def _zaehlen(self, event: Event[EventStateChangedData]) -> None:
@@ -1135,30 +1158,56 @@ class Waechter:
     def _aussetzer_merken(
         self, entity_id: str, alt: State | None, neu: State | None
     ) -> None:
-        war_da, ist_da = (
-            s is not None and s.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
-            for s in (alt, neu)
-        )
-        # Beim Start, in der Nacht und als Folge anderer Ausfälle ist nichts zu lernen
-        zaehlt = self.bereit and not any(
-            a.roh.grund is Grund.FOLGE or self.nacht.ruht(a.key, dt_util.utcnow())
-            for a in self.je_entitaet.get(entity_id, [])
-        )
         for aktivitaet in self._zaehlt_fuer[entity_id]:
-            if war_da and not ist_da and zaehlt:
-                aktivitaet.weg_seit[entity_id] = dt_util.utcnow()
-            elif ist_da and (seit := aktivitaet.weg_seit.pop(entity_id, None)):
-                dauer = (dt_util.utcnow() - seit).total_seconds()
-                if zaehlt and 0 < dauer <= AUSSETZER_MAX:
+            ist_weg = vermisst(aktivitaet.regel, neu)
+            if ist_weg == vermisst(aktivitaet.regel, alt):
+                continue
+            if ist_weg and self.bereit:  # beim Start ist nichts zu lernen
+                aktivitaet.weg_seit[entity_id] = monotonic()
+            elif entity_id in aktivitaet.weg_seit:
+                dauer = monotonic() - aktivitaet.weg_seit.pop(entity_id)
+                eigener = self._selbst_schuld(aktivitaet, entity_id)
+                if eigener and dauer <= AUSSETZER_MAX:
                     liste = aktivitaet.aussetzer.setdefault(entity_id, [])
                     liste.append(dauer)
                     del liste[:-AUSSETZER_MERKEN]
 
+    def _selbst_schuld(self, aktivitaet: Aktivitaet, entity_id: str) -> bool:
+        """Ob die Ampel einen Aussetzer jetzt melden würde. Sonst lehrt er nichts.
+
+        Vielleicht ist etwas anderes schuld, oder es wird gerade gar nicht geprüft.
+        """
+        jetzt = dt_util.utcnow()
+        return not any(
+            self._ursache(a)
+            or self._ruhe(
+                a,
+                entity_id,
+                offen=a.regel.fenster(jetzt)[0],
+                nachts=self.nacht.ruht(a.key, jetzt),
+                weg=True,
+            )
+            for a in aktivitaet.ampeln[entity_id]
+        )
+
+    def _fremdes_verwerfen(self, ampel: Ampel) -> None:
+        """Ein laufender Aussetzer lehrt nichts mehr, wenn eine Ursache dazukommt.
+
+        Ist sie behoben, braucht das Gerät oft noch eine Weile. Dann sähe es so aus, als
+        wäre es die ganze Zeit von selbst weg gewesen. Genauso ist es mit der Nacht.
+        """
+        if aktivitaet := self.aktivitaet.get(ampel.sub_id):
+            for entity_id in aktivitaet.weg_seit.keys() & ampel.beobachtet:
+                if not self._selbst_schuld(aktivitaet, entity_id):
+                    del aktivitaet.weg_seit[entity_id]
+
     def meldezeit(self, ampel: Ampel) -> timedelta:
         """Eingestellt, oder länger, wenn das Gerät regelmäßig kurz aussetzt."""
+        aktivitaet = self.aktivitaet.get(ampel.sub_id)
+        ueblich = aktivitaet.ueblich if aktivitaet and ampel.nachsichtig else {}
         return meldezeit(
             ampel.regel.meldezeit,
-            (self.aussetzer[e] for e in ampel.entitaeten if e in self.aussetzer),
+            (ueblich[e] for e in ampel.entitaeten if e in ueblich),
         )
 
     def _neu_schreiben(self, sub_id: str) -> None:
@@ -1175,9 +1224,9 @@ class Waechter:
         if pause is None:
             return
         aktivitaet.pausen[entity_id] = max(aktivitaet.pausen.get(entity_id, 0), pause)
-        if pause > self.gelernt.get(entity_id, pause):
+        if pause > aktivitaet.gelernt.get(entity_id, pause):
             # Er bewegt sich von selbst wieder: So eine Pause ist also normal
-            self.gelernt[entity_id] = pause
+            aktivitaet.gelernt[entity_id] = pause
             self._spaeter_speichern()
             for ampel in self.je_entitaet.get(entity_id, []):
                 self._neu_schreiben(ampel.sub_id)
@@ -1191,44 +1240,49 @@ class Waechter:
             return None
         return max((bis - max(von, beginn or von)).total_seconds(), 0)
 
-    def _beobachtet(self, aktivitaet: Aktivitaet) -> list[str]:
-        return [e for e, a in self._zaehlt_fuer.items() if aktivitaet in a]
-
     def _lernen(
         self, aktivitaet: Aktivitaet, gestoert: set[str], jetzt: datetime
     ) -> None:
-        """Aus der Beobachtung übernehmen, was für jede Entität normal ist."""
-        for entity_id in self._beobachtet(aktivitaet):
+        """Aus der Beobachtung übernehmen, was für jede Entität normal ist.
+
+        Immer beides, auch wenn nur eins davon eingeschaltet ist und gilt. Schaltet
+        jemand das andere dazu, ist es schon da, und niemand muss neu anlernen.
+        """
+        for entity_id in aktivitaet.ampeln:
             liste = aktivitaet.aussetzer.get(entity_id, [])
             if len(liste) >= GENUG_AUSSETZER:
-                self.aussetzer[entity_id] = max(liste)
+                aktivitaet.ueblich[entity_id] = max(liste)
             elif entity_id not in aktivitaet.weg_seit:
                 # Läuft wieder ruhig: zurück zur eingestellten Meldezeit
-                self.aussetzer.pop(entity_id, None)
+                aktivitaet.ueblich.pop(entity_id, None)
         for entity_id, zahl in aktivitaet.zahlen.items():
             state = self.hass.states.get(entity_id)
             if zahl < GENUG_AENDERUNGEN or state is None or entity_id in gestoert:
                 continue
             # Auch die laufende Pause zählt mit. Frühere lange klingen langsam ab, sonst
             # wäre nach ein paar lebhaften Tagen das nächste ruhige Wochenende auffällig
-            self.gelernt[entity_id] = max(
+            aktivitaet.gelernt[entity_id] = max(
                 aktivitaet.pausen.get(entity_id, 0),
                 self._pause(aktivitaet, state.last_changed, jetzt) or 0,
-                self.gelernt.get(entity_id, 0) * NACHWIRKEN,
+                aktivitaet.gelernt.get(entity_id, 0) * NACHWIRKEN,
             )
+
+    def _auffaellig(self, sub_id: str) -> set[str]:
+        """Entitäten, an denen dieses Profil gerade etwas auszusetzen hat."""
+        still = {
+            e
+            for a in self.ampeln.values()
+            if a.sub_id == sub_id and a.roh.grund is Grund.UNVERAENDERT
+            for e in a.entitaeten
+        }
+        eigene = (k for k in self._stoerungen if k.startswith(f"{sub_id}-"))
+        return still | {k.rpartition("|")[2] for k in eigene}
 
     @callback
     def _erneuern(self, jetzt: datetime) -> None:
         """Fällige Profile auf ihre aktivsten Werte umstellen."""
         if not self.bereit or self._laedt_neu or self.hass.is_stopping:
             return
-        # Was gerade auffällt, taugt nicht als Vorbild und bleibt, wie es ist
-        gestoert = {
-            e
-            for a in self.ampeln.values()
-            if a.roh.grund is Grund.UNVERAENDERT
-            for e in a.entitaeten
-        } | {key.rpartition("|")[2] for key in self._stoerungen}
         listen: dict[str, list[str]] = {}
         for sub_id, aktivitaet in self.aktivitaet.items():
             if (sub := self.entry.subentries.get(sub_id)) is None:
@@ -1238,6 +1292,8 @@ class Waechter:
             aktivitaet.seit = min(aktivitaet.seit, jetzt)
             if jetzt < aktivitaet.seit + aktivitaet.dauer(waehlt):
                 continue
+            # Was gerade auffällt, taugt nicht als Vorbild und bleibt, wie es ist
+            gestoert = self._auffaellig(sub_id)
             bisher = neu = sub.data[CONF_ENTITAETEN]
             if waehlt:
                 neu = aktivste(self.hass, bisher, aktivitaet.zahlen, gestoert)
@@ -1331,7 +1387,7 @@ class Waechter:
         for feld in ("gelernt", "aussetzer"):
             daten[feld] = neu(daten, feld)
         for aktivitaet in daten.get("aktivitaet", {}).values():
-            for feld in ("zahlen", "pausen", "aussetzer"):
+            for feld in aktivitaet.keys() & set(JE_ENTITAET):
                 aktivitaet[feld] = neu(aktivitaet, feld)
         for feld in ("stoerungen", "einheiten"):
             je_ampel = {}

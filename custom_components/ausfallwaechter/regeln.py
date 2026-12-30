@@ -43,6 +43,8 @@ from .const import (
 AUSSETZER_MAX = 60 * 60  # länger ist kein Aussetzer mehr, sondern ein Ausfall
 PRUEFZEIT_MIN = 5 * 60  # darunter gäbe schon ein kurzes Stocken Gelb
 PRUEFZEIT_MAX = 24 * 60 * 60
+# Welche Prüfung es meldet, wenn eine Entität weg ist
+WEG = {STATE_UNAVAILABLE: PRUEF_OFFLINE, STATE_UNKNOWN: PRUEF_UNBEKANNT}
 
 
 def dauer(wert: Mapping[str, float] | None) -> timedelta:
@@ -250,6 +252,11 @@ def pruefe(
         if jetzt >= faellig:
             return Befund(Grund.UNVERAENDERT, faellig)
     return Befund()
+
+
+def vermisst(regel: Regel, state: State | None) -> bool:
+    """Ob eine Entität weg ist und die Regel das auch prüft."""
+    return WEG.get(state.state if state else STATE_UNAVAILABLE) in regel.pruefungen
 
 
 def _bereich(regel: Regel, wert: str) -> Grund | None:

@@ -146,7 +146,7 @@ STAND = eintrag(
     bekannt=nach_namen(lambda x: x if x == "" else zeit(x)),
     geraete=nach_namen(liste(text)),
     ausgeblendet=liste(text),
-    gelernt=nach_namen(zahl),
+    gelernt=nach_namen(zahl),  # beides steht seit 0.6.9 bei den Profilen
     aussetzer=nach_namen(zahl),
     einheiten=nach_namen(
         eintrag(
@@ -171,6 +171,8 @@ STAND = eintrag(
             zahlen=nach_namen(zahl),
             pausen=nach_namen(zahl),
             aussetzer=nach_namen(liste(zahl)),
+            gelernt=nach_namen(zahl),
+            ueblich=nach_namen(zahl),
             lernt=ja_nein,
             von_hand=ja_nein,
             phase=lambda x: x if x in ("wahl", "lernen", "runde") else WEG,

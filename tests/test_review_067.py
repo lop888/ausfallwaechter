@@ -349,7 +349,10 @@ async def test_nachbarn_bleiben(hass, hass_storage, freezer) -> None:
     # Was dieser Ablauf nicht von selbst füllt
     stand = gut[dateien(entry)[0]]
     ampeln = ["a", "b", "c"]
-    stand["gelernt"] = dict.fromkeys([f"sensor.{n}" for n in ampeln], 60.5)
+    gelernt = dict.fromkeys([f"sensor.{n}" for n in ampeln], 60.5)
+    stand["gelernt"] = dict(gelernt)  # bis 0.6.8
+    for aktivitaet in stand["aktivitaet"].values():
+        aktivitaet |= {"gelernt": dict(gelernt), "ueblich": dict(gelernt)}
     grenzen = {"einheit": "W", "min": 1.5, "max": 100.0}
     stand["einheiten"] = {n: dict(grenzen) for n in ampeln}
     stand["nacht"]["grenzen"] = dict.fromkeys(ampeln, 4.5)

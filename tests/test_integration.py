@@ -402,13 +402,13 @@ async def test_umbenannt_waehrend_die_integration_aus_war(hass, freezer, fremd) 
     sub = await profil(
         hass, entry, ["sensor.dach_a", "sensor.dach_b"], aussetzer_lernen=True
     )
-    waechter = entry.runtime_data
-    waechter.aussetzer["sensor.dach_a"] = 1234.0
+    aktivitaet = entry.runtime_data.aktivitaet[sub.subentry_id]
+    aktivitaet.ueblich["sensor.dach_a"] = 1234.0
     for _ in range(3):
         await setzen(hass, "sensor.dach_a", "unavailable")
         await spaeter(hass, freezer, seconds=7)
         await setzen(hass, "sensor.dach_a", "1")
-    gezaehlt = waechter.aktivitaet[sub.subentry_id].aussetzer["sensor.dach_a"]
+    gezaehlt = aktivitaet.aussetzer["sensor.dach_a"]
     assert gezaehlt == [7, 7, 7]
     assert await hass.config_entries.async_unload(entry.entry_id)
     umbenennen(hass, "sensor.dach_a", "sensor.zwischen")
@@ -420,9 +420,9 @@ async def test_umbenannt_waehrend_die_integration_aus_war(hass, freezer, fremd) 
         "sensor.dach_b",
         "sensor.dach_a",
     ]
-    waechter = entry.runtime_data
-    assert waechter.aussetzer == {"sensor.dach_b": 1234.0}
-    assert waechter.aktivitaet[sub.subentry_id].aussetzer == {"sensor.dach_b": gezaehlt}
+    aktivitaet = entry.runtime_data.aktivitaet[sub.subentry_id]
+    assert aktivitaet.ueblich == {"sensor.dach_b": 1234.0}
+    assert aktivitaet.aussetzer == {"sensor.dach_b": gezaehlt}
 
 
 async def test_geloescht_wird_gemeldet(hass, freezer, fremd) -> None:

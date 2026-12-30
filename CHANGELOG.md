@@ -1,5 +1,24 @@
 # Änderungen
 
+## 0.6.9
+
+- „Regelmäßige Aussetzer anlernen“ ausgeschaltet: Jetzt gilt wirklich die eingestellte Meldezeit. Bisher wurde trotzdem
+  gelernt, solange das Profil seine Prüfzeit selbst bestimmte. Eingestellt waren zum Beispiel 5 Minuten, rot wurde es
+  erst nach 15
+- Mehrere Profile für dasselbe Gerät: Jedes lernt jetzt nur für sich. Bisher galt eine gelernte Meldezeit auch in
+  Profilen auf „Manuell“. „Neu anlernen“ löschte sie überall, und ein eingefrorener Wert fiel in den anderen Profilen
+  danach nicht mehr auf
+- Aussetzer lernen: Es zählt nur noch, was die Ampel auch selbst melden würde. Fiel bisher der Switch öfter aus und
+  kamen die Geräte erst nach ihm wieder, galt das als ihr eigener Aussetzer, und ihr nächster echter Ausfall wurde zu
+  spät rot. Genauso war es außerhalb des Zeitfensters, bei ausgeschaltetem Profil, bei „unbekannt“, wenn das Profil
+  nur auf „offline“ prüft, und zum Teil in der Nachtruhe
+- Wird die Uhr verstellt, während ein Gerät kurz weg ist, wird seine Zeit trotzdem richtig gemessen
+- Board: Im Hintergrund fragt es jetzt gar nichts mehr ab, auch wenn sich eine Ampel ändert. Bei der Rückkehr holt es
+  das einmal nach
+- Beim Update bleibt das Gelernte erhalten. Was davon bisher falsch gelernt wurde, verschwindet mit den nächsten
+  Lernrunden (alle paar Tage) oder sofort mit „Neu anlernen“
+- Sonst ist alles wie in 0.6.8
+
 ## 0.6.8
 
 - Zeitfenster, die zwischen 2 und 3 Uhr beginnen: In den Nächten der Zeitumstellung stimmt jetzt auch die Meldezeit.
