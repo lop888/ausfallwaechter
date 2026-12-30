@@ -14,6 +14,7 @@
     "zu_hoch": "{was}: liian korkea: {wert}",
     "unveraendert": "{was}: liian kauan muuttumatta: {wert}",
     "teilweise": "{was}: osittainen häiriö",
+    "fehler": "{was}: ei voida tarkistaa, lisätietoja lokissa",
     "ausserhalb_zeitfenster": "{was}: ei tarkisteta tähän aikaan",
     "geplant_offline": "{was}: suunnitellusti poissa",
     "deaktiviert": "{was}: poistettu käytöstä",

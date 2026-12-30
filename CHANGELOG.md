@@ -1,5 +1,31 @@
 # Änderungen
 
+## 0.6.11
+
+- Geht beim Prüfen einer Ampel etwas schief, wird nur noch sie gelb: „lässt sich nicht prüfen, Näheres steht im Log“.
+  Alle anderen laufen weiter. Bisher genügte dafür ein einziges seltsames Gerät, und danach wurde nichts mehr rot
+- Dasselbe gilt für alles drumherum: Auch wenn Verlauf, Lernen, Ladezeiten oder eine Anzeige einmal nicht gehen, wird
+  weiter gemeldet. Hakte es bisher zum Beispiel beim Anlernen eines Profils, wurden andere nie damit fertig
+- Im Log steht so ein Fehler nur noch einmal und nicht mehr alle zehn Sekunden
+- Zeitachse: Solange sich eine Ampel nicht prüfen lässt, zählt das nicht als überwacht
+- Sonst ist alles wie in 0.6.10
+
+## 0.6.10
+
+- Grenzwerte: Steht bei einem Sensor als Geräteklasse kein Text, sondern etwa eine Liste, werden die Grenzen trotzdem
+  richtig umgerechnet. Bisher blieb seine Ampel stehen, und auch bei allen anderen Geräten wurde nichts mehr rot
+- Grenzwerte: Wechselt ein Sensor zwischen kWh/100 km und km/kWh, passen sie jetzt. Aus „höchstens“ wird dabei
+  „mindestens“. Bisher gab das Fehlalarm, und mit einer Grenze von 0 wurde auch sonst nichts mehr rot
+- Überlange Zeiten: Ab 100 Jahren lehnen der Dialog und die Aktion `ausfallwaechter.zeiten` sie ab. Bisher ließen sich
+  auch 3.000.000 Tage speichern, und danach fiel die ganze Überwachung aus. Steht so etwas schon in einem Profil,
+  läuft sie jetzt trotzdem
+- Bestimmte Werte: Leere Einträge zählen nicht mehr mit. Stand unter „Nur diese Werte sind in Ordnung“ bloß ein
+  Leerzeichen, war bisher jeder Wert ein Ausfall
+- Bestimmte Werte: Der Dialog öffnet sich auch, wenn das Attribut `options` einer Entität keine Liste ist, sondern zum
+  Beispiel eine Zahl. Bisher brach er dann ab
+- Zeitfenster: 08:00 bis 08:00:00 gilt jetzt auch als gleich und wird abgelehnt
+- Sonst ist alles wie in 0.6.9
+
 ## 0.6.9
 
 - „Regelmäßige Aussetzer anlernen“ ausgeschaltet: Jetzt gilt wirklich die eingestellte Meldezeit. Bisher wurde trotzdem

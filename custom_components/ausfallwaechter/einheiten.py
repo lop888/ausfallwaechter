@@ -36,23 +36,29 @@ def angepasst(regel: Regel, state: State, gemeint: str) -> Regel:
     jetzt = einheit(state)
     if not gemeint or not jetzt or gemeint == jetzt:
         return regel
-    grenzen = [
-        None if grenze is None else _umrechnen(grenze, gemeint, jetzt, state)
-        for grenze in (regel.min, regel.max)
-    ]
-    if grenzen == [None, None]:
+
+    def neu(zahl: float | None) -> float | None:
+        return None if zahl is None else _umrechnen(zahl, gemeint, jetzt, state)
+
+    unten, oben = neu(regel.min), neu(regel.max)
+    if (neu(1) or 0) > (neu(2) or 0):
+        # Kehrwert: Höchstens 20 kWh auf 100 km heißt mindestens 5 km je kWh. Was nicht
+        # über null liegt, begrenzt dort nichts
+        unten, oben = (z if z and z > 0 else None for z in (oben, unten))
+    if unten is None and oben is None:
         return regel
-    return replace(regel, min=grenzen[0], max=grenzen[1])
+    return replace(regel, min=unten, max=oben)
 
 
 def _umrechnen(zahl: float, von: str, nach: str, state: State) -> float | None:
     klasse = state.attributes.get(ATTR_DEVICE_CLASS)
-    eigene = UNIT_CONVERTERS.get(klasse)
+    eigene = UNIT_CONVERTERS.get(klasse) if isinstance(klasse, str) else None
     # Ohne Geräteklasse kommen alle infrage, die beide Einheiten kennen
     for umrechner in [eigene] if eigene else BaseUnitConverter.__subclasses__():
         if {von, nach} <= umrechner.VALID_UNITS:
             try:
                 return umrechner.convert(zahl, von, nach)
-            except HomeAssistantError:
+            except HomeAssistantError, ArithmeticError, TypeError:
+                # Etwa der Kehrwert von null oder Windstärke −1
                 return None
     return None

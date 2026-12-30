@@ -183,7 +183,7 @@ class AmpelSensor(SensorEntity):
         ampel, ergebnis = self._ampel, self._ampel.ergebnis
         attribute: dict[str, Any] = {
             "farbe": FARBEN[ergebnis.status],
-            "meldung": meldung(ampel, self.hass.config.language),
+            "meldung": ampel.name,
             "grund": ergebnis.grund,
             "seit": ergebnis.seit,
             "meldung_ab": ergebnis.meldung_ab,
@@ -194,6 +194,14 @@ class AmpelSensor(SensorEntity):
             "ziel": ampel.entitaeten,
             "integration": ampel.integration,
         }
+        # Geht davon etwas nicht, fehlt nur das. Die Farbe muss immer stimmen
+        with self._waechter.fuer_sich(ampel.name):
+            self._ergaenzen(attribute)
+        return attribute
+
+    def _ergaenzen(self, attribute: dict[str, Any]) -> None:
+        ampel, ergebnis = self._ampel, self._ampel.ergebnis
+        attribute["meldung"] = meldung(ampel, self.hass.config.language)
         if ampel.lernt:
             erlaubt = self._waechter.pruefzeit(ampel)
             # Angelernt und doch keine Zeit: Der Stillstand wird hier nicht geprüft
@@ -213,7 +221,6 @@ class AmpelSensor(SensorEntity):
         if ergebnis.status in (Status.GESTOERT, Status.AUSFALL) and ampel.eintrag_id:
             eintrag = self.hass.config_entries.async_get_entry(ampel.eintrag_id)
             attribute["integration_zustand"] = eintrag.state.value if eintrag else None
-        return attribute
 
 
 class BetriebSensor(SensorEntity):
@@ -276,7 +283,9 @@ class Gesamt(GesamtEntity, SensorEntity):
         status = self.native_value
         meldungen, platz = [], MELDUNGEN_BYTES
         for a in ampeln:
-            if a.ergebnis.status is Status.AUSFALL:
+            if a.ergebnis.status is not Status.AUSFALL:
+                continue
+            with self._waechter.fuer_sich(a.name):  # gezählt wird sie auch so
                 satz = meldung(a, self.hass.config.language)
                 platz -= len(json_bytes(satz)) + 1
                 if platz < 0:

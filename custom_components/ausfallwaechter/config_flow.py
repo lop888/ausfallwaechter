@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from datetime import timedelta
 from typing import Any
 
@@ -37,6 +37,7 @@ from homeassistant.helpers.selector import (
     TextSelector,
     TimeSelector,
 )
+from homeassistant.util import dt as dt_util
 
 from .auswahl import anzeiger, integrationen
 from .const import (
@@ -87,7 +88,7 @@ from .const import (
     ZWECK_INTEGRATION,
     ZWECKE,
 )
-from .regeln import als_dauer, dauer, lernt_selbst
+from .regeln import DAUER_MAX, als_dauer, dauer, lernt_selbst
 from .texte import zeiten_text
 
 ANLAUF_FELD = vol.All(
@@ -422,6 +423,8 @@ class ProfilFlow(ConfigSubentryFlow):
             fehler[CONF_ENTITAETEN] = "eigene_entitaet"
         if not set(eingabe[CONF_PRUEFUNGEN]) & set(PRUEF_ECHT):
             fehler[CONF_PRUEFUNGEN] = "nichts_zu_pruefen"
+        if dauer(eingabe[CONF_MELDEZEIT]) >= DAUER_MAX:
+            fehler[CONF_MELDEZEIT] = "dauer_zu_lang"
         return fehler
 
     async def async_step_details(
@@ -491,7 +494,10 @@ class ProfilFlow(ConfigSubentryFlow):
                     werte.append(state.state)
                 if state.state in ("on", "off"):
                     werte += ["on", "off"]
-                werte += [str(o) for o in state.attributes.get("options") or []]
+                # In einem eigenen Attribut kann auch etwas ganz anderes stehen
+                optionen = state.attributes.get("options")
+                if isinstance(optionen, Iterable) and not isinstance(optionen, str):
+                    werte += [str(o) for o in optionen]
         return list(dict.fromkeys(werte))[:VORSCHLAEGE_MAX]
 
     def _fertig(self, details: dict[str, Any]) -> SubentryFlowResult:
@@ -529,10 +535,15 @@ def _detail_fehler(gewaehlt: list[str], eingabe: dict[str, Any]) -> dict[str, st
             fehler[CONF_MIN] = "grenze_fehlt"
         elif unten is not None and oben is not None and unten > oben:
             fehler[CONF_MAX] = "grenze_verdreht"
-    if PRUEF_UNVERAENDERT in gewaehlt and not (
-        eingabe.get(CONF_ZEIT_AUTO) or dauer(eingabe.get(CONF_UNVERAENDERT))
-    ):
-        fehler[CONF_UNVERAENDERT] = "dauer_fehlt"
-    if PRUEF_ZEITFENSTER in gewaehlt and eingabe[CONF_VON] == eingabe[CONF_BIS]:
-        fehler[CONF_BIS] = "zeit_gleich"
+    if PRUEF_UNVERAENDERT in gewaehlt:
+        still = dauer(eingabe.get(CONF_UNVERAENDERT))
+        if still >= DAUER_MAX:
+            fehler[CONF_UNVERAENDERT] = "dauer_zu_lang"
+        elif not still and not eingabe.get(CONF_ZEIT_AUTO):
+            fehler[CONF_UNVERAENDERT] = "dauer_fehlt"
+    if PRUEF_ZEITFENSTER in gewaehlt:
+        # 08:00 und 08:00:00 sind dieselbe Uhrzeit
+        von, bis = (dt_util.parse_time(eingabe[feld]) for feld in (CONF_VON, CONF_BIS))
+        if von == bis:
+            fehler[CONF_BIS] = "zeit_gleich"
     return fehler

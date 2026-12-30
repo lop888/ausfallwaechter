@@ -14,6 +14,7 @@
     "zu_hoch": "{was}: túl magas: {wert}",
     "unveraendert": "{was}: túl régóta változatlan: {wert}",
     "teilweise": "{was}: részleges zavar",
+    "fehler": "{was}: nem ellenőrizhető, részletek a naplóban",
     "ausserhalb_zeitfenster": "{was}: ebben az időben nincs ellenőrizve",
     "geplant_offline": "{was}: tervezetten offline",
     "deaktiviert": "{was}: letiltva",

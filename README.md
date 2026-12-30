@@ -33,7 +33,7 @@ sich als Anzeiger eignen und welche Pausen normal sind, lernt sie in den ersten 
 | Farbe | Zustand | Bedeutung |
 |---|---|---|
 | Grün | `ok` | alles in Ordnung |
-| Gelb | `gestoert` | Wert steht still, die Meldezeit läuft noch oder nur ein Teil der Anzeiger ist weg |
+| Gelb | `gestoert` | Wert steht still, die Meldezeit läuft noch, nur ein Teil der Anzeiger ist weg, oder die Ampel lässt sich nicht prüfen |
 | Rot | `ausfall` | Ausfall, länger als die Meldezeit |
 | Blau | `pause` | kein Alarm: lernt noch, geplant offline, bekannt, Folge eines anderen Ausfalls oder nicht geprüft |
 | Grau | `start` | Home Assistant läuft noch an |
@@ -364,13 +364,17 @@ Assistant. In allen anderen Sprachen erscheint Englisch.
   Board. Wer das sofort wissen will, muss Home Assistant von außen überwachen.
 - Entitäten, die eine Integration nicht mehr liefert, führt Home Assistant als „nicht verfügbar“
   weiter. Sie gelten als offline, bis sie dort gelöscht oder aus dem Profil genommen werden.
+- Geht beim Prüfen einer Ampel etwas schief, weil ein Gerät zum Beispiel etwas völlig Unerwartetes liefert, wird
+  nur sie gelb: „lässt sich nicht prüfen“, auch während des Anlernens. Alle anderen laufen weiter. Was los war, steht
+  einmal im Log. Das gehört nicht so, also bitte [melden](#fehler-melden).
 - Kurze Aussetzer unterhalb der Meldezeit und Folgeausfälle zählen nicht als Ausfall. Dasselbe gilt für
   die Zeit, in der ein Profil ausgeschaltet ist oder angelernt wird.
 - Die Prozentzahl der Zeitachse ist der Anteil ohne Ausfall, gerechnet nur über die Zeit, in der wirklich
   überwacht wurde. Nicht mitgerechnet wird, solange das Profil aus ist oder angelernt wird, außerhalb des
-  Zeitfensters, nachts geplant offline, als Folge eines anderen Ausfalls, ohne Wert, solange Home Assistant aus
-  ist oder anläuft und solange der Rechner stillsteht, etwa im Ruhezustand. Gibt es noch keine überwachte Zeit,
-  steht dort „–“. Nach einem Absturz ist nur auf etwa 15 Minuten genau bekannt, bis wann überwacht wurde.
+  Zeitfensters, nachts geplant offline, als Folge eines anderen Ausfalls, ohne Wert, solange sich die Ampel nicht
+  prüfen lässt, solange Home Assistant aus ist oder anläuft und solange der Rechner stillsteht, etwa im Ruhezustand.
+  Gibt es noch keine überwachte Zeit, steht dort „–“. Nach einem Absturz ist nur auf etwa 15 Minuten genau bekannt,
+  bis wann überwacht wurde.
 - Ausfälle und Zeitachse zeigen heute und die 29 Tage davor. Reicht ein Ausfall weiter zurück, zählt nur der
   Teil darin. Je Ampel bleiben höchstens 200 Ausfälle und 200 längere Unterbrechungen der Überwachung
   gespeichert. Sind es mehr, zählt die Zeit davor nicht mit.
@@ -455,6 +459,7 @@ integration that watches integrations, devices and single entities and shows eac
   often drop out briefly. Nothing is reported while learning. Every profile can be switched to manual.
 - Detects start and shutdown of Home Assistant, so restarts do not cause false alarms.
 - Consequences are not reported: if the switch fails, only the switch turns red, not everything behind it.
+- If a single light cannot be checked, only that light turns yellow. All others keep running.
 - Devices that are offline at night, such as solar inverters, are handled by the position of the sun.
 - Dashboard page and card (`custom:ausfallwaechter-board`) with overview, tiles, grid, 30-day timeline and
   small cards. *I know already* silences a known outage.

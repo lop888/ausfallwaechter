@@ -14,6 +14,7 @@
     "zu_hoch": "{was} is te hoog: {wert}",
     "unveraendert": "{was} is te lang niet veranderd: {wert}",
     "teilweise": "{was} is deels verstoord",
+    "fehler": "{was} kan niet worden gecontroleerd, zie het log voor details",
     "ausserhalb_zeitfenster": "{was} wordt op dit tijdstip niet gecontroleerd",
     "geplant_offline": "{was} is volgens plan offline",
     "deaktiviert": "{was} is uitgeschakeld",

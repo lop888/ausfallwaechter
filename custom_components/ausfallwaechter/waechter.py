@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import logging
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from enum import StrEnum
@@ -92,6 +94,8 @@ from .regeln import (
     zusammenfassen,
 )
 from .verlauf import Verlauf
+
+_LOGGER = logging.getLogger(__name__)
 
 TAKT = timedelta(seconds=10)
 WERTE_TAKT = timedelta(minutes=1)  # öfter steht kein neuer Messwert an der Ampel
@@ -247,6 +251,8 @@ class Waechter:
         # Überwachte Entität → ihre Kennung, die auch beim Umbenennen gleich bleibt
         self._kennungen: dict[str, str] = {}
         self._stand = entry.subentries, entry.options
+        # Welche Fehler schon im Log stehen: wo und welcher Art
+        self._im_log: set[tuple[str, type[Exception]]] = set()
 
     async def async_vorbereiten(self) -> None:
         """Ampeln aus den Profilen aufbauen und den alten Stand laden."""
@@ -445,9 +451,9 @@ class Waechter:
 
     async def _ha_endet(self, event: Event) -> None:
         for ampel in self.ampeln.values():
-            if ampel.melden:
-                ampel.melden()
-        self.ladezeiten.abbrechen()
+            self._schreiben(ampel)
+        with self.fuer_sich("Ladezeiten"):
+            self.ladezeiten.abbrechen()
         self._gesamt_melden()
         await self.verlauf.async_sichern()
         await self._speicher.async_save(self._daten(ende=dt_util.utcnow()))
@@ -480,10 +486,32 @@ class Waechter:
 
     def _uhr_lesen(self, jetzt: datetime) -> None:
         """Vor allem anderen: Wurde sie verstellt, zählt das nicht als vergangen."""
-        if not self.bereit:
-            self.lauf.anlaufen(jetzt, self.anlauf)
-        if self.bereit:
-            self.verlauf.wach(jetzt)
+        with self.fuer_sich("Uhr"):
+            if not self.bereit:
+                self.lauf.anlaufen(jetzt, self.anlauf)
+            if self.bereit:
+                self.verlauf.wach(jetzt)
+
+    @contextmanager
+    def fuer_sich(self, wo: str) -> Iterator[None]:
+        """Geht darin etwas schief, läuft alles andere trotzdem weiter.
+
+        Sonst genügte ein einziges seltsames Gerät, und nichts würde mehr gemeldet.
+        """
+        try:
+            yield
+        except Exception as fehler:
+            self._ins_log(wo, fehler)
+
+    def _ins_log(self, wo: str, fehler: Exception) -> None:
+        """Jeden nur einmal bis zum nächsten Laden: Geprüft wird alle zehn Sekunden."""
+        if (art := (wo, type(fehler))) not in self._im_log:
+            self._im_log.add(art)
+            _LOGGER.error(
+                "%s: Hier ging etwas schief. Alles andere läuft weiter",
+                wo,
+                exc_info=fehler,
+            )
 
     @callback
     def _pruefen(self, ampeln: list[Ampel]) -> None:
@@ -493,42 +521,84 @@ class Waechter:
         jetzt = dt_util.utcnow()
         self._uhr_lesen(jetzt)
         bereit = self.bereit
-        gemessen = self._ladezeit_messen(ampeln, jetzt)
+        gemessen = False
+        with self.fuer_sich("Ladezeiten"):
+            gemessen = self._ladezeit_messen(ampeln, jetzt)
         geaendert = []
         for ampel in self._mit_abhaengigen(ampeln):
-            ursache = self._ursache(ampel)
-            ampel.roh = zusammenfassen(
-                [
-                    self._entitaet(ampel, e, jetzt, bereit, ursache)
-                    for e in ampel.entitaeten
-                ]
-            )
-            if ursache and ampel.roh.status in (Status.GESTOERT, Status.AUSFALL):
-                ampel.roh = replace(
-                    ampel.roh,
-                    status=Status.PAUSE,
-                    grund=Grund.FOLGE,
-                    meldung_ab=None,
-                    ursache=ursache,
-                )
-            self._fremdes_verwerfen(ampel)
-            self.verlauf.notieren(ampel, jetzt)
-            neu = self._bestaetigt(ampel, jetzt, bereit)
-            if neu.status in (Status.GESTOERT, Status.AUSFALL) and self.lernt_noch(
-                ampel.sub_id
-            ):
-                neu = replace(
-                    neu, status=Status.PAUSE, grund=Grund.LERNT, meldung_ab=None
-                )
-            if neu != ampel.ergebnis:
-                ampel.ergebnis = neu
-                geaendert.append(ampel)
+            with self.fuer_sich(ampel.name):
+                neu = self._stellen(ampel, jetzt, bereit)
+                if neu != ampel.ergebnis:
+                    ampel.ergebnis = neu
+                    geaendert.append(ampel)
         for ampel in geaendert:
-            if ampel.melden:
-                ampel.melden()
+            self._schreiben(ampel)
         if geaendert or gemessen or bereit != self._war_bereit:
             self._war_bereit = bereit
             self._gesamt_melden()
+
+    def _stellen(self, ampel: Ampel, jetzt: datetime, bereit: bool) -> Ergebnis:
+        """Was die Ampel zeigen soll. Nebenbei wird gelernt und mitgeschrieben."""
+        neu = ampel.roh = self._roh(ampel, jetzt, bereit)
+        # Gemeldet wird auch dann, wenn nur eins davon nicht geht
+        with self.fuer_sich(ampel.name):
+            self._fremdes_verwerfen(ampel)
+        with self.fuer_sich(ampel.name):
+            self.verlauf.notieren(ampel, jetzt)
+        with self.fuer_sich(ampel.name):
+            neu = self._bestaetigt(ampel, jetzt, bereit)
+        if (
+            neu.status in (Status.GESTOERT, Status.AUSFALL)
+            and neu.grund is not Grund.FEHLER  # das gibt sich beim Lernen nicht
+            and self.lernt_noch(ampel.sub_id)
+        ):
+            neu = replace(neu, status=Status.PAUSE, grund=Grund.LERNT, meldung_ab=None)
+        return neu
+
+    def _roh(self, ampel: Ampel, jetzt: datetime, bereit: bool) -> Ergebnis:
+        """Stand der Ampel, noch ohne Bestätigung von Hand und ohne das Anlernen."""
+        entity_id = None
+        try:
+            ursache = self._ursache(ampel)
+            teile = []
+            for entity_id in ampel.entitaeten:
+                teile.append(self._entitaet(ampel, entity_id, jetzt, bereit, ursache))
+            roh = zusammenfassen(teile)
+        except Exception as fehler:
+            self._ins_log(f"{ampel.name} ({entity_id})", fehler)
+            return self._nicht_pruefbar(ampel, entity_id, jetzt, bereit)
+        if ursache and roh.status in (Status.GESTOERT, Status.AUSFALL):
+            return replace(
+                roh,
+                status=Status.PAUSE,
+                grund=Grund.FOLGE,
+                meldung_ab=None,
+                ursache=ursache,
+            )
+        return roh
+
+    def _nicht_pruefbar(
+        self, ampel: Ampel, entity_id: str | None, jetzt: datetime, bereit: bool
+    ) -> Ergebnis:
+        """Gelb, aber nur diese eine Ampel und nur, bis es wieder geht."""
+        if ampel.sub_id in self.aus:
+            return Ergebnis(Status.PAUSE, Grund.AUSGESCHALTET, entitaet=entity_id)
+        if not bereit:
+            return Ergebnis(Status.START, entitaet=entity_id)
+        seit = jetzt
+        if ampel.roh.grund is Grund.FEHLER and ampel.roh.seit:
+            seit = min(ampel.roh.seit, jetzt)
+        else:
+            # Ob eine Störung von vorher noch andauert, ist jetzt nicht mehr bekannt
+            for e in ampel.entitaeten:
+                self._vergessen(self._schluessel(ampel, e))
+        return Ergebnis(Status.GESTOERT, Grund.FEHLER, seit, entitaet=entity_id)
+
+    def _schreiben(self, ampel: Ampel) -> None:
+        """Bei Home Assistant eintragen, sofern es die Entität dort schon gibt."""
+        if ampel.melden:
+            with self.fuer_sich(ampel.name):
+                ampel.melden()
 
     def _ladezeit_messen(self, ampeln: list[Ampel], jetzt: datetime) -> bool:
         if not self.ladezeiten.misst:
@@ -1213,8 +1283,8 @@ class Waechter:
     def _neu_schreiben(self, sub_id: str) -> None:
         """Die Prüfzeit steht als Attribut an den Ampeln des Profils."""
         for ampel in self.ampeln.values():
-            if ampel.sub_id == sub_id and ampel.melden:
-                ampel.melden()
+            if ampel.sub_id == sub_id:
+                self._schreiben(ampel)
 
     def _pause_merken(
         self, aktivitaet: Aktivitaet, entity_id: str, alt: State, neu: State
@@ -1272,7 +1342,7 @@ class Waechter:
         still = {
             e
             for a in self.ampeln.values()
-            if a.sub_id == sub_id and a.roh.grund is Grund.UNVERAENDERT
+            if a.sub_id == sub_id and a.roh.grund in (Grund.UNVERAENDERT, Grund.FEHLER)
             for e in a.entitaeten
         }
         eigene = (k for k in self._stoerungen if k.startswith(f"{sub_id}-"))
@@ -1285,48 +1355,63 @@ class Waechter:
             return
         listen: dict[str, list[str]] = {}
         for sub_id, aktivitaet in self.aktivitaet.items():
-            if (sub := self.entry.subentries.get(sub_id)) is None:
-                continue
-            waehlt = erneuern_tage(sub.data)
-            # Falls die Uhr zurückgestellt wurde
-            aktivitaet.seit = min(aktivitaet.seit, jetzt)
-            if jetzt < aktivitaet.seit + aktivitaet.dauer(waehlt):
-                continue
-            # Was gerade auffällt, taugt nicht als Vorbild und bleibt, wie es ist
-            gestoert = self._auffaellig(sub_id)
-            bisher = neu = sub.data[CONF_ENTITAETEN]
-            if waehlt:
-                neu = aktivste(self.hass, bisher, aktivitaet.zahlen, gestoert)
-            if aktivitaet.phase is Phase.WAHL and aktivitaet.lernt:
-                # Weiterzählen: Für die Prüfzeit braucht es einmal Tag und Nacht
-                aktivitaet.phase = Phase.LERNEN
-            else:
-                if aktivitaet.lernt:
-                    self._lernen(aktivitaet, gestoert, jetzt)
-                angelernt = aktivitaet.phase is not Phase.RUNDE
-                aktivitaet.phase = Phase.RUNDE
-                aktivitaet.von_hand = False
-                aktivitaet.seit = jetzt
-                aktivitaet.zahlen.clear()
-                aktivitaet.pausen.clear()
-                aktivitaet.aussetzer.clear()
-                if angelernt:
-                    aktivitaet.angelernt = aktivitaet.angelernt or jetzt
-                    # Der Verlauf zählt genau ab hier, nicht erst ab dem nächsten Takt
-                    for ampel in self.ampeln.values():
-                        if ampel.sub_id == sub_id:
-                            self.verlauf.notieren(ampel, jetzt)
-            aktivitaet.erneuert = jetzt
-            self._neu_schreiben(sub_id)
-            self._spaeter_speichern()
-            self._gesamt_melden()
-            if neu != bisher:
-                listen[sub_id] = neu
+            if sub := self.entry.subentries.get(sub_id):
+                with self.fuer_sich(f"Profil {sub.title}"):
+                    neu = self._profil_erneuern(sub, aktivitaet, jetzt)
+                    if neu is not None:
+                        listen[sub_id] = neu
         if listen:
             # Alle auf einmal, damit die Ampeln nur einmal kurz weg sind
             self._laedt_neu = True
             self._listen_setzen(listen)
             self.hass.config_entries.async_schedule_reload(self.entry.entry_id)
+
+    def _profil_erneuern(
+        self, sub: ConfigSubentry, aktivitaet: Aktivitaet, jetzt: datetime
+    ) -> list[str] | None:
+        """Der nächste Schritt, falls er fällig ist. Zurück kommt eine neue Liste."""
+        waehlt = erneuern_tage(sub.data)
+        # Falls die Uhr zurückgestellt wurde
+        aktivitaet.seit = min(aktivitaet.seit, jetzt)
+        if jetzt < aktivitaet.seit + aktivitaet.dauer(waehlt):
+            return None
+        # Klappt etwas davon nicht, geht es trotzdem weiter. Sonst bliebe das Profil
+        # beim Anlernen stehen und würde nie etwas melden
+        wo = f"Profil {sub.title}"
+        gestoert: set[str] = set()
+        with self.fuer_sich(wo):
+            # Was gerade auffällt, taugt nicht als Vorbild und bleibt, wie es ist
+            gestoert = self._auffaellig(sub.subentry_id)
+        bisher = neu = sub.data[CONF_ENTITAETEN]
+        if waehlt:
+            with self.fuer_sich(wo):
+                neu = aktivste(self.hass, bisher, aktivitaet.zahlen, gestoert)
+        if aktivitaet.phase is Phase.WAHL and aktivitaet.lernt:
+            # Weiterzählen: Für die Prüfzeit braucht es einmal Tag und Nacht
+            aktivitaet.phase = Phase.LERNEN
+        else:
+            if aktivitaet.lernt:
+                with self.fuer_sich(wo):
+                    self._lernen(aktivitaet, gestoert, jetzt)
+            angelernt = aktivitaet.phase is not Phase.RUNDE
+            aktivitaet.phase = Phase.RUNDE
+            aktivitaet.von_hand = False
+            aktivitaet.seit = jetzt
+            aktivitaet.zahlen.clear()
+            aktivitaet.pausen.clear()
+            aktivitaet.aussetzer.clear()
+            if angelernt:
+                aktivitaet.angelernt = aktivitaet.angelernt or jetzt
+                # Der Verlauf zählt genau ab hier, nicht erst ab dem nächsten Takt
+                for ampel in self.ampeln.values():
+                    if ampel.sub_id == sub.subentry_id:
+                        with self.fuer_sich(ampel.name):
+                            self.verlauf.notieren(ampel, jetzt)
+        aktivitaet.erneuert = jetzt
+        self._neu_schreiben(sub.subentry_id)
+        self._spaeter_speichern()
+        self._gesamt_melden()
+        return neu if neu != bisher else None
 
     @callback
     def _listen_setzen(self, listen: dict[str, list[str]]) -> None:
@@ -1417,7 +1502,8 @@ class Waechter:
     @callback
     def _gesamt_melden(self) -> None:
         for zuhoerer in self._gesamt:
-            zuhoerer()
+            with self.fuer_sich("Gesamtanzeigen"):
+                zuhoerer()
 
     @callback
     def zuhoeren(self, rueckruf: Callable[[], None]) -> CALLBACK_TYPE:

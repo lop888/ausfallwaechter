@@ -657,6 +657,21 @@ test("Ein fehlender Zustand hält die Anzeige nicht auf", async (t) => {
   assert.ok(html().includes("X ist offline"));
 });
 
+test("Was sich nicht prüfen lässt, kündigt keinen Ausfall an", async (t) => {
+  const { setzen, html } = await geladen(t);
+  const gelb = (grund, meldung) => {
+    const h = hass();
+    h.states[AMPEL] = zustand(AMPEL, "gestoert", { ...h.states[AMPEL].attributes, farbe: "gelb", grund, meldung, meldezeit_gelernt: 900 }, grund);
+    setzen(h);
+    return html();
+  };
+  assert.match(gelb("offline", "X ist offline"), /Meldung erst nach 15 min/);
+  const seite = gelb("fehler", "X lässt sich nicht prüfen, Näheres steht im Log");
+  assert.ok(seite.includes("X lässt sich nicht prüfen, Näheres steht im Log"));
+  assert.ok(!seite.includes("Meldung erst nach"));
+  assert.ok(seite.includes("Weiß ich schon"));
+});
+
 // --- Schalter eines Profils --------------------------------------------------------------
 
 test("Fehlgeschlagener Profilschalter zeigt Hinweis", async (t) => {

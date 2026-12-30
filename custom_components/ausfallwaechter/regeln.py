@@ -40,6 +40,7 @@ from .const import (
     Status,
 )
 
+DAUER_MAX = timedelta(days=36_500)  # 100 Jahre: praktisch nie, aber noch ein Datum
 AUSSETZER_MAX = 60 * 60  # länger ist kein Aussetzer mehr, sondern ein Ausfall
 PRUEFZEIT_MIN = 5 * 60  # darunter gäbe schon ein kurzes Stocken Gelb
 PRUEFZEIT_MAX = 24 * 60 * 60
@@ -48,8 +49,13 @@ WEG = {STATE_UNAVAILABLE: PRUEF_OFFLINE, STATE_UNKNOWN: PRUEF_UNBEKANNT}
 
 
 def dauer(wert: Mapping[str, float] | None) -> timedelta:
-    """Angabe aus dem Dauer-Feld; leere Teile zählen als null."""
-    return timedelta(**{k: v or 0 for k, v in (wert or {}).items()})
+    """Angabe aus dem Dauer-Feld; leere Teile zählen als null.
+
+    Ab DAUER_MAX lehnen der Dialog und die Aktion „zeiten“ sie ab. Steht so etwas
+    schon in einem Profil, wird es gekürzt: Sonst fiele die ganze Überwachung aus.
+    """
+    zeit = timedelta(**{k: v or 0 for k, v in (wert or {}).items()})
+    return min(zeit, DAUER_MAX)
 
 
 def lernt_selbst(daten: Mapping[str, Any]) -> bool:
@@ -111,7 +117,8 @@ def als_dauer(zeit: timedelta) -> dict[str, int]:
 
 
 def _norm(werte: Iterable[str] | None) -> frozenset[str]:
-    return frozenset(w.strip().casefold() for w in werte or ())
+    """Zum Vergleichen; leere Einträge zählen wie im Dialog nicht."""
+    return frozenset(w.strip().casefold() for w in werte or () if w.strip())
 
 
 def _umstellung(von: datetime, bis: datetime) -> datetime:

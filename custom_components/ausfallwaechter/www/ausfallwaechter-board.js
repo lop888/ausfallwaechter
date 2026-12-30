@@ -671,7 +671,7 @@ class AusfallwaechterBoard extends HTMLElement {
       a.seit && this._t("seit {0}", "since {0}", this._datum(a.seit)),
       a.pruefzeit === null && this._t("lernt noch, wie oft sich der Wert ändert", "still learning how often the value changes"),
       a.pruefzeit && a.grund === "unveraendert" && this._t("üblich ist höchstens {0} Pause", "usually pauses for {0} at most", this._zeitspanne(a.pruefzeit / 2)),
-      a.meldezeit_gelernt && a.farbe === "gelb" && this._t("setzt öfter aus, Meldung erst nach {0}", "often drops out, reported after {0}", this._zeitspanne(a.meldezeit_gelernt)),
+      a.meldezeit_gelernt && a.farbe === "gelb" && a.grund !== "fehler" && this._t("setzt öfter aus, Meldung erst nach {0}", "often drops out, reported after {0}", this._zeitspanne(a.meldezeit_gelernt)),
       a.grund === "bekannt" && (a.bekannt_bis ? this._t("wieder melden ab {0}", "report again from {0}", this._datum(a.bekannt_bis)) : this._t("bis behoben", "until fixed")),
     ].filter(Boolean);
     return `<div class="reihe"><button class="zeile ${sicher(a.farbe)}" data-id="${sicher(s.entity_id)}"><span class="lampe"></span>

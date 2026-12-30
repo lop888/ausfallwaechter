@@ -31,10 +31,12 @@ from .const import (
     SCHALTER,
     SUBENTRY_PROFIL,
 )
-from .regeln import als_dauer, dauer, erneuern_tage, lernt_selbst
+from .regeln import DAUER_MAX, als_dauer, dauer, erneuern_tage, lernt_selbst
 from .waechter import AusfallwaechterEntry, Waechter
 
 PARALLEL_UPDATES = 0
+
+DAUER = vol.All(cv.positive_time_period, vol.Range(max=DAUER_MAX, max_included=False))
 
 
 async def async_setup_entry(
@@ -49,10 +51,7 @@ async def async_setup_entry(
     platform.async_register_entity_service("neu_anlernen", None, "neu_anlernen")
     platform.async_register_entity_service(
         "zeiten",
-        {
-            vol.Optional("meldezeit"): cv.positive_time_period,
-            vol.Optional("stillstand"): cv.positive_time_period,
-        },
+        {vol.Optional("meldezeit"): DAUER, vol.Optional("stillstand"): DAUER},
         "zeiten",
     )
     for sub in entry.subentries.values():

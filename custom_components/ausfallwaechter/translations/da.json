@@ -164,6 +164,7 @@
         "grenze_fehlt": "Angiv mindst én af de to grænser.",
         "grenze_verdreht": "Den højeste værdi skal være større end den laveste.",
         "dauer_fehlt": "Angiv en varighed større end nul.",
+        "dauer_zu_lang": "Angiv en kortere varighed.",
         "zeit_gleich": "Start og slut skal være forskellige."
       },
       "abort": {

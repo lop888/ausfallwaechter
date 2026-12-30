@@ -164,6 +164,7 @@
         "grenze_fehlt": "Anna vähintään toinen rajoista.",
         "grenze_verdreht": "Suurimman arvon on oltava pienintä suurempi.",
         "dauer_fehlt": "Anna nollaa pidempi kesto.",
+        "dauer_zu_lang": "Anna lyhyempi kesto.",
         "zeit_gleich": "Alun ja lopun on oltava eri."
       },
       "abort": {

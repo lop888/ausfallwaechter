@@ -14,6 +14,7 @@
     "zu_hoch": "{was}: za wysoko: {wert}",
     "unveraendert": "{was}: zbyt długo bez zmian: {wert}",
     "teilweise": "{was}: częściowe zakłócenie",
+    "fehler": "{was}: nie można sprawdzić, szczegóły w logu",
     "ausserhalb_zeitfenster": "{was}: o tej porze bez kontroli",
     "geplant_offline": "{was}: offline zgodnie z planem",
     "deaktiviert": "{was}: wyłączone",

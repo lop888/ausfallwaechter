@@ -164,6 +164,7 @@
         "grenze_fehlt": "Please enter at least one of the two limits.",
         "grenze_verdreht": "The highest value must be above the lowest.",
         "dauer_fehlt": "Please enter a duration above zero.",
+        "dauer_zu_lang": "Please enter a shorter duration.",
         "zeit_gleich": "Start and end must differ."
       },
       "abort": {

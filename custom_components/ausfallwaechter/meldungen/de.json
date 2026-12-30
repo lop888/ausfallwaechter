@@ -14,6 +14,7 @@
     "zu_hoch": "{was} ist zu hoch: {wert}",
     "unveraendert": "{was} hat sich zu lange nicht verändert: {wert}",
     "teilweise": "{was} ist teilweise gestört",
+    "fehler": "{was} lässt sich nicht prüfen, Näheres steht im Log",
     "ausserhalb_zeitfenster": "{was} wird zu dieser Zeit nicht geprüft",
     "geplant_offline": "{was} ist geplant offline",
     "deaktiviert": "{was} ist deaktiviert",

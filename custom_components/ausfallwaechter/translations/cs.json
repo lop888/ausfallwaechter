@@ -164,6 +164,7 @@
         "grenze_fehlt": "Zadejte alespoň jednu z obou mezí.",
         "grenze_verdreht": "Nejvyšší hodnota musí být větší než nejnižší.",
         "dauer_fehlt": "Zadejte dobu delší než nula.",
+        "dauer_zu_lang": "Zadejte kratší dobu.",
         "zeit_gleich": "Začátek a konec se musí lišit."
       },
       "abort": {

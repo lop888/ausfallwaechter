@@ -164,6 +164,7 @@
         "grenze_fehlt": "Bitte mindestens eine der beiden Grenzen eintragen.",
         "grenze_verdreht": "Der größte Wert muss über dem kleinsten liegen.",
         "dauer_fehlt": "Bitte eine Dauer größer als null eintragen.",
+        "dauer_zu_lang": "Bitte eine kürzere Dauer eintragen.",
         "zeit_gleich": "Beginn und Ende müssen verschieden sein."
       },
       "abort": {

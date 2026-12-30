@@ -14,6 +14,7 @@
     "zu_hoch": "{was}: příliš vysoko: {wert}",
     "unveraendert": "{was}: příliš dlouho beze změny: {wert}",
     "teilweise": "{was}: částečná porucha",
+    "fehler": "{was}: nelze zkontrolovat, podrobnosti v logu",
     "ausserhalb_zeitfenster": "{was}: v tuto dobu se nekontroluje",
     "geplant_offline": "{was}: offline podle plánu",
     "deaktiviert": "{was}: zakázáno",

@@ -230,7 +230,8 @@ class Verlauf:
         Was noch auf das Schreiben wartet, ginge sonst verloren.
         """
         if self._wach:
-            self.wach(dt_util.utcnow())
+            with self._w.fuer_sich("Uhr"):
+                self.wach(dt_util.utcnow())
         await self._speicher.async_save(self._daten())
 
     def aufraeumen(self) -> None:
@@ -307,8 +308,11 @@ class Verlauf:
         """Beginn und Ende von Ausfällen und Pausen festhalten."""
         lernt = self._w.lernt_noch(ampel.sub_id)
         if self._wach:
-            blau = ampel.roh.grund if ampel.roh.status is Status.PAUSE else None
-            self._pause(ampel, Grund.LERNT if lernt else blau, jetzt)
+            roh = ampel.roh
+            # Was sich nicht prüfen ließ, wurde solange auch nicht überwacht
+            ohne = roh.status is Status.PAUSE or roh.grund is Grund.FEHLER
+            grund = roh.grund if ohne else None
+            self._pause(ampel, Grund.LERNT if lernt else grund, jetzt)
         liste, laeuft = self._ausfaelle.get(ampel.key, []), self.laeuft(ampel)
         if ampel.roh.status is Status.AUSFALL:
             if not laeuft:
@@ -693,50 +697,51 @@ class Verlauf:
             luecken.append((self._zuletzt, jetzt))
         ampeln, achse = [], {}
         for key, ampel in self._w.ampeln.items():
-            if (sensor := self._sensor(key)) is None:
-                continue
-            liste = self._gueltige(self._ausfaelle.get(key, []), jetzt)
-            # Davor wurde nicht aufgezeichnet: nicht als „kein Ausfall“ ausgeben
-            seit = max(_zeit(self._seit), self._angelegt_am(sensor))
-            aktivitaet = self._w.aktivitaet.get(ampel.sub_id)
-            if aktivitaet and aktivitaet.angelernt:
-                seit = max(seit, aktivitaet.angelernt)
-            if len(liste) >= JE_AMPEL:
-                # frühere sind weggefallen
-                seit = max(seit, _strecken(liste[:1], jetzt)[0][0])
-            zeitraeume = [
-                z
-                for z in self._zeitraeume(liste, seit, jetzt)
-                if z.bis > grenzen[0] or z.laeuft
-            ]
-            rot = [(z.von, z.bis) for z in zeitraeume]
-            je_tag = {
-                i: round(dauer.total_seconds())
-                for i, dauer in enumerate(_je_tag(rot, grenzen))
-                if dauer
-            }
-            pausen, teilweise = self._ungeprueft(key, seit, jetzt)
-            achse[sensor.entity_id] = {
-                "name": ampel.name,
-                "lernt": self._w.lernt_noch(ampel.sub_id),
-                "seit": seit.isoformat(),
-                "tage": je_tag,
-                **_quote(rot, [*luecken, *pausen], grenzen, teilweise),
-            }
-            if not zeitraeume:
-                continue
-            ampeln.append(
-                {
-                    "name": ampel.name,
-                    "integration": ampel.integration,
-                    "anzahl": len(zeitraeume),
-                    "dauer": sum(je_tag.values()),
-                    "laeuft": any(z.laeuft for z in zeitraeume),
-                    "ausfaelle": [
-                        z.zeile(grenzen[0]) for z in zeitraeume[-IM_BERICHT:][::-1]
-                    ],
+            with self._w.fuer_sich(ampel.name):
+                if (sensor := self._sensor(key)) is None:
+                    continue
+                liste = self._gueltige(self._ausfaelle.get(key, []), jetzt)
+                # Davor wurde nicht aufgezeichnet: nicht als „kein Ausfall“ ausgeben
+                seit = max(_zeit(self._seit), self._angelegt_am(sensor))
+                aktivitaet = self._w.aktivitaet.get(ampel.sub_id)
+                if aktivitaet and aktivitaet.angelernt:
+                    seit = max(seit, aktivitaet.angelernt)
+                if len(liste) >= JE_AMPEL:
+                    # frühere sind weggefallen
+                    seit = max(seit, _strecken(liste[:1], jetzt)[0][0])
+                zeitraeume = [
+                    z
+                    for z in self._zeitraeume(liste, seit, jetzt)
+                    if z.bis > grenzen[0] or z.laeuft
+                ]
+                rot = [(z.von, z.bis) for z in zeitraeume]
+                je_tag = {
+                    i: round(dauer.total_seconds())
+                    for i, dauer in enumerate(_je_tag(rot, grenzen))
+                    if dauer
                 }
-            )
+                pausen, teilweise = self._ungeprueft(key, seit, jetzt)
+                achse[sensor.entity_id] = {
+                    "name": ampel.name,
+                    "lernt": self._w.lernt_noch(ampel.sub_id),
+                    "seit": seit.isoformat(),
+                    "tage": je_tag,
+                    **_quote(rot, [*luecken, *pausen], grenzen, teilweise),
+                }
+                if not zeitraeume:
+                    continue
+                ampeln.append(
+                    {
+                        "name": ampel.name,
+                        "integration": ampel.integration,
+                        "anzahl": len(zeitraeume),
+                        "dauer": sum(je_tag.values()),
+                        "laeuft": any(z.laeuft for z in zeitraeume),
+                        "ausfaelle": [
+                            z.zeile(grenzen[0]) for z in zeitraeume[-IM_BERICHT:][::-1]
+                        ],
+                    }
+                )
         ampeln.sort(key=lambda a: (-a["anzahl"], -a["dauer"], a["name"].casefold()))
         return {
             "seit": max(self._seit, tage[0].isoformat()),

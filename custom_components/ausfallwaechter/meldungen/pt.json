@@ -14,6 +14,7 @@
     "zu_hoch": "{was}: demasiado alto: {wert}",
     "unveraendert": "{was}: não muda há demasiado tempo: {wert}",
     "teilweise": "{was}: falha parcial",
+    "fehler": "{was}: não pode ser verificado, detalhes no registo",
     "ausserhalb_zeitfenster": "{was}: não é verificado a esta hora",
     "geplant_offline": "{was}: offline como previsto",
     "deaktiviert": "{was}: desativado",

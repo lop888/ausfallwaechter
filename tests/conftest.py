@@ -1,5 +1,6 @@
 """Gemeinsames für alle Tests."""
 
+import logging
 import time
 
 import pytest
@@ -35,6 +36,19 @@ def expected_lingering_timers(request) -> bool:
     """
     ausnahmen = ("neustart", "absturz", "neu_laden", "entladbare")
     return any(a in request.node.name for a in ausnahmen)
+
+
+@pytest.fixture(autouse=True)
+def _nichts_verschluckt(request, caplog):
+    """Was der Ausfallwächter im Betrieb abfängt, soll hier trotzdem auffallen."""
+    yield
+    if "fangnetz" not in request.keywords:
+        assert not [
+            eintrag.getMessage()
+            for eintrag in caplog.get_records("call")
+            if eintrag.levelno >= logging.ERROR
+            and eintrag.name.startswith("custom_components.ausfallwaechter")
+        ]
 
 
 @pytest.fixture(autouse=True)

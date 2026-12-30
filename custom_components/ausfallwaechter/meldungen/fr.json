@@ -14,6 +14,7 @@
     "zu_hoch": "{was} : trop élevé : {wert}",
     "unveraendert": "{was} : inchangé depuis trop longtemps : {wert}",
     "teilweise": "{was} : partiellement perturbé",
+    "fehler": "{was} : vérification impossible, détails dans le journal",
     "ausserhalb_zeitfenster": "{was} : non vérifié à cette heure",
     "geplant_offline": "{was} : hors ligne comme prévu",
     "deaktiviert": "{was} : désactivé",

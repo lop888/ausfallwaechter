@@ -164,6 +164,7 @@
         "grenze_fehlt": "Inserisci almeno uno dei due limiti.",
         "grenze_verdreht": "Il valore massimo deve essere superiore al minimo.",
         "dauer_fehlt": "Inserisci una durata superiore a zero.",
+        "dauer_zu_lang": "Inserisci una durata più breve.",
         "zeit_gleich": "Inizio e fine devono essere diversi."
       },
       "abort": {

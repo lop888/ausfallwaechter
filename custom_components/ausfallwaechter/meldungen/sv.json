@@ -14,6 +14,7 @@
     "zu_hoch": "{was} är för högt: {wert}",
     "unveraendert": "{was} har inte ändrats på för länge: {wert}",
     "teilweise": "{was} är delvis stört",
+    "fehler": "{was} kan inte kontrolleras, se loggen för detaljer",
     "ausserhalb_zeitfenster": "{was} kontrolleras inte vid den här tiden",
     "geplant_offline": "{was} är offline enligt plan",
     "deaktiviert": "{was} är inaktiverat",

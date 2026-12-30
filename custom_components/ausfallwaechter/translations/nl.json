@@ -164,6 +164,7 @@
         "grenze_fehlt": "Vul minstens een van de twee grenzen in.",
         "grenze_verdreht": "De hoogste waarde moet boven de laagste liggen.",
         "dauer_fehlt": "Vul een duur groter dan nul in.",
+        "dauer_zu_lang": "Vul een kortere duur in.",
         "zeit_gleich": "Begin en einde moeten verschillen."
       },
       "abort": {

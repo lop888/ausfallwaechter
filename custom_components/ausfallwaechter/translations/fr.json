@@ -164,6 +164,7 @@
         "grenze_fehlt": "Veuillez saisir au moins une des deux limites.",
         "grenze_verdreht": "La valeur maximale doit être supérieure à la valeur minimale.",
         "dauer_fehlt": "Veuillez saisir une durée supérieure à zéro.",
+        "dauer_zu_lang": "Veuillez saisir une durée plus courte.",
         "zeit_gleich": "Le début et la fin doivent être différents."
       },
       "abort": {

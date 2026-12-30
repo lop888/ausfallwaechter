@@ -164,6 +164,7 @@
         "grenze_fehlt": "Add meg legalább az egyik határt.",
         "grenze_verdreht": "A legnagyobb értéknek nagyobbnak kell lennie a legkisebbnél.",
         "dauer_fehlt": "Adj meg nullánál hosszabb időtartamot.",
+        "dauer_zu_lang": "Adj meg rövidebb időtartamot.",
         "zeit_gleich": "A kezdetnek és a végnek különböznie kell."
       },
       "abort": {

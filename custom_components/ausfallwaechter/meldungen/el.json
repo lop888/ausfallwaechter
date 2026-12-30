@@ -14,6 +14,7 @@
     "zu_hoch": "{was}: πολύ υψηλά: {wert}",
     "unveraendert": "{was}: αμετάβλητο για πολλή ώρα: {wert}",
     "teilweise": "{was}: μερικό πρόβλημα",
+    "fehler": "{was}: δεν μπορεί να ελεγχθεί, λεπτομέρειες στο αρχείο καταγραφής",
     "ausserhalb_zeitfenster": "{was}: δεν ελέγχεται αυτή την ώρα",
     "geplant_offline": "{was}: εκτός σύνδεσης όπως προβλέπεται",
     "deaktiviert": "{was}: απενεργοποιημένο",

@@ -80,14 +80,12 @@ def nach_namen(form: Form) -> Form:
 
 def eintrag(noetig: dict[str, Form], **mehr: Form) -> Form:
     """Ein Verzeichnis mit festen Feldern. Was hier nicht steht, bleibt, wie es ist."""
+    formen = noetig | mehr
 
     def lesen(x: Any) -> Any:
         if not isinstance(x, dict):
             return WEG
-        erg = {
-            k: (noetig | mehr)[k](v) if k in noetig or k in mehr else v
-            for k, v in x.items()
-        }
+        erg = {k: formen[k](v) if k in formen else v for k, v in x.items()}
         erg = {k: v for k, v in erg.items() if v is not WEG}
         return erg if noetig.keys() <= erg.keys() else WEG
 

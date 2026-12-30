@@ -164,6 +164,7 @@
         "grenze_fehlt": "Ange minst en av de två gränserna.",
         "grenze_verdreht": "Det högsta värdet måste vara större än det lägsta.",
         "dauer_fehlt": "Ange en tid som är längre än noll.",
+        "dauer_zu_lang": "Ange en kortare tid.",
         "zeit_gleich": "Start och slut måste vara olika."
       },
       "abort": {

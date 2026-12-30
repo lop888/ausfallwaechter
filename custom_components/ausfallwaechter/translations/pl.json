@@ -164,6 +164,7 @@
         "grenze_fehlt": "Podaj co najmniej jedną z dwóch granic.",
         "grenze_verdreht": "Najwyższa wartość musi być większa od najniższej.",
         "dauer_fehlt": "Podaj czas dłuższy niż zero.",
+        "dauer_zu_lang": "Podaj krótszy czas.",
         "zeit_gleich": "Początek i koniec muszą się różnić."
       },
       "abort": {

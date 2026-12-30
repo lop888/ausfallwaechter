@@ -164,6 +164,7 @@
         "grenze_fehlt": "Introdu cel puțin una dintre cele două limite.",
         "grenze_verdreht": "Valoarea maximă trebuie să fie mai mare decât cea minimă.",
         "dauer_fehlt": "Introdu o durată mai mare decât zero.",
+        "dauer_zu_lang": "Introdu o durată mai scurtă.",
         "zeit_gleich": "Începutul și sfârșitul trebuie să fie diferite."
       },
       "abort": {

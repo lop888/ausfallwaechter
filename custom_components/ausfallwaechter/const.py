@@ -112,4 +112,5 @@ class Grund(StrEnum):
     FOLGE = "folge"  # etwas, wovon es abhängt, ist ausgefallen
     BEKANNT = "bekannt"  # von Hand bestätigt
     AUSGESCHALTET = "ausgeschaltet"
+    FEHLER = "fehler"  # ließ sich nicht prüfen; warum, steht im Log
     NICHT_BEWERTET = "nicht_bewertet"  # nur bei den Ladezeiten
