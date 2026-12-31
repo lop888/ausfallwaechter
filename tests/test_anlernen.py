@@ -101,7 +101,7 @@ async def test_neu_anlernen_behaelt_alte_ausfaelle(hass, freezer) -> None:
     assert ampel(hass, "x").state == "ausfall"
     await setzen(hass, "sensor.x", "1")
     await dienst(hass, "neu_anlernen", "switch.ampel_profil_a")
-    assert entry.runtime_data.lernt_noch(sub.subentry_id)
+    assert entry.runtime_data.lernen.lernt_noch(sub.subentry_id)
     await setzen(hass, "sensor.x", "unavailable")
     await spaeter(hass, freezer, minutes=30)
     assert ampel(hass, "x").attributes["grund"] == "lernt"
@@ -113,5 +113,5 @@ async def test_nachfrage_kommt_trotzdem(hass, freezer, haus) -> None:  # noqa: F
     """Schon die erste Nacht führt zur Frage, aber ohne Rot."""
     await nacht(hass, freezer, "2030-12-27T16:00:00+01:00", "2030-12-28T08:45:00+01:00")
     assert haus.runtime_data.verlauf.bericht()["ampeln"] == []
-    (frage,) = haus.runtime_data.nachfragen()
+    (frage,) = haus.runtime_data.nacht.nachfragen()
     assert frage["entity_id"] == "sensor.ampel_growatt"

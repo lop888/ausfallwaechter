@@ -75,7 +75,7 @@ async def test_abgeschaltet(hass, freezer) -> None:
     for _ in range(4):
         await aussetzen(hass, freezer, 10)
     await spaeter(hass, freezer, hours=24)
-    assert entry.runtime_data.aktivitaet == {}
+    assert entry.runtime_data.lernen.aktivitaet == {}
     assert "meldezeit_gelernt" not in ampel(hass, "x").attributes
 
 

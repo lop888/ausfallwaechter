@@ -241,7 +241,7 @@ async def test_nacht_kennt_den_wirklichen_beginn(hass, freezer, haus) -> None:  
     await setzen(hass, "sensor.switch", "1")
     await bis(hass, freezer, "2030-12-28T08:45:00+01:00")
     await setzen(hass, "sensor.growatt", "5")
-    fragen = {f["name"]: f for f in haus.runtime_data.nachfragen()}
+    fragen = {f["name"]: f for f in haus.runtime_data.nacht.nachfragen()}
     assert fragen["growatt"]["von"] == weg.isoformat()
     # Im Verlauf steht trotzdem nur der eigene Ausfall ab 20 Uhr
     assert gezaehlt(haus, "growatt", weg) == [(4 * 60, 16.75 * 60)]

@@ -126,9 +126,9 @@ async def ws_board(
             # In den Starts steht jeder Eintrag mit seinem Titel, etwa „Shelly Küche“
             "namen": {d: await integrationsname(hass, d) for d in domains},
             "ausfaelle": waechter.verlauf.bericht(),
-            "neue_geraete": waechter.neue_geraete(),
-            "nachfragen": waechter.nachfragen(),
-            "ohne_profil": await waechter.ohne_profil(),
+            "neue_geraete": waechter.geraete.neue_geraete(),
+            "nachfragen": waechter.nacht.nachfragen(),
+            "ohne_profil": await waechter.geraete.ohne_profil(),
             "neu_laden": waechter.entry.options.get(CONF_KNOPF, True),
         },
     )
@@ -150,7 +150,7 @@ def ws_geraet(
 ) -> None:
     """Ein neu gefundenes Gerät ins Profil aufnehmen oder ausblenden."""
     waechter = _waechter(hass)
-    if waechter and waechter.geraet_erledigen(
+    if waechter and waechter.geraete.geraet_erledigen(
         msg["geraet"], aufnehmen=msg["aufnehmen"]
     ):
         connection.send_result(msg["id"])
@@ -174,7 +174,7 @@ def ws_integration(
 ) -> None:
     """Eine Integration ohne Profil am Board aus- oder wieder einblenden."""
     if waechter := _waechter(hass):
-        waechter.ausblenden(msg["domain"], ja=msg["ausblenden"])
+        waechter.geraete.ausblenden(msg["domain"], ja=msg["ausblenden"])
         connection.send_result(msg["id"])
     else:
         _nicht_da(connection, msg)

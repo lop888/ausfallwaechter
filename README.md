@@ -408,7 +408,13 @@ Bitte als [Issue](https://github.com/lop888/ausfallwaechter/issues) mit Home-Ass
 
 | Datei | Aufgabe |
 |---|---|
-| `waechter.py` | hält alle Ampeln, verteilt Änderungen und entscheidet, was gemeldet wird |
+| `waechter.py` | zentrale Steuerung und Prüfablauf: hält alle Ampeln, verteilt Änderungen und entscheidet, was gemeldet wird |
+| `ampel.py` | was zu einer Ampel gehört |
+| `stoerungen.py` | laufende Störungen: seit wann, wer schuld ist, ab wann rot |
+| `lernen.py` | Lernverhalten und automatische Profilanpassung |
+| `abhaengigkeiten.py` | Ursachen und Abhängigkeiten |
+| `geraeteverwaltung.py` | Geräteerkennung und Zuordnung, auch von neuen und umbenannten Geräten |
+| `bestaetigung.py` | „Weiß ich schon“ und erneutes Melden |
 | `regeln.py` | die Prüfungen selbst, ohne Home Assistant |
 | `einheiten.py` | rechnet Grenzwerte um, wenn ein Sensor die Einheit wechselt |
 | `gespeichertes.py` | liest die Speicherdateien und lässt Unbrauchbares weg |
@@ -418,6 +424,9 @@ Bitte als [Issue](https://github.com/lop888/ausfallwaechter/issues) mit Home-Ass
 | `ladezeit.py`, `lauf.py` | Ladezeiten, Start und Ende von Home Assistant |
 | `config_flow.py` | Einrichtung und Profile |
 | `board.py`, `www/` | Seite und Karte |
+
+`waechter.py` verbindet die übrigen Teile. Jeder merkt sich selbst, was zu seinem Thema gehört. Die anderen fragen ihn
+danach und ändern daran nichts, so lässt sich jeder für sich prüfen. `tests/test_aufbau.py` achtet darauf.
 
 Die Tests laufen gegen ein echtes Home Assistant (Python 3.14):
 

@@ -247,7 +247,7 @@ async def test_neue_geraete(hass, shellys, hass_ws_client) -> None:  # noqa: F81
     )
     await hass.async_block_till_done()
     waechter = entry.runtime_data
-    assert waechter.neue_geraete() == []
+    assert waechter.geraete.neue_geraete() == []
 
     quelle = hass.config_entries.async_entries("shelly")[0]
     for n in ("neu", "egal"):
@@ -284,13 +284,13 @@ async def test_neue_geraete(hass, shellys, hass_ws_client) -> None:  # noqa: F81
     assert not (
         await frage(type="ausfallwaechter/geraet", geraet="gibtsnicht", aufnehmen=True)
     )["success"]
-    assert entry.runtime_data.neue_geraete() == []
+    assert entry.runtime_data.geraete.neue_geraete() == []
     assert ampel(hass, "neu").state == "ok"
     assert ampel(hass, "egal") is None
     # Bleibt auch nach dem Neuladen erledigt
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
-    assert entry.runtime_data.neue_geraete() == []
+    assert entry.runtime_data.geraete.neue_geraete() == []
 
 
 async def test_ohne_profil(hass, shellys, hass_ws_client) -> None:  # noqa: F811

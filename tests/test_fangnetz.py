@@ -15,10 +15,16 @@ import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.util import dt as dt_util
 
-from custom_components.ausfallwaechter import sensor, switch, waechter
+from custom_components.ausfallwaechter import lernen, sensor, switch, waechter
+from custom_components.ausfallwaechter.abhaengigkeiten import Abhaengigkeiten
+from custom_components.ausfallwaechter.ampel import Ampel
+from custom_components.ausfallwaechter.bestaetigung import Bestaetigungen
+from custom_components.ausfallwaechter.geraeteverwaltung import Geraeteverwaltung
 from custom_components.ausfallwaechter.ladezeit import Ladezeiten
 from custom_components.ausfallwaechter.lauf import Lauf
+from custom_components.ausfallwaechter.lernen import Lernen
 from custom_components.ausfallwaechter.nacht import Nacht
+from custom_components.ausfallwaechter.stoerungen import Stoerungen
 from custom_components.ausfallwaechter.verlauf import Verlauf
 from custom_components.ausfallwaechter.waechter import Waechter
 
@@ -252,13 +258,13 @@ async def test_schreibt_nicht_staendig_auf_die_platte(
     Die Meldezeit gehört auch zu den Angaben an der Ampel. Gelb wird sie trotzdem.
     """
     await zwei(hass, freezer)
-    scheitern(monkeypatch, Waechter, "meldezeit", lambda _, a: a.name == "x")
+    scheitern(monkeypatch, Lernen, "meldezeit", lambda _, a: a.name == "x")
     await setzen(hass, "sensor.x", "unavailable")
     assert stand(hass) == GELB
     assert "cannot be checked" in ampel(hass, "x").attributes["meldung"]
     await spaeter(hass, freezer, seconds=10)
     gespeichert = []
-    monkeypatch.setattr(Waechter, "_spaeter_speichern", gespeichert.append)
+    monkeypatch.setattr(Waechter, "spaeter_speichern", gespeichert.append)
     for _ in range(20):
         await spaeter(hass, freezer, seconds=10)
     assert stand(hass) == GELB
@@ -312,9 +318,9 @@ async def test_ist_keine_ursache(hass, freezer, netz, kaputt) -> None:  # noqa: 
     [
         (Verlauf, "notieren", lambda _, a, *__: a.name == "x"),
         (Verlauf, "wach"),
-        (Waechter, "_fremdes_verwerfen", lambda _, a: a.name == "x"),
-        (Waechter, "_bestaetigt", lambda _, a, *__: a.name == "x"),
-        (Waechter, "_ladezeit_messen"),
+        (Lernen, "fremdes_verwerfen", lambda _, a: a.name == "x"),
+        (Bestaetigungen, "bestaetigt", lambda _, a, *__: a.name == "x"),
+        (Ladezeiten, "messen"),
     ],
     ids=["Verlauf", "Uhr", "Lernen", "Bekannt", "Ladezeit"],
 )
@@ -390,10 +396,10 @@ async def test_verlauf_am_board(hass, freezer, caplog, monkeypatch) -> None:
 @pytest.mark.parametrize(
     "stelle",
     [
-        (Waechter, "_auffaellig"),
-        (Waechter, "_lernen"),
-        (waechter, "aktivste"),
-        (waechter, "erneuern_tage"),
+        (Lernen, "_auffaellig"),
+        (Lernen, "_lernen"),
+        (lernen, "aktivste"),
+        (lernen, "erneuern_tage"),
     ],
     ids=lambda s: s[1],
 )
@@ -457,29 +463,44 @@ async def test_beenden_und_neustart(hass, freezer, monkeypatch, hass_storage) ->
 
 # Die verteilen nur, was zu tun ist. Ohne sie geht wirklich nichts
 GERUEST = {
-    "_takt",
-    "_pruefen",
-    "_alle_pruefen",
-    "_mit_abhaengigen",
-    "_stellen",
-    "_schreiben",
-    "_uhr_lesen",
-    "_erneuern",
-    "_gesamt_melden",
-    "bereit",
-    "fuer_sich",
+    "Waechter._takt",
+    "Waechter.pruefen",
+    "Waechter.alle_pruefen",
+    "Waechter._stellen",
+    "Waechter.schreiben",
+    "Waechter.uhr_lesen",
+    "Waechter.gesamt_melden",
+    "Waechter.bereit",
+    "Waechter.fuer_sich",
+    "Abhaengigkeiten.mit_abhaengigen",
 }
 # Die ruft Home Assistant beim Speichern auf und meldet selbst, was dabei schiefgeht
-GERUEST |= {"_daten", "daten"}
+SPEICHERN = ("_daten", "daten")
+TEILE = (
+    Waechter,
+    Abhaengigkeiten,
+    Ampel,
+    Bestaetigungen,
+    Geraeteverwaltung,
+    Ladezeiten,
+    Lauf,
+    Lernen,
+    Nacht,
+    Stoerungen,
+    Verlauf,
+)
 
 
 def alle_funktionen():
-    for klasse in (Waechter, Verlauf, Nacht, Lauf, Ladezeiten):
+    for klasse in TEILE:
         for name, was in vars(klasse).items():
-            if name.startswith("__") or name in GERUEST or iscoroutinefunction(was):
+            voll = f"{klasse.__name__}.{name}"
+            if name.startswith("__") or name in SPEICHERN or voll in GERUEST:
+                continue
+            if iscoroutinefunction(was):
                 continue
             if isfunction(was) or isinstance(was, property):
-                yield pytest.param(klasse, name, id=f"{klasse.__name__}.{name}")
+                yield pytest.param(klasse, name, id=voll)
 
 
 @pytest.mark.parametrize(("klasse", "name"), alle_funktionen())
@@ -516,7 +537,7 @@ async def test_jede_einmal(hass, freezer, monkeypatch, klasse, name) -> None:
         return neu
 
     merken("_stellen")
-    merken("_schreiben")
+    merken("schreiben")
     was = vars(klasse)[name]
     neu = property(kaputt(was.fget)) if isinstance(was, property) else kaputt(was)
     monkeypatch.setattr(klasse, name, neu)
@@ -540,8 +561,8 @@ async def test_zufall(hass, freezer, monkeypatch, kaputt, saat) -> None:
     stoert: set[str] = set()
     for wo, name in (
         (Verlauf, "notieren"),
-        (Waechter, "_fremdes_verwerfen"),
-        (Waechter, "_bestaetigt"),
+        (Lernen, "fremdes_verwerfen"),
+        (Bestaetigungen, "bestaetigt"),
         (Waechter, "_entitaet"),
     ):
         scheitern(
@@ -565,7 +586,7 @@ async def test_zufall(hass, freezer, monkeypatch, kaputt, saat) -> None:
                 await setzen(hass, f"sensor.{n}", "unavailable")
         elif tat < 0.6:
             stelle = zufall.choice(
-                ["notieren", "_fremdes_verwerfen", "_bestaetigt", "_entitaet", "wach"]
+                ["notieren", "fremdes_verwerfen", "bestaetigt", "_entitaet", "wach"]
             )
             stoert ^= {stelle}
             if zufall.random() < 0.5:

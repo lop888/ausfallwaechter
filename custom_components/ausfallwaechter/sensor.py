@@ -22,11 +22,12 @@ from homeassistant.helpers.entity_platform import (
 from homeassistant.helpers.json import json_bytes
 from homeassistant.util import slugify
 
+from .ampel import Ampel
 from .const import BETRIEB, DOMAIN, SUBENTRY_PROFIL, Betrieb, Grund, Status
 from .entity import GesamtEntity
 from .regeln import erneuern_tage
 from .texte import meldung
-from .waechter import Ampel, AusfallwaechterEntry, Waechter
+from .waechter import AusfallwaechterEntry, Waechter
 
 PARALLEL_UPDATES = 0
 
@@ -164,15 +165,15 @@ class AmpelSensor(SensorEntity):
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="nichts_zu_bestaetigen"
             )
-        self._waechter.bestaetigen(self._ampel, dauer)
+        self._waechter.bestaetigungen.bestaetigen(self._ampel, dauer)
 
     @callback
     def nachts_offline(self, normal: bool) -> None:
-        self._waechter.nachts_offline(self._ampel, normal=normal)
+        self._waechter.nacht.nachts_offline(self._ampel, normal=normal)
 
     @callback
     def wieder_melden(self) -> None:
-        self._waechter.wieder_melden(self._ampel)
+        self._waechter.bestaetigungen.wieder_melden(self._ampel)
 
     @property
     def native_value(self) -> str:
@@ -203,11 +204,11 @@ class AmpelSensor(SensorEntity):
         ampel, ergebnis = self._ampel, self._ampel.ergebnis
         attribute["meldung"] = meldung(ampel, self.hass.config.language)
         if ampel.lernt:
-            erlaubt = self._waechter.pruefzeit(ampel)
+            erlaubt = self._waechter.lernen.pruefzeit(ampel)
             # Angelernt und doch keine Zeit: Der Stillstand wird hier nicht geprüft
-            if erlaubt or self._waechter.lernt_noch(ampel.sub_id):
+            if erlaubt or self._waechter.lernen.lernt_noch(ampel.sub_id):
                 attribute["pruefzeit"] = erlaubt and erlaubt.total_seconds()
-        erwartet = self._waechter.meldezeit(ampel)
+        erwartet = self._waechter.lernen.meldezeit(ampel)
         if erwartet != ampel.regel.meldezeit:
             attribute["meldezeit_gelernt"] = erwartet.total_seconds()
         if ampel.key in self._waechter.nacht.grenzen:
@@ -216,7 +217,7 @@ class AmpelSensor(SensorEntity):
             attribute["ursache"] = ergebnis.ursache
         if ergebnis.grund is Grund.BEKANNT:
             attribute["bekannt_bis"] = ergebnis.bekannt_bis
-        if aktivitaet := self._waechter.aktivitaet.get(ampel.sub_id):
+        if aktivitaet := self._waechter.lernen.aktivitaet.get(ampel.sub_id):
             attribute["beobachtet_bis"] = aktivitaet.erneuert
         if ergebnis.status in (Status.GESTOERT, Status.AUSFALL) and ampel.eintrag_id:
             eintrag = self.hass.config_entries.async_get_entry(ampel.eintrag_id)
@@ -249,11 +250,11 @@ class BetriebSensor(SensorEntity):
 
     @property
     def native_value(self) -> str:
-        return self._waechter.betrieb(self._sub_id)
+        return self._waechter.lernen.betrieb(self._sub_id)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        aktivitaet = self._waechter.aktivitaet.get(self._sub_id)
+        aktivitaet = self._waechter.lernen.aktivitaet.get(self._sub_id)
         if aktivitaet is None:
             return {}
         tage = erneuern_tage(self._waechter.entry.subentries[self._sub_id].data)

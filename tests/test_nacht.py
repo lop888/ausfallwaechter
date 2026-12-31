@@ -44,10 +44,10 @@ async def nacht(hass, freezer, aus, an):
 async def test_nachfrage_und_antwort(hass, freezer, haus) -> None:
     w = haus.runtime_data
     await nacht(hass, freezer, "2030-12-27T16:00:00+01:00", "2030-12-28T08:45:00+01:00")
-    (frage,) = w.nachfragen()
+    (frage,) = w.nacht.nachfragen()
     assert frage["entity_id"] == "sensor.ampel_growatt"
     await dienst(hass, "nachts_offline", "sensor.ampel_growatt", normal=True)
-    assert w.nachfragen() == []
+    assert w.nacht.nachfragen() == []
     # Die nächste Nacht: blau statt rot, und danach keine neue Frage
     await bis(hass, freezer, "2030-12-28T16:05:00+01:00")
     await setzen(hass, "sensor.growatt", "unavailable")
@@ -109,7 +109,7 @@ async def test_trueber_tag_zieht_nach(hass, freezer, haus) -> None:
 )
 async def test_keine_frage(hass, freezer, haus, aus, an) -> None:
     await nacht(hass, freezer, aus, an)
-    assert haus.runtime_data.nachfragen() == []
+    assert haus.runtime_data.nacht.nachfragen() == []
 
 
 async def test_nein_heisst_nein(hass, freezer, haus) -> None:
@@ -117,7 +117,7 @@ async def test_nein_heisst_nein(hass, freezer, haus) -> None:
     await nacht(hass, freezer, "2030-12-27T16:00:00+01:00", "2030-12-28T08:45:00+01:00")
     await dienst(hass, "nachts_offline", "sensor.ampel_growatt", normal=False)
     await nacht(hass, freezer, "2030-12-28T16:00:00+01:00", "2030-12-29T08:45:00+01:00")
-    assert w.nachfragen() == []
+    assert w.nacht.nachfragen() == []
     assert w.verlauf.bericht()["ampeln"][0]["anzahl"] == 2
 
 

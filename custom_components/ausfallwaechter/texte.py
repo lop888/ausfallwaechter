@@ -8,9 +8,9 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
+from .ampel import Ampel
 from .const import ZWECK_ENTITAET, Status
 from .regeln import Grund
-from .waechter import Ampel
 
 # Je Sprache eine Datei. Home Assistant lädt Integrationen in einem eigenen Thread,
 # deshalb darf hier beim Import gelesen werden.

@@ -7,11 +7,19 @@ Dezember wie im Juni. Eingeschaltet wird die Nachtruhe nur nach einer Rückfrage
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from astral.sun import elevation
-from homeassistant.core import HomeAssistant
+from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.sun import get_astral_observer
+from homeassistant.util import dt as dt_util
+
+from .ampel import Ampel
+from .const import DOMAIN, PRUEF_ZEITFENSTER, Grund
+
+if TYPE_CHECKING:
+    from .waechter import Waechter
 
 DAUER = (timedelta(hours=2), timedelta(hours=20))
 MITTE = -3.0  # in der Mitte des Ausfalls muss es Nacht sein
@@ -24,8 +32,8 @@ VORGABE = 5.0  # ohne vorherige Beobachtung
 class Nacht:
     """Grenzen je Ampel, offene Fragen und was abgelehnt wurde."""
 
-    def __init__(self, hass: HomeAssistant) -> None:
-        self._hass = hass
+    def __init__(self, waechter: Waechter) -> None:
+        self._w = waechter
         self._jetzt: tuple[datetime | None, float] = (None, 0.0)
         self.grenzen: dict[str, float] = {}
         self.fragen: dict[str, dict[str, Any]] = {}
@@ -49,7 +57,7 @@ class Nacht:
         """Sonnenhöhe in Grad; für denselben Augenblick nur einmal gerechnet."""
         zeit = zeit.replace(second=0, microsecond=0)
         if self._jetzt[0] != zeit:
-            self._jetzt = (zeit, elevation(get_astral_observer(self._hass), zeit))
+            self._jetzt = (zeit, elevation(get_astral_observer(self._w.hass), zeit))
         return self._jetzt[1]
 
     def ruht(self, key: str, zeit: datetime) -> bool:
@@ -90,3 +98,52 @@ class Nacht:
         else:
             self.grenzen.pop(key, None)
             self._nein.add(key)
+
+    def ausfall_zu_ende(
+        self, ampel: Ampel, ausfall: dict[str, Any], jetzt: datetime
+    ) -> None:
+        """Aus dem Verlauf: Ein Ausfall ist vorbei oder ging in die Nacht über."""
+        if ausfall["grund"] not in (Grund.OFFLINE, Grund.UNBEKANNT, Grund.FEHLT):
+            return
+        # Für die Nacht zählt, wann das Gerät wirklich wegging, egal wer schuld war
+        weg_seit = ausfall.get("seit", ausfall["von"])
+        von = dt_util.parse_datetime(weg_seit, raise_on_error=True)
+        if ampel.key in self.grenzen:
+            abends = ampel.roh.grund is Grund.GEPLANT_OFFLINE
+            morgens = ampel.nacht_bis and von - ampel.nacht_bis < timedelta(minutes=1)
+            neu = (abends and self.nachziehen(ampel.key, von)) or (
+                morgens and self.nachziehen(ampel.key, jetzt)
+            )
+        else:
+            neu = PRUEF_ZEITFENSTER not in ampel.regel.pruefungen and (
+                self.ausfall_war(ampel.key, von, jetzt)
+            )
+        if neu:
+            self._w.spaeter_speichern()
+
+    @callback
+    def nachts_offline(self, ampel: Ampel, *, normal: bool) -> None:
+        """Antwort auf die Nachfrage, oder von Hand gesetzt."""
+        self.antwort(ampel.key, normal=normal)
+        ampel.nacht_bis = None
+        self._w.spaeter_speichern()
+        self._w.pruefen([ampel])
+        self._w.gesamt_melden()
+
+    @callback
+    def nachfragen(self) -> list[dict[str, Any]]:
+        """Ampeln, die über Nacht weg waren, für das Board."""
+        registry = er.async_get(self._w.hass)
+        erg = []
+        for key, frage in self.fragen.items():
+            entity_id = registry.async_get_entity_id("sensor", DOMAIN, key)
+            if entity_id:
+                erg.append(
+                    {
+                        "entity_id": entity_id,
+                        "name": self._w.ampeln[key].name,
+                        "von": frage["von"],
+                        "bis": frage["bis"],
+                    }
+                )
+        return sorted(erg, key=lambda f: f["name"].casefold())

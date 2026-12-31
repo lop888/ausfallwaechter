@@ -278,7 +278,7 @@ async def test_beim_lernen_zaehlt_nur_die_offene_zeit(hass, freezer) -> None:
     zeiten["unveraendert_seit"] = {"hours": 1}
     pruefungen = ["offline", "unveraendert", "zeitfenster"]
     await profil(hass, entry, ["sensor.x"], pruefungen, zeiten)
-    (aktivitaet,) = entry.runtime_data.aktivitaet.values()
+    (aktivitaet,) = entry.runtime_data.lernen.aktivitaet.values()
     await spaeter(hass, freezer, minutes=12)
     await setzen(hass, "sensor.x", "1")
     assert aktivitaet.pausen == {"sensor.x": 2 * 60}

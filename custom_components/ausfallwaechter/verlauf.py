@@ -15,11 +15,12 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from . import gespeichertes
+from .ampel import Ampel
 from .const import DOMAIN, Grund, Status
 from .lauf import NACHGEREGELT
 
 if TYPE_CHECKING:
-    from .waechter import Ampel, Waechter
+    from .waechter import Waechter
 
 TAGE = 30
 # Einer mehr als gezeigt: Im Herbst ist ein Tag wegen der Zeitumstellung länger
@@ -243,7 +244,7 @@ class Verlauf:
         for key, liste in self._ausfaelle.items():
             # Bis 0.6.3 begann ein Ausfall schon mit der Zeit als Folge. Solange er noch
             # läuft, ist bekannt, wann sie endete; bei abgeschlossenen nicht mehr
-            eigen_ab = self._w.eigen_ab(self._w.ampeln[key])
+            eigen_ab = self._w.stoerungen.eigen_ab(self._w.ampeln[key])
             if eigen_ab and liste[-1]["bis"] is None and "seit" not in liste[-1]:
                 von = liste[-1]["von"]
                 if _zeit(von) < eigen_ab:
@@ -306,7 +307,7 @@ class Verlauf:
 
     def notieren(self, ampel: Ampel, jetzt: datetime) -> None:
         """Beginn und Ende von Ausfällen und Pausen festhalten."""
-        lernt = self._w.lernt_noch(ampel.sub_id)
+        lernt = self._w.lernen.lernt_noch(ampel.sub_id)
         if self._wach:
             roh = ampel.roh
             # Was sich nicht prüfen ließ, wurde solange auch nicht überwacht
@@ -327,7 +328,7 @@ class Verlauf:
             liste[-1]["bis"] = ende.isoformat()
             if not self._wach:
                 self._w.lauf.beendet[ampel.key] = monotonic()
-            self._w.ausfall_zu_ende(ampel, liste[-1], ende)
+            self._w.nacht.ausfall_zu_ende(ampel, liste[-1], ende)
         else:
             return
         self._spaeter_sichern(jetzt)
@@ -372,7 +373,11 @@ class Verlauf:
         self._ausfaelle[ampel.key] = liste
         seit = ampel.roh.seit or jetzt
         # Davor war etwas anderes schuld, oder es wurde noch nicht überwacht
-        ab = (seit, self._w.eigen_ab(ampel), self._pausiert_bis(ampel.key, jetzt))
+        ab = (
+            seit,
+            self._w.stoerungen.eigen_ab(ampel),
+            self._pausiert_bis(ampel.key, jetzt),
+        )
         von = min(max(z for z in ab if z), jetzt)
         if liste and von < _strecken(liste[-1:], jetzt)[0][1] <= jetzt:
             # Derselbe Ausfall, er war nie vorbei: Beim Start stand kurz der alte Wert
@@ -392,7 +397,7 @@ class Verlauf:
     def _teilen(self, ampel: Ampel, lernt: bool, jetzt: datetime) -> None:
         """Mitten im Ausfall begann oder endete das Anlernen: Nur der Rest zählt."""
         alt = self._ausfaelle[ampel.key][-1]
-        aktivitaet = self._w.aktivitaet.get(ampel.sub_id)
+        aktivitaet = self._w.lernen.aktivitaet.get(ampel.sub_id)
         wechsel = min(self.heutig(aktivitaet.seit), jetzt) if aktivitaet else jetzt
         ab = max(wechsel, _zeit(alt["von"])).isoformat()
         neu = {"seit": alt["von"], **alt, "von": ab, "lernt": lernt}
@@ -703,7 +708,7 @@ class Verlauf:
                 liste = self._gueltige(self._ausfaelle.get(key, []), jetzt)
                 # Davor wurde nicht aufgezeichnet: nicht als „kein Ausfall“ ausgeben
                 seit = max(_zeit(self._seit), self._angelegt_am(sensor))
-                aktivitaet = self._w.aktivitaet.get(ampel.sub_id)
+                aktivitaet = self._w.lernen.aktivitaet.get(ampel.sub_id)
                 if aktivitaet and aktivitaet.angelernt:
                     seit = max(seit, aktivitaet.angelernt)
                 if len(liste) >= JE_AMPEL:
@@ -723,7 +728,7 @@ class Verlauf:
                 pausen, teilweise = self._ungeprueft(key, seit, jetzt)
                 achse[sensor.entity_id] = {
                     "name": ampel.name,
-                    "lernt": self._w.lernt_noch(ampel.sub_id),
+                    "lernt": self._w.lernen.lernt_noch(ampel.sub_id),
                     "seit": seit.isoformat(),
                     "tage": je_tag,
                     **_quote(rot, [*luecken, *pausen], grenzen, teilweise),

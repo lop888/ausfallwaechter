@@ -1605,7 +1605,7 @@ async def test_neustart_und_gelernt(hass, freezer, hass_storage, um, wann) -> No
     """
 
     def gelernt() -> dict[str, float]:
-        (aktivitaet,) = entry.runtime_data.aktivitaet.values()
+        (aktivitaet,) = entry.runtime_data.lernen.aktivitaet.values()
         return aktivitaet.gelernt
 
     entry = await einrichten(hass)

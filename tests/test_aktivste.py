@@ -138,7 +138,7 @@ async def test_ohne_wirkung(hass, freezer, shellys, mehr, seite2) -> None:  # no
     }
     f = await dialog(hass, entry, seite1, seite2)
     assert f["type"] == "create_entry"
-    assert entry.runtime_data.aktivitaet == {}
+    assert entry.runtime_data.lernen.aktivitaet == {}
     await bewegen(hass, "switch.dose_1a_relais", 4)
     await spaeter(hass, freezer, days=2)
     sub_id = next(iter(entry.subentries))

@@ -343,7 +343,7 @@ class ProfilFlow(ConfigSubentryFlow):
         if not self._bisher or entry.state is not ConfigEntryState.LOADED:
             return {}
         sub_id = self._get_reconfigure_subentry().subentry_id
-        return entry.runtime_data.gelernte_zeiten(sub_id)
+        return entry.runtime_data.lernen.gelernte_zeiten(sub_id)
 
     def _gelernt_text(self) -> str:
         return zeiten_text(self._gelernte_zeiten(), self.hass.config.language)
@@ -506,7 +506,7 @@ class ProfilFlow(ConfigSubentryFlow):
         if self.source == SOURCE_RECONFIGURE:
             entry = self._get_entry()
             if self._neu_anlernen and entry.state is ConfigEntryState.LOADED:
-                entry.runtime_data.neu_anlernen(
+                entry.runtime_data.lernen.neu_anlernen(
                     self._get_reconfigure_subentry().subentry_id
                 )
             return self.async_update_and_abort(

@@ -89,9 +89,9 @@ class ProfilSchalter(SwitchEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         daten = self._waechter.entry.subentries[self._sub_id].data
-        aktivitaet = self._waechter.aktivitaet.get(self._sub_id)
+        aktivitaet = self._waechter.lernen.aktivitaet.get(self._sub_id)
         return {
-            "betrieb": self._waechter.betrieb(self._sub_id),
+            "betrieb": self._waechter.lernen.betrieb(self._sub_id),
             "modus": daten.get(CONF_MODUS, MODUS_LERNEN),
             "meldezeit": dauer(daten.get(CONF_MELDEZEIT)).total_seconds(),
             "stillstand": dauer(daten.get(CONF_UNVERAENDERT)).total_seconds()
@@ -105,7 +105,7 @@ class ProfilSchalter(SwitchEntity):
 
     @callback
     def lernmodus(self, modus: str) -> None:
-        self._waechter.modus_setzen(self._sub_id, modus)
+        self._waechter.lernen.modus_setzen(self._sub_id, modus)
 
     @callback
     def zeiten(self, **angaben: timedelta) -> None:
@@ -125,7 +125,7 @@ class ProfilSchalter(SwitchEntity):
 
     @callback
     def neu_anlernen(self) -> None:
-        if not self._waechter.neu_anlernen(self._sub_id):
+        if not self._waechter.lernen.neu_anlernen(self._sub_id):
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="lernt_nicht"
             )

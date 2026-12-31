@@ -66,24 +66,24 @@ async def vorbereiten(hass, freezer, **weitere):
 
 async def test_aussetzer_abgewaehlt(hass, freezer) -> None:
     w, ampeln = await vorbereiten(hass, freezer, Auto={"aussetzer_lernen": False})
-    assert w.meldezeit(ampeln["Auto"]) == timedelta(minutes=5)
+    assert w.lernen.meldezeit(ampeln["Auto"]) == timedelta(minutes=5)
 
 
 async def test_manuell_bleibt_fest(hass, freezer) -> None:
     w, ampeln = await vorbereiten(
         hass, freezer, Auto={"aussetzer_lernen": True}, Fest={"modus": "manuell"}
     )
-    assert w.meldezeit(ampeln["Auto"]) == timedelta(minutes=15)
-    assert w.meldezeit(ampeln["Fest"]) == timedelta(minutes=5)
+    assert w.lernen.meldezeit(ampeln["Auto"]) == timedelta(minutes=15)
+    assert w.lernen.meldezeit(ampeln["Fest"]) == timedelta(minutes=5)
 
 
 async def test_neu_anlernen_bleibt_lokal(hass, freezer) -> None:
     w, ampeln = await vorbereiten(
         hass, freezer, A={"aussetzer_lernen": True}, B={"aussetzer_lernen": True}
     )
-    assert w.meldezeit(ampeln["B"]) == timedelta(minutes=15)
-    assert w.neu_anlernen(ampeln["A"].sub_id)
-    assert w.meldezeit(ampeln["B"]) == timedelta(minutes=15)
+    assert w.lernen.meldezeit(ampeln["B"]) == timedelta(minutes=15)
+    assert w.lernen.neu_anlernen(ampeln["A"].sub_id)
+    assert w.lernen.meldezeit(ampeln["B"]) == timedelta(minutes=15)
 
 
 async def test_uhrsprung_im_aussetzer(hass, freezer) -> None:
@@ -99,7 +99,7 @@ async def test_uhrsprung_im_aussetzer(hass, freezer) -> None:
     await setzen(hass, "sensor.x", "1")
     await spaeter(hass, freezer, hours=24)
     w = entry.runtime_data
-    assert w.meldezeit(next(iter(w.ampeln.values()))) == timedelta(minutes=15)
+    assert w.lernen.meldezeit(next(iter(w.ampeln.values()))) == timedelta(minutes=15)
 
 
 # --- Ein- und ausgeschaltet -----------------------------------------------------------
@@ -111,8 +111,8 @@ def stand(entry) -> dict[str, tuple[int, int | None]]:
     minute = timedelta(minutes=1)
     return {
         entry.subentries[a.sub_id].title: (
-            w.meldezeit(a) // minute,
-            zeit // minute if a.lernt and (zeit := w.pruefzeit(a)) else None,
+            w.lernen.meldezeit(a) // minute,
+            zeit // minute if a.lernt and (zeit := w.lernen.pruefzeit(a)) else None,
         )
         for a in w.ampeln.values()
     }
@@ -378,7 +378,7 @@ async def test_anzeiger_kommen_nacheinander(hass, freezer) -> None:
             await spaeter(hass, freezer, seconds=15)
             await zugleich(hass, "dose", "1", w)
         await spaeter(hass, freezer, minutes=30)
-    aktivitaet = entry.runtime_data.aktivitaet[sub.subentry_id]
+    aktivitaet = entry.runtime_data.lernen.aktivitaet[sub.subentry_id]
     assert aktivitaet.aussetzer == aktivitaet.weg_seit == {}
 
 
@@ -414,7 +414,7 @@ async def test_in_der_nachtruhe(hass, freezer, mitten) -> None:
         assert ampel(hass, "wr").attributes["grund"] == "geplant_offline"
         await zugleich(hass, "wr", "0", *"ba")
         await spaeter(hass, freezer, minutes=1)
-    aktivitaet = w.aktivitaet[sub.subentry_id]
+    aktivitaet = w.lernen.aktivitaet[sub.subentry_id]
     assert aktivitaet.aussetzer == aktivitaet.weg_seit == {}
 
 
@@ -424,7 +424,7 @@ async def test_nur_der_ersatz_ist_kurz_weg(hass, freezer) -> None:
     entry = await einrichten(hass)
     mehr = {"zweck": "geraet", "aktivste_erneuern": 3, "aussetzer_lernen": True}
     sub = await profil(hass, entry, ["sensor.dose_a"], **mehr)
-    gezaehlt = entry.runtime_data.aktivitaet[sub.subentry_id].aussetzer
+    gezaehlt = entry.runtime_data.lernen.aktivitaet[sub.subentry_id].aussetzer
     for wie in ("off", "on"):
         await schalten(hass, "profil_a", wie)
         await zugleich(hass, "dose", "unavailable", "b")
@@ -440,7 +440,7 @@ async def test_neustart_lehrt_nichts(hass, freezer, hass_storage) -> None:
     sub = await profil(hass, entry, ["sensor.x"], aussetzer_lernen=True)
 
     def gezaehlt() -> dict[str, list[float]]:
-        return entry.runtime_data.aktivitaet[sub.subentry_id].aussetzer
+        return entry.runtime_data.lernen.aktivitaet[sub.subentry_id].aussetzer
 
     for beginn in ("davor", "danach"):
         await neustart(hass, entry, hass_storage)
@@ -534,7 +534,7 @@ async def test_erst_weg_dann_unbekannt(hass, freezer) -> None:
     await setzen(hass, "sensor.x", "unknown")
     await spaeter(hass, freezer, minutes=20)
     await setzen(hass, "sensor.x", "1")
-    aktivitaet = entry.runtime_data.aktivitaet[sub.subentry_id]
+    aktivitaet = entry.runtime_data.lernen.aktivitaet[sub.subentry_id]
     assert aktivitaet.aussetzer == {"sensor.x": [10 * 60]}
 
 
@@ -575,7 +575,7 @@ async def test_uhr_verstellt(hass, freezer, um, wie) -> None:
     await spaeter(hass, freezer, minutes=5)
     if wie == "beim Wiederkommen":
         await verstellen(hass, freezer, entry, minutes=um)
-    gemessen = entry.runtime_data.aktivitaet[sub.subentry_id].aussetzer
+    gemessen = entry.runtime_data.lernen.aktivitaet[sub.subentry_id].aussetzer
     await setzen(hass, "sensor.x", "1")
     assert gemessen == {"sensor.x": [pytest.approx(600)]}
 
@@ -713,13 +713,13 @@ def bild(entry, titel: str) -> tuple[list, list]:
         (
             [e.rpartition("_")[2] for e in a.entitaeten],
             (a.ergebnis.status, a.ergebnis.grund, a.ergebnis.seit),
-            (a.ergebnis.meldung_ab, w.meldezeit(a), w.pruefzeit(a)),
+            (a.ergebnis.meldung_ab, w.lernen.meldezeit(a), w.lernen.pruefzeit(a)),
             (w.verlauf._ausfaelle.get(a.key), w.verlauf._pausen.get(a.key)),
         )
         for a in w.ampeln.values()
         if a.sub_id == sub_id
     ]
-    if (x := w.aktivitaet.get(sub_id)) is None:
+    if (x := w.lernen.aktivitaet.get(sub_id)) is None:
         return ampeln, []
     merklisten = (x.zahlen, x.pausen, x.aussetzer, x.weg_seit, x.gelernt, x.ueblich)
     return ampeln, [x.phase, x.seit, *map(kurz, merklisten)]

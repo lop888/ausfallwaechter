@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.6.12
+
+- Nur der Code ist neu geordnet, am Verhalten ändert sich nichts. `waechter.py` war auf über 1.500 Zeilen gewachsen und
+  ist jetzt nach Themen aufgeteilt: Störungen, Lernen, Abhängigkeiten, Geräte und Bestätigungen haben jeweils ihre
+  eigene Datei. Was wo steht, zeigt die [README](README.md#entwicklung-und-tests)
+- Entitäten, Einstellungen, Gelerntes und Verlauf bleiben, wie sie sind
+
 ## 0.6.11
 
 - Geht beim Prüfen einer Ampel etwas schief, wird nur noch sie gelb: „lässt sich nicht prüfen, Näheres steht im Log“.

@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from custom_components.ausfallwaechter import lauf, verlauf, waechter
+from custom_components.ausfallwaechter import lauf, lernen, verlauf
 
 
 @pytest.fixture(autouse=True)
@@ -23,7 +23,7 @@ class Verstellt:
 def _monotonic_verstellt_niemand(monkeypatch) -> None:
     """Freezegun bewegt mit der Uhr auch monotonic(). Das kommt hier wieder heraus."""
     monkeypatch.setattr(Verstellt, "um", 0.0)
-    for modul in (lauf, verlauf, waechter):
+    for modul in (lauf, lernen, verlauf):
         monkeypatch.setattr(modul, "monotonic", lambda: time.monotonic() - Verstellt.um)
 
 
@@ -56,6 +56,6 @@ def _schon_angelernt(request, monkeypatch) -> None:
     """Die meisten Tests prüfen das Melden, das es erst nach dem Anlernen gibt."""
     if "anlernen" not in request.keywords:
         monkeypatch.setattr(
-            "custom_components.ausfallwaechter.waechter.Waechter.lernt_noch",
+            "custom_components.ausfallwaechter.lernen.Lernen.lernt_noch",
             lambda *_: False,
         )

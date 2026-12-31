@@ -19,6 +19,8 @@ _LOGGER = logging.getLogger(__name__)
 
 UNLESBAR = ".unlesbar"
 WEG = object()  # passt nicht und fällt weg
+# Was ein Profil je Entität beobachtet und daraus gelernt hat; so steht es im Speicher
+JE_ENTITAET = ("zahlen", "pausen", "aussetzer", "gelernt", "ueblich")
 
 type Form = Callable[[Any], Any]
 
@@ -205,6 +207,25 @@ async def lesen(
     )
     await beiseite.async_save(roh)
     return {} if daten is WEG else daten
+
+
+def umbenennen(daten: dict[str, Any], namen: dict[str, str]) -> None:
+    """Entitäten heißen jetzt anders: überall eintragen, wo etwas zu ihnen steht."""
+
+    def neu(alt: dict[str, Any], feld: str) -> dict[str, Any]:
+        return {namen.get(e, e): wert for e, wert in alt.get(feld, {}).items()}
+
+    for feld in ("gelernt", "aussetzer"):
+        daten[feld] = neu(daten, feld)
+    for aktivitaet in daten.get("aktivitaet", {}).values():
+        for feld in aktivitaet.keys() & set(JE_ENTITAET):
+            aktivitaet[feld] = neu(aktivitaet, feld)
+    for feld in ("stoerungen", "einheiten"):
+        je_ampel = {}
+        for key, wert in daten.get(feld, {}).items():
+            ampel, _, entity_id = key.rpartition("|")
+            je_ampel[f"{ampel}|{namen.get(entity_id, entity_id)}"] = wert
+        daten[feld] = je_ampel
 
 
 async def entfernen(hass: HomeAssistant, speicher: Store[dict[str, Any]]) -> None:

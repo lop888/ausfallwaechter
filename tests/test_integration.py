@@ -18,6 +18,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
+from custom_components.ausfallwaechter.geraeteverwaltung import Geraeteverwaltung
 from custom_components.ausfallwaechter.lauf import LAUF
 from custom_components.ausfallwaechter.waechter import Waechter
 
@@ -369,7 +370,8 @@ async def test_umbenennen_waehrend_des_ladens(hass, fremd, monkeypatch, wann) ->
             for _ in range(5):  # Die Meldung geht raus, solange keiner zuhört
                 await asyncio.sleep(0)
 
-    vorbereiten, aufbauen = Waechter.async_vorbereiten, Waechter._aufbauen
+    vorbereiten = Waechter.async_vorbereiten
+    aufbauen = Geraeteverwaltung.aufbauen
 
     async def laden(self) -> None:
         if wann == "davor":
@@ -378,13 +380,13 @@ async def test_umbenennen_waehrend_des_ladens(hass, fremd, monkeypatch, wann) ->
         if wann == "danach":
             await zweite()
 
-    async def bauen(self, sub) -> None:
+    async def bauen(self, sub):
         if wann == "mittendrin":
             await zweite()
-        await aufbauen(self, sub)
+        return await aufbauen(self, sub)
 
     monkeypatch.setattr(Waechter, "async_vorbereiten", laden)
-    monkeypatch.setattr(Waechter, "_aufbauen", bauen)
+    monkeypatch.setattr(Geraeteverwaltung, "aufbauen", bauen)
     umbenennen(hass, "sensor.dach_a", "sensor.neu_a")
     await hass.async_block_till_done()
     assert not offen
@@ -402,7 +404,7 @@ async def test_umbenannt_waehrend_die_integration_aus_war(hass, freezer, fremd) 
     sub = await profil(
         hass, entry, ["sensor.dach_a", "sensor.dach_b"], aussetzer_lernen=True
     )
-    aktivitaet = entry.runtime_data.aktivitaet[sub.subentry_id]
+    aktivitaet = entry.runtime_data.lernen.aktivitaet[sub.subentry_id]
     aktivitaet.ueblich["sensor.dach_a"] = 1234.0
     for _ in range(3):
         await setzen(hass, "sensor.dach_a", "unavailable")
@@ -420,7 +422,7 @@ async def test_umbenannt_waehrend_die_integration_aus_war(hass, freezer, fremd) 
         "sensor.dach_b",
         "sensor.dach_a",
     ]
-    aktivitaet = entry.runtime_data.aktivitaet[sub.subentry_id]
+    aktivitaet = entry.runtime_data.lernen.aktivitaet[sub.subentry_id]
     assert aktivitaet.ueblich == {"sensor.dach_b": 1234.0}
     assert aktivitaet.aussetzer == {"sensor.dach_b": gezaehlt}
 

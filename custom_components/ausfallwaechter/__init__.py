@@ -23,7 +23,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: AusfallwaechterEntry) ->
     waechter.async_starten()
     await board.async_zeigen(hass, entry.options.get(CONF_BOARD, BOARD_SEITE))
     entry.async_on_unload(entry.add_update_listener(_geaendert))
-    if waechter.veraltet:
+    if waechter.geraete.veraltet:
         waechter.neu_laden()
     return True
 

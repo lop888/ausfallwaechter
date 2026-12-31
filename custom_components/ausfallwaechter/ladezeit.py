@@ -16,6 +16,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from . import gespeichertes
+from .ampel import Ampel
 from .const import DOMAIN, Grund
 
 if TYPE_CHECKING:
@@ -73,6 +74,15 @@ class Ladezeiten:
         lauf = self._w.lauf
         return lauf.beginn is not None and not lauf.gemessen
 
+    def messen(self, ampeln: list[Ampel], jetzt: datetime) -> bool:
+        """Bei jeder Prüfung. True heißt: Eben ist die Messung fertig geworden."""
+        if not self.misst:
+            return False
+        for ampel in ampeln:
+            for entity_id in ampel.entitaeten:
+                self.erfassen(entity_id, self._w.hass.states.get(entity_id))
+        return self.pruefen(jetzt)
+
     def erfassen(self, entity_id: str, state: State | None) -> None:
         """Den ersten gültigen Zustand einer Entität festhalten."""
         lauf = self._w.lauf
@@ -113,9 +123,25 @@ class Ladezeiten:
         beginn = self._w.lauf.beginn
         assert beginn is not None
         return [
-            self._w.nicht_bewertet(ampel, entity_id, beginn)
+            self._nicht_bewertet(ampel, entity_id, beginn)
             for ampel in self._w.je_entitaet[entity_id]
         ]
+
+    def _nicht_bewertet(
+        self, ampel: Ampel, entity_id: str, beginn: datetime
+    ) -> Grund | None:
+        """Warum eine Entität bei den Ladezeiten dieses Starts nicht zählt."""
+        if ampel.sub_id in self._w.aus:
+            return Grund.AUSGESCHALTET
+        if not ampel.ladezeit:
+            return Grund.NICHT_BEWERTET
+        if self._w.geraete.deaktiviert(entity_id):
+            return Grund.DEAKTIVIERT
+        if not ampel.regel.fenster(beginn)[0]:
+            return Grund.AUSSERHALB
+        if self._w.nacht.ruht(ampel.key, beginn):
+            return Grund.GEPLANT_OFFLINE
+        return None
 
     def abbrechen(self) -> None:
         """Home Assistant endet: festhalten, was bis dahin gemessen ist."""
@@ -136,7 +162,7 @@ class Ladezeiten:
         baum: dict[str, dict[str, Any]] = {}
         ausgenommen = []
         for entity_id in self._w.je_entitaet:
-            info = self._w.info[entity_id]
+            info = self._w.geraete.info[entity_id]
             wert = {
                 "entity_id": entity_id,
                 "name": info.name,

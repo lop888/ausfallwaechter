@@ -15,7 +15,7 @@ async def test_500_entitaeten(hass) -> None:
     await profil(hass, entry, ziele, ["offline", "bereich"], {"wert_min": 0})
     waechter = entry.runtime_data
     beginn = time.perf_counter()
-    waechter._alle_pruefen()
+    waechter.alle_pruefen()
     takt = time.perf_counter() - beginn
     beginn = time.perf_counter()
     for n in range(5000):

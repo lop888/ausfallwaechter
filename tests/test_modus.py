@@ -32,7 +32,7 @@ async def test_manuell_uebernimmt_gelerntes(hass, freezer) -> None:
         "seconds": 0,
     }
     assert daten(entry)["meldezeit"]["minutes"] == 15
-    assert entry.runtime_data.aktivitaet == {}
+    assert entry.runtime_data.lernen.aktivitaet == {}
     s = hass.states.get(SCHALTER)
     assert (s.attributes["modus"], s.attributes["lernt"]) == ("manuell", None)
     await setzen(hass, "sensor.x", "neu")
@@ -97,7 +97,7 @@ async def test_manuell_im_dialog(hass) -> None:
     )
     assert f["type"] == "create_entry"
     await hass.async_block_till_done()
-    assert entry.runtime_data.aktivitaet == {}
+    assert entry.runtime_data.lernen.aktivitaet == {}
 
 
 async def test_neu_anlernen_im_dialog(hass, freezer) -> None:

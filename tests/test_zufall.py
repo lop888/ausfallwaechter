@@ -8,7 +8,7 @@ from datetime import timedelta
 import pytest
 from homeassistant.util import dt as dt_util
 
-from custom_components.ausfallwaechter.waechter import Waechter
+from custom_components.ausfallwaechter.lernen import Lernen
 
 from .test_erweitert import dienst, key, netz  # noqa: F401
 from .test_integration import (
@@ -306,7 +306,7 @@ async def test_zufall_lernen(hass, freezer, monkeypatch, saat) -> None:
     Gemeldet wird davon unabhängig fünf Minuten nach dem wirklichen Beginn.
     """
     # Angelernte Aussetzer würden die Meldezeit verlängern, darum geht es hier nicht
-    monkeypatch.setattr(Waechter, "meldezeit", lambda _, ampel: ampel.regel.meldezeit)
+    monkeypatch.setattr(Lernen, "meldezeit", lambda _, ampel: ampel.regel.meldezeit)
     freezer.move_to("2030-01-01 12:00:00+00:00")
     zufall = random.Random(saat)
     schalter = "switch.ampel_profil_a"
