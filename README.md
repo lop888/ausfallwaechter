@@ -472,6 +472,11 @@ Anthropic) geschrieben**; Idee, Anforderungen und Entscheidungen kamen vom Autor
 
 Es ist kein offizielles Produkt von Home Assistant. Nutzung auf eigene Verantwortung.
 
+### Mitwirkende
+
+- [lop888](https://github.com/lop888) – Idee, Anforderungen, Entscheidungen und Tests im echten Betrieb
+- [Claude](https://claude.ai) (KI-Assistent von Anthropic) – Code, Tests und Dokumentation
+
 ## English summary
 
 **Ausfallwächter** (German for “outage guard”) is a Home Assistant custom
