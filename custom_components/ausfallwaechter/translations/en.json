@@ -7,12 +7,14 @@
         "data": {
           "anlaufzeit": "Settling time after startup",
           "board": "Board",
-          "neu_laden_knopf": "“Reload” button on the board"
+          "neu_laden_knopf": "“Reload” button on the board",
+          "nur_admin": "Times and learning for administrators only"
         },
         "data_description": {
           "anlaufzeit": "No outages are reported for this long after Home Assistant has started, so that all integrations can load.",
           "board": "Shows all lights and the loading times. The card is called custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "Shows a button on red and yellow lights that reloads the integration behind them. Ausfallwächter never reloads anything by itself."
+          "neu_laden_knopf": "Shows a button on red and yellow lights that reloads the integration behind them. Ausfallwächter never reloads anything by itself.",
+          "nur_admin": "Locks learning mode, times, “Learn again”, turning profiles on and off and the question about the night for other users. “I know already” still works for everyone, and so do automations."
         }
       }
     },
@@ -27,12 +29,14 @@
         "data": {
           "anlaufzeit": "Settling time after startup",
           "board": "Board",
-          "neu_laden_knopf": "“Reload” button on the board"
+          "neu_laden_knopf": "“Reload” button on the board",
+          "nur_admin": "Times and learning for administrators only"
         },
         "data_description": {
           "anlaufzeit": "No outages are reported for this long after Home Assistant has started, so that all integrations can load.",
           "board": "Shows all lights and the loading times. The card is called custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "Shows a button on red and yellow lights that reloads the integration behind them. Ausfallwächter never reloads anything by itself."
+          "neu_laden_knopf": "Shows a button on red and yellow lights that reloads the integration behind them. Ausfallwächter never reloads anything by itself.",
+          "nur_admin": "Locks learning mode, times, “Learn again”, turning profiles on and off and the question about the night for other users. “I know already” still works for everyone, and so do automations."
         }
       }
     }
@@ -169,7 +173,8 @@
       },
       "abort": {
         "reconfigure_successful": "Profile saved.",
-        "keine_integration": "There is no integration with entities yet."
+        "keine_integration": "There is no integration with entities yet.",
+        "profil_weg": "This profile no longer exists."
       }
     }
   },

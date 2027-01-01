@@ -26,6 +26,7 @@ MITTE = -3.0  # in der Mitte des Ausfalls muss es Nacht sein
 RAND = 8.0  # höher steht die Sonne an den Rändern einer Nacht nicht
 RESERVE = 1.0
 NACHZIEHEN = 4.0  # so weit darf ein trüber Tag die Grenze auf einmal verschieben
+HOECHSTENS = RAND + RESERVE  # sonst wäre im Winter irgendwann der ganze Tag Nacht
 VORGABE = 5.0  # ohne vorherige Beobachtung
 
 
@@ -41,7 +42,9 @@ class Nacht:
 
     def laden(self, daten: dict[str, Any], gueltig: set[str]) -> None:
         self.grenzen = {
-            k: v for k, v in daten.get("grenzen", {}).items() if k in gueltig
+            k: min(v, HOECHSTENS)
+            for k, v in daten.get("grenzen", {}).items()
+            if k in gueltig
         }
         self.fragen = {k: v for k, v in daten.get("fragen", {}).items() if k in gueltig}
         self._nein = set(daten.get("nein", [])) & gueltig
@@ -85,8 +88,9 @@ class Nacht:
         grenze, hoehe = self.grenzen[key], self.hoehe(zeit)
         if not grenze <= hoehe <= grenze + NACHZIEHEN:
             return False
-        self.grenzen[key] = round(hoehe + RESERVE, 1)
-        return True
+        neu = min(round(hoehe + RESERVE, 1), HOECHSTENS)
+        self.grenzen[key] = max(grenze, neu)
+        return neu > grenze
 
     def antwort(self, key: str, *, normal: bool) -> None:
         frage = self.fragen.pop(key, None)
@@ -109,8 +113,16 @@ class Nacht:
         weg_seit = ausfall.get("seit", ausfall["von"])
         von = dt_util.parse_datetime(weg_seit, raise_on_error=True)
         if ampel.key in self.grenzen:
-            abends = ampel.roh.grund is Grund.GEPLANT_OFFLINE
-            morgens = ampel.nacht_bis and von - ampel.nacht_bis < timedelta(minutes=1)
+            # Stand die Sonne dazwischen höher, war das Gerät über Mittag weg
+            mitte = self.hoehe(von + (jetzt - von) / 2)
+            abends = ampel.roh.grund is Grund.GEPLANT_OFFLINE and mitte <= self.hoehe(
+                von
+            )
+            morgens = (
+                ampel.nacht_bis
+                and von - ampel.nacht_bis < timedelta(minutes=1)
+                and mitte <= self.hoehe(jetzt)
+            )
             neu = (abends and self.nachziehen(ampel.key, von)) or (
                 morgens and self.nachziehen(ampel.key, jetzt)
             )

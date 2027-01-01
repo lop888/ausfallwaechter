@@ -18,7 +18,7 @@ from homeassistant.loader import async_get_integration
 from homeassistant.util.hass_dict import HassKey
 
 from .auswahl import integrationsname
-from .const import BOARD_AUS, BOARD_SEITE, CONF_KNOPF, DOMAIN
+from .const import BOARD_AUS, BOARD_SEITE, CONF_KNOPF, CONF_NUR_ADMIN, DOMAIN
 from .waechter import Waechter
 
 SEITE = "ausfallwaechter"  # Adresse der Seite
@@ -130,6 +130,8 @@ async def ws_board(
             "nachfragen": waechter.nacht.nachfragen(),
             "ohne_profil": await waechter.geraete.ohne_profil(),
             "neu_laden": waechter.entry.options.get(CONF_KNOPF, True),
+            "gesperrt": waechter.entry.options.get(CONF_NUR_ADMIN, False)
+            and not connection.user.is_admin,
         },
     )
 

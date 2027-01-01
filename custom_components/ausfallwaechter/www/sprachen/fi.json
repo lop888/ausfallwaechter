@@ -134,5 +134,7 @@
   "Hidden: {0}": "Piilotettuja: {0}",
   "Everything is learning.": "Kaikki on oppimassa.",
   "To start learning: Settings → Devices & services → Ausfallwächter → Add profile.": "Aloita oppiminen: Asetukset → Laitteet ja palvelut → Ausfallwächter → Lisää profiili.",
-  "{0} without alarm": "{0} ilman hälytystä"
+  "{0} without alarm": "{0} ilman hälytystä",
+  "Not connected": "Ei yhteyttä",
+  "Ausfallwächter is not ready yet": "Ausfallwächter ei ole vielä valmis"
 }

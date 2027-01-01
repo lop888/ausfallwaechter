@@ -7,12 +7,14 @@
         "data": {
           "anlaufzeit": "Timp de stabilizare după pornire",
           "board": "Panou",
-          "neu_laden_knopf": "Butonul „Reîncarcă” pe panou"
+          "neu_laden_knopf": "Butonul „Reîncarcă” pe panou",
+          "nur_admin": "Timpi și învățare doar pentru administratori"
         },
         "data_description": {
           "anlaufzeit": "În acest interval după pornirea Home Assistant nu se raportează defecțiuni, pentru ca toate integrările să se poată încărca.",
           "board": "Arată toate semafoarele și timpii de încărcare. Cardul se numește custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "Arată la semafoarele roșii și galbene un buton care reîncarcă integrarea respectivă. Ausfallwächter nu reîncarcă niciodată nimic singur."
+          "neu_laden_knopf": "Arată la semafoarele roșii și galbene un buton care reîncarcă integrarea respectivă. Ausfallwächter nu reîncarcă niciodată nimic singur.",
+          "nur_admin": "Blochează pentru ceilalți utilizatori modul de învățare, timpii, reînvățarea, pornirea și oprirea profilurilor și întrebarea despre noapte. Confirmarea unei defecțiuni cunoscute rămâne posibilă pentru toți, iar automatizările funcționează și ele."
         }
       }
     },
@@ -27,12 +29,14 @@
         "data": {
           "anlaufzeit": "Timp de stabilizare după pornire",
           "board": "Panou",
-          "neu_laden_knopf": "Butonul „Reîncarcă” pe panou"
+          "neu_laden_knopf": "Butonul „Reîncarcă” pe panou",
+          "nur_admin": "Timpi și învățare doar pentru administratori"
         },
         "data_description": {
           "anlaufzeit": "În acest interval după pornirea Home Assistant nu se raportează defecțiuni, pentru ca toate integrările să se poată încărca.",
           "board": "Arată toate semafoarele și timpii de încărcare. Cardul se numește custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "Arată la semafoarele roșii și galbene un buton care reîncarcă integrarea respectivă. Ausfallwächter nu reîncarcă niciodată nimic singur."
+          "neu_laden_knopf": "Arată la semafoarele roșii și galbene un buton care reîncarcă integrarea respectivă. Ausfallwächter nu reîncarcă niciodată nimic singur.",
+          "nur_admin": "Blochează pentru ceilalți utilizatori modul de învățare, timpii, reînvățarea, pornirea și oprirea profilurilor și întrebarea despre noapte. Confirmarea unei defecțiuni cunoscute rămâne posibilă pentru toți, iar automatizările funcționează și ele."
         }
       }
     }
@@ -169,7 +173,8 @@
       },
       "abort": {
         "reconfigure_successful": "Profil salvat.",
-        "keine_integration": "Încă nu există nicio integrare cu entități."
+        "keine_integration": "Încă nu există nicio integrare cu entități.",
+        "profil_weg": "Acest profil nu mai există."
       }
     }
   },

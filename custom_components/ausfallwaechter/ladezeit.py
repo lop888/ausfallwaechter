@@ -93,7 +93,9 @@ class Ladezeiten:
         ):
             return
         assert lauf.beginn is not None
-        dauer = (state.last_changed - lauf.beginn).total_seconds()
+        # Ging die Uhr bis eben vor, käme der Wert sonst aus der Zukunft
+        da = min(state.last_changed, dt_util.utcnow())
+        dauer = (da - lauf.beginn).total_seconds()
         lauf.erste[entity_id] = round(max(dauer, 0), 1)
 
     def pruefen(self, jetzt: datetime) -> bool:

@@ -134,5 +134,7 @@
   "Hidden: {0}": "Κρυφά: {0}",
   "Everything is learning.": "Όλα είναι σε εκμάθηση.",
   "To start learning: Settings → Devices & services → Ausfallwächter → Add profile.": "Για εκμάθηση: Ρυθμίσεις → Συσκευές και υπηρεσίες → Ausfallwächter → Προσθήκη προφίλ.",
-  "{0} without alarm": "{0} χωρίς συναγερμό"
+  "{0} without alarm": "{0} χωρίς συναγερμό",
+  "Not connected": "Χωρίς σύνδεση",
+  "Ausfallwächter is not ready yet": "Το Ausfallwächter δεν είναι ακόμη έτοιμο"
 }

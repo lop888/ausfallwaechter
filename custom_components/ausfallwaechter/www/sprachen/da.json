@@ -134,5 +134,7 @@
   "Hidden: {0}": "Skjulte: {0}",
   "Everything is learning.": "Alt bliver lært.",
   "To start learning: Settings → Devices & services → Ausfallwächter → Add profile.": "Start læring under Indstillinger → Enheder og tjenester → Ausfallwächter → Tilføj profil.",
-  "{0} without alarm": "{0} uden alarm"
+  "{0} without alarm": "{0} uden alarm",
+  "Not connected": "Ingen forbindelse",
+  "Ausfallwächter is not ready yet": "Ausfallwächter er ikke klar endnu"
 }

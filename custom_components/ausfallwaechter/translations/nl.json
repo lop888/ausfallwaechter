@@ -7,12 +7,14 @@
         "data": {
           "anlaufzeit": "Aanlooptijd na het opstarten",
           "board": "Bord",
-          "neu_laden_knopf": "Knop “Opnieuw laden” op het bord"
+          "neu_laden_knopf": "Knop “Opnieuw laden” op het bord",
+          "nur_admin": "Tijden en leren alleen voor beheerders"
         },
         "data_description": {
           "anlaufzeit": "Zo lang na de start van Home Assistant worden geen storingen gemeld, zodat alle integraties kunnen laden.",
           "board": "Toont alle lampjes en de laadtijden. De kaart heet custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "Toont bij rode en gele lampjes een knop die de bijbehorende integratie opnieuw laadt. Ausfallwächter laadt nooit uit zichzelf iets opnieuw."
+          "neu_laden_knopf": "Toont bij rode en gele lampjes een knop die de bijbehorende integratie opnieuw laadt. Ausfallwächter laadt nooit uit zichzelf iets opnieuw.",
+          "nur_admin": "Vergrendelt voor andere gebruikers de leermodus, de tijden, opnieuw leren, het in- en uitschakelen van profielen en de vraag over de nacht. Een bekende storing bevestigen kan iedereen nog steeds, en automatiseringen werken ook."
         }
       }
     },
@@ -27,12 +29,14 @@
         "data": {
           "anlaufzeit": "Aanlooptijd na het opstarten",
           "board": "Bord",
-          "neu_laden_knopf": "Knop “Opnieuw laden” op het bord"
+          "neu_laden_knopf": "Knop “Opnieuw laden” op het bord",
+          "nur_admin": "Tijden en leren alleen voor beheerders"
         },
         "data_description": {
           "anlaufzeit": "Zo lang na de start van Home Assistant worden geen storingen gemeld, zodat alle integraties kunnen laden.",
           "board": "Toont alle lampjes en de laadtijden. De kaart heet custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "Toont bij rode en gele lampjes een knop die de bijbehorende integratie opnieuw laadt. Ausfallwächter laadt nooit uit zichzelf iets opnieuw."
+          "neu_laden_knopf": "Toont bij rode en gele lampjes een knop die de bijbehorende integratie opnieuw laadt. Ausfallwächter laadt nooit uit zichzelf iets opnieuw.",
+          "nur_admin": "Vergrendelt voor andere gebruikers de leermodus, de tijden, opnieuw leren, het in- en uitschakelen van profielen en de vraag over de nacht. Een bekende storing bevestigen kan iedereen nog steeds, en automatiseringen werken ook."
         }
       }
     }
@@ -169,7 +173,8 @@
       },
       "abort": {
         "reconfigure_successful": "Profiel opgeslagen.",
-        "keine_integration": "Er is nog geen integratie met entiteiten."
+        "keine_integration": "Er is nog geen integratie met entiteiten.",
+        "profil_weg": "Dit profiel bestaat niet meer."
       }
     }
   },

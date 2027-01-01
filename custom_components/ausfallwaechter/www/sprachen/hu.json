@@ -134,5 +134,7 @@
   "Hidden: {0}": "Elrejtve: {0}",
   "Everything is learning.": "Minden tanulás alatt áll.",
   "To start learning: Settings → Devices & services → Ausfallwächter → Add profile.": "Tanulás indítása: Beállítások → Eszközök és szolgáltatások → Ausfallwächter → Profil hozzáadása.",
-  "{0} without alarm": "{0} riasztás nélkül"
+  "{0} without alarm": "{0} riasztás nélkül",
+  "Not connected": "Nincs kapcsolat",
+  "Ausfallwächter is not ready yet": "Az Ausfallwächter még nem áll készen"
 }

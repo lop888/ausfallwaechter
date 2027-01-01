@@ -7,12 +7,14 @@
         "data": {
           "anlaufzeit": "Innkjøringstid etter oppstart",
           "board": "Tavle",
-          "neu_laden_knopf": "Knappen «Last inn på nytt» på tavlen"
+          "neu_laden_knopf": "Knappen «Last inn på nytt» på tavlen",
+          "nur_admin": "Tider og læring bare for administratorer"
         },
         "data_description": {
           "anlaufzeit": "Så lenge etter at Home Assistant har startet, meldes ingen utfall, slik at alle integrasjoner rekker å laste.",
           "board": "Viser alle lamper og lastetidene. Kortet heter custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "Viser en knapp ved røde og gule lamper som laster integrasjonen bak på nytt. Ausfallwächter laster aldri noe på nytt av seg selv."
+          "neu_laden_knopf": "Viser en knapp ved røde og gule lamper som laster integrasjonen bak på nytt. Ausfallwächter laster aldri noe på nytt av seg selv.",
+          "nur_admin": "Låser læringsmodus, tider, ny læring, av- og påslag av profiler og spørsmålet om natten for andre brukere. Bekreftelse av kjente utfall virker fortsatt for alle, og det gjør automasjoner også."
         }
       }
     },
@@ -27,12 +29,14 @@
         "data": {
           "anlaufzeit": "Innkjøringstid etter oppstart",
           "board": "Tavle",
-          "neu_laden_knopf": "Knappen «Last inn på nytt» på tavlen"
+          "neu_laden_knopf": "Knappen «Last inn på nytt» på tavlen",
+          "nur_admin": "Tider og læring bare for administratorer"
         },
         "data_description": {
           "anlaufzeit": "Så lenge etter at Home Assistant har startet, meldes ingen utfall, slik at alle integrasjoner rekker å laste.",
           "board": "Viser alle lamper og lastetidene. Kortet heter custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "Viser en knapp ved røde og gule lamper som laster integrasjonen bak på nytt. Ausfallwächter laster aldri noe på nytt av seg selv."
+          "neu_laden_knopf": "Viser en knapp ved røde og gule lamper som laster integrasjonen bak på nytt. Ausfallwächter laster aldri noe på nytt av seg selv.",
+          "nur_admin": "Låser læringsmodus, tider, ny læring, av- og påslag av profiler og spørsmålet om natten for andre brukere. Bekreftelse av kjente utfall virker fortsatt for alle, og det gjør automasjoner også."
         }
       }
     }
@@ -169,7 +173,8 @@
       },
       "abort": {
         "reconfigure_successful": "Profilen er lagret.",
-        "keine_integration": "Det finnes ennå ingen integrasjon med entiteter."
+        "keine_integration": "Det finnes ennå ingen integrasjon med entiteter.",
+        "profil_weg": "Denne profilen finnes ikke lenger."
       }
     }
   },

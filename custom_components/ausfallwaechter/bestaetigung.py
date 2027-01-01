@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Container
+from collections.abc import Callable, Container
 from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
@@ -35,12 +35,19 @@ class Bestaetigungen:
     def daten(self) -> dict[str, str]:
         return {k: b.isoformat() if b else "" for k, b in self.bekannt.items()}
 
+    def uhr_verstellt(self, neu: Callable[[datetime], datetime]) -> None:
+        self.bekannt = {k: bis and neu(bis) for k, bis in self.bekannt.items()}
+
     def bestaetigt(self, ampel: Ampel, jetzt: datetime, bereit: bool) -> Ergebnis:
         """Der Stand der Ampel: blau statt gelb oder rot, solange es bekannt ist."""
         if ampel.key not in self.bekannt:
             return ampel.roh
         bis = self.bekannt[ampel.key]
-        erholt = ampel.roh.status is Status.OK and bereit
+        erholt = ampel.roh.status is Status.OK
+        if ampel.roh.grund in (Grund.AUSSERHALB, Grund.AUSGESCHALTET):
+            # Gemeldet wird gerade nichts, aber behoben ist es trotzdem
+            erholt = self._w.laeuft_wieder(ampel, jetzt)
+        erholt = erholt and bereit
         if erholt or (bis and jetzt >= bis):
             del self.bekannt[ampel.key]
             self._w.spaeter_speichern()

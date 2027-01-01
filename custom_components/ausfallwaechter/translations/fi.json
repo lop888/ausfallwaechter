@@ -7,12 +7,14 @@
         "data": {
           "anlaufzeit": "Tasaantumisaika käynnistyksen jälkeen",
           "board": "Taulu",
-          "neu_laden_knopf": "”Lataa uudelleen” -painike taulussa"
+          "neu_laden_knopf": "”Lataa uudelleen” -painike taulussa",
+          "nur_admin": "Ajat ja oppiminen vain ylläpitäjille"
         },
         "data_description": {
           "anlaufzeit": "Näin kauan Home Assistantin käynnistymisen jälkeen katkoksista ei ilmoiteta, jotta kaikki integraatiot ehtivät latautua.",
           "board": "Näyttää kaikki valot ja latausajat. Kortin nimi on custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "Näyttää punaisissa ja keltaisissa valoissa painikkeen, joka lataa niiden integraation uudelleen. Ausfallwächter ei koskaan lataa mitään uudelleen itsestään."
+          "neu_laden_knopf": "Näyttää punaisissa ja keltaisissa valoissa painikkeen, joka lataa niiden integraation uudelleen. Ausfallwächter ei koskaan lataa mitään uudelleen itsestään.",
+          "nur_admin": "Lukitsee muilta käyttäjiltä oppimistilan, ajat, uudelleen oppimisen, profiilien kytkemisen päälle ja pois sekä yötä koskevan kysymyksen. Tunnetun häiriön kuittaus toimii edelleen kaikille, samoin automaatiot."
         }
       }
     },
@@ -27,12 +29,14 @@
         "data": {
           "anlaufzeit": "Tasaantumisaika käynnistyksen jälkeen",
           "board": "Taulu",
-          "neu_laden_knopf": "”Lataa uudelleen” -painike taulussa"
+          "neu_laden_knopf": "”Lataa uudelleen” -painike taulussa",
+          "nur_admin": "Ajat ja oppiminen vain ylläpitäjille"
         },
         "data_description": {
           "anlaufzeit": "Näin kauan Home Assistantin käynnistymisen jälkeen katkoksista ei ilmoiteta, jotta kaikki integraatiot ehtivät latautua.",
           "board": "Näyttää kaikki valot ja latausajat. Kortin nimi on custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "Näyttää punaisissa ja keltaisissa valoissa painikkeen, joka lataa niiden integraation uudelleen. Ausfallwächter ei koskaan lataa mitään uudelleen itsestään."
+          "neu_laden_knopf": "Näyttää punaisissa ja keltaisissa valoissa painikkeen, joka lataa niiden integraation uudelleen. Ausfallwächter ei koskaan lataa mitään uudelleen itsestään.",
+          "nur_admin": "Lukitsee muilta käyttäjiltä oppimistilan, ajat, uudelleen oppimisen, profiilien kytkemisen päälle ja pois sekä yötä koskevan kysymyksen. Tunnetun häiriön kuittaus toimii edelleen kaikille, samoin automaatiot."
         }
       }
     }
@@ -169,7 +173,8 @@
       },
       "abort": {
         "reconfigure_successful": "Profiili tallennettu.",
-        "keine_integration": "Yhtään integraatiota, jolla on entiteettejä, ei vielä ole."
+        "keine_integration": "Yhtään integraatiota, jolla on entiteettejä, ei vielä ole.",
+        "profil_weg": "Tätä profiilia ei enää ole."
       }
     }
   },

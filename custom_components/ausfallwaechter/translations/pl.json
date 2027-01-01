@@ -7,12 +7,14 @@
         "data": {
           "anlaufzeit": "Czas rozruchu po uruchomieniu",
           "board": "Panel",
-          "neu_laden_knopf": "Przycisk „Załaduj ponownie” na panelu"
+          "neu_laden_knopf": "Przycisk „Załaduj ponownie” na panelu",
+          "nur_admin": "Czasy i uczenie tylko dla administratorów"
         },
         "data_description": {
           "anlaufzeit": "Przez ten czas po uruchomieniu Home Assistant awarie nie są zgłaszane, aby wszystkie integracje zdążyły się załadować.",
           "board": "Pokazuje wszystkie kontrolki i czasy ładowania. Karta nazywa się custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "Pokazuje przy czerwonych i żółtych kontrolkach przycisk, który ponownie ładuje daną integrację. Ausfallwächter nigdy nie ładuje niczego samodzielnie."
+          "neu_laden_knopf": "Pokazuje przy czerwonych i żółtych kontrolkach przycisk, który ponownie ładuje daną integrację. Ausfallwächter nigdy nie ładuje niczego samodzielnie.",
+          "nur_admin": "Blokuje innym użytkownikom tryb uczenia, czasy, ponowne uczenie, włączanie i wyłączanie profili oraz pytanie o noc. Potwierdzanie znanych awarii nadal działa dla wszystkich, automatyzacje też."
         }
       }
     },
@@ -27,12 +29,14 @@
         "data": {
           "anlaufzeit": "Czas rozruchu po uruchomieniu",
           "board": "Panel",
-          "neu_laden_knopf": "Przycisk „Załaduj ponownie” na panelu"
+          "neu_laden_knopf": "Przycisk „Załaduj ponownie” na panelu",
+          "nur_admin": "Czasy i uczenie tylko dla administratorów"
         },
         "data_description": {
           "anlaufzeit": "Przez ten czas po uruchomieniu Home Assistant awarie nie są zgłaszane, aby wszystkie integracje zdążyły się załadować.",
           "board": "Pokazuje wszystkie kontrolki i czasy ładowania. Karta nazywa się custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "Pokazuje przy czerwonych i żółtych kontrolkach przycisk, który ponownie ładuje daną integrację. Ausfallwächter nigdy nie ładuje niczego samodzielnie."
+          "neu_laden_knopf": "Pokazuje przy czerwonych i żółtych kontrolkach przycisk, który ponownie ładuje daną integrację. Ausfallwächter nigdy nie ładuje niczego samodzielnie.",
+          "nur_admin": "Blokuje innym użytkownikom tryb uczenia, czasy, ponowne uczenie, włączanie i wyłączanie profili oraz pytanie o noc. Potwierdzanie znanych awarii nadal działa dla wszystkich, automatyzacje też."
         }
       }
     }
@@ -169,7 +173,8 @@
       },
       "abort": {
         "reconfigure_successful": "Profil zapisany.",
-        "keine_integration": "Nie ma jeszcze integracji z encjami."
+        "keine_integration": "Nie ma jeszcze integracji z encjami.",
+        "profil_weg": "Ten profil już nie istnieje."
       }
     }
   },

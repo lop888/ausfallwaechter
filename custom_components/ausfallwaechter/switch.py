@@ -9,7 +9,7 @@ import voluptuous as vol
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.const import EntityCategory
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
@@ -31,6 +31,7 @@ from .const import (
     SCHALTER,
     SUBENTRY_PROFIL,
 )
+from .entity import pruefe_sperre
 from .regeln import DAUER_MAX, als_dauer, dauer, erneuern_tage, lernt_selbst
 from .waechter import AusfallwaechterEntry, Waechter
 
@@ -103,13 +104,22 @@ class ProfilSchalter(SwitchEntity):
             and aktivitaet.seit + aktivitaet.dauer(erneuern_tage(daten)),
         }
 
-    @callback
-    def lernmodus(self, modus: str) -> None:
-        self._waechter.lernen.modus_setzen(self._sub_id, modus)
+    async def _erlaubt(self) -> None:
+        await pruefe_sperre(self, self._context)
 
-    @callback
-    def zeiten(self, **angaben: timedelta) -> None:
+    async def lernmodus(self, modus: str) -> None:
+        await self._erlaubt()
+        self._waechter.lernen.modus_setzen(self._sub_id, modus)
+        await self._neu_geladen()
+
+    async def _neu_geladen(self) -> None:
+        """Erst fertig, wenn die nächste Aktion den Schalter wieder findet."""
+        async with self._waechter.entry.setup_lock:
+            pass
+
+    async def zeiten(self, **angaben: timedelta) -> None:
         """Feste Zeiten eines manuellen Profils ändern."""
+        await self._erlaubt()
         entry = self._waechter.entry
         sub = entry.subentries[self._sub_id]
         if lernt_selbst(sub.data):
@@ -119,12 +129,13 @@ class ProfilSchalter(SwitchEntity):
         neu = dict(sub.data)
         if "meldezeit" in angaben:
             neu[CONF_MELDEZEIT] = als_dauer(angaben["meldezeit"])
-        if angaben.get("stillstand"):
+        if "stillstand" in angaben and round(angaben["stillstand"].total_seconds()):
             neu[CONF_UNVERAENDERT] = als_dauer(angaben["stillstand"])
         self.hass.config_entries.async_update_subentry(entry, sub, data=neu)
+        await self._neu_geladen()
 
-    @callback
-    def neu_anlernen(self) -> None:
+    async def neu_anlernen(self) -> None:
+        await self._erlaubt()
         if not self._waechter.lernen.neu_anlernen(self._sub_id):
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="lernt_nicht"
@@ -135,9 +146,11 @@ class ProfilSchalter(SwitchEntity):
         return self._sub_id not in self._waechter.aus
 
     async def async_turn_on(self, **kwargs: Any) -> None:
+        await self._erlaubt()
         self._waechter.schalten(self._sub_id, an=True)
         self.async_write_ha_state()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
+        await self._erlaubt()
         self._waechter.schalten(self._sub_id, an=False)
         self.async_write_ha_state()

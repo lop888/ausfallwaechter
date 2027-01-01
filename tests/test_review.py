@@ -82,9 +82,15 @@ async def test_erst_die_letzte_ursache_gibt_frei(hass, freezer) -> None:
     await setzen(hass, "sensor.router", "1")
     await spaeter(hass, freezer, minutes=4, seconds=59)
     assert ampel(hass, "ap").state == "gestoert"
-    # Fällt eine davon noch einmal aus, beginnt es danach wieder von vorn
+    # Wackelt eine davon nur, hält die Meldezeit so lange an
     await setzen(hass, "sensor.router", "unavailable")
-    await spaeter(hass, freezer, minutes=1)
+    await spaeter(hass, freezer, minutes=4, seconds=50)
+    assert ampel(hass, "ap").attributes["grund"] == "folge"
+    await setzen(hass, "sensor.router", "1")
+    assert ampel(hass, "ap").state == "gestoert"
+    # Fällt sie noch einmal richtig aus, beginnt es danach wieder von vorn
+    await setzen(hass, "sensor.router", "unavailable")
+    await spaeter(hass, freezer, minutes=5)
     assert ampel(hass, "ap").attributes["grund"] == "folge"
     await setzen(hass, "sensor.router", "1")
     await spaeter(hass, freezer, minutes=4, seconds=59)

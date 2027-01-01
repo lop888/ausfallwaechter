@@ -60,6 +60,7 @@ from .const import (
     CONF_MELDEZEIT,
     CONF_MIN,
     CONF_MODUS,
+    CONF_NUR_ADMIN,
     CONF_PRUEFUNGEN,
     CONF_UNVERAENDERT,
     CONF_VON,
@@ -179,12 +180,15 @@ def _optionen(bisher: Mapping[str, Any]) -> vol.Schema:
             vol.Required(
                 CONF_KNOPF, default=bisher.get(CONF_KNOPF, True)
             ): BooleanSelector(),
+            vol.Required(
+                CONF_NUR_ADMIN, default=bisher.get(CONF_NUR_ADMIN, False)
+            ): BooleanSelector(),
         }
     )
 
 
 class AusfallwaechterOptionsFlow(OptionsFlow):
-    """Anlaufzeit und Board ändern."""
+    """Anlaufzeit, Board und Rechte ändern."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -207,6 +211,8 @@ class ProfilFlow(ConfigSubentryFlow):
         self._eingabe: dict[str, Any] = {}
         self._neu_anlernen = False
         self._vorgabe: dict[str, Any] = VORGABEN
+        self._kennungen: dict[str, str] = {}  # wie in Geraeteverwaltung
+        self._einzelheiten: dict[str, Any] = {}
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -269,7 +275,27 @@ class ProfilFlow(ConfigSubentryFlow):
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        return self._profil("reconfigure", user_input)
+        return self._weg() or self._profil("reconfigure", user_input)
+
+    def _weg(self) -> SubentryFlowResult | None:
+        """In einem anderen Fenster gelöscht, während dieser Dialog offen war."""
+        if self.source != SOURCE_RECONFIGURE:
+            return None
+        if self._reconfigure_subentry_id in self._get_entry().subentries:
+            return None
+        return self.async_abort(reason="profil_weg")
+
+    def _heutige(self, entitaeten: list[str]) -> list[str]:
+        """Neue Namen, falls seit dem Öffnen etwas umbenannt wurde."""
+        regs = er.async_get(self.hass).entities
+        return list(
+            dict.fromkeys(
+                reg.entity_id
+                if (reg := regs.get_entry(self._kennungen.get(e, "")))
+                else e
+                for e in entitaeten
+            )
+        )
 
     @property
     def _bisher(self) -> Mapping[str, Any]:
@@ -291,16 +317,19 @@ class ProfilFlow(ConfigSubentryFlow):
         if user_input is not None:
             mehr = user_input[ABSCHNITT]
             user_input = {k: v for k, v in user_input.items() if k != ABSCHNITT} | mehr
+            user_input[CONF_ENTITAETEN] = self._heutige(user_input[CONF_ENTITAETEN])
             fehler = self._profil_fehler(user_input, eigene)
             if not fehler:
                 if user_input[CONF_MODUS] == MODUS_NEU:
                     user_input[CONF_MODUS] = MODUS_LERNEN
                     self._neu_anlernen = True
                 self._eingabe = user_input
+                self._merken(user_input[CONF_ENTITAETEN])
                 if PRUEF_DETAILS & set(user_input[CONF_PRUEFUNGEN]):
                     return self._details(None)
                 return self._fertig({})
         vorgabe = dict(user_input or self._bisher or self._vorgabe)
+        self._merken(vorgabe[CONF_ENTITAETEN])
         moeglich = {o["value"] for o in self._andere_ampeln()}
         vorgabe[CONF_ABHAENGIG] = [
             k for k in vorgabe.get(CONF_ABHAENGIG, []) if k in moeglich
@@ -337,6 +366,12 @@ class ProfilFlow(ConfigSubentryFlow):
             last_step=False,
             description_placeholders={"gelernt": self._gelernt_text()},
         )
+
+    def _merken(self, entitaeten: list[str]) -> None:
+        registry = er.async_get(self.hass)
+        self._kennungen = {
+            e: reg.id for e in entitaeten if (reg := registry.async_get(e))
+        }
 
     def _gelernte_zeiten(self) -> dict[str, timedelta]:
         entry = self._get_entry()
@@ -430,7 +465,7 @@ class ProfilFlow(ConfigSubentryFlow):
     async def async_step_details(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        return self._details(user_input)
+        return self._weg() or self._details(user_input)
 
     def _details(self, user_input: dict[str, Any] | None) -> SubentryFlowResult:
         gewaehlt = self._eingabe[CONF_PRUEFUNGEN]
@@ -446,6 +481,7 @@ class ProfilFlow(ConfigSubentryFlow):
                 # Wer früher eine Zeit eingetragen hat, behält sie
                 CONF_ZEIT_AUTO: CONF_UNVERAENDERT not in self._bisher,
                 **self._bisher,
+                **self._einzelheiten,
             }
             gelernt = self._gelernte_zeiten().get(CONF_UNVERAENDERT)
             if gelernt and not lernt_selbst(self._eingabe):
@@ -501,7 +537,19 @@ class ProfilFlow(ConfigSubentryFlow):
         return list(dict.fromkeys(werte))[:VORSCHLAEGE_MAX]
 
     def _fertig(self, details: dict[str, Any]) -> SubentryFlowResult:
+        # Auf der zweiten Seite kann ein anderes Fenster den Namen schon vergeben haben
+        self._eingabe[CONF_ENTITAETEN] = self._heutige(self._eingabe[CONF_ENTITAETEN])
+        if self._profil_fehler(dict(self._eingabe), []):
+            self._einzelheiten = details
+            wieder = self.source == SOURCE_RECONFIGURE
+            return self._profil(
+                "reconfigure" if wieder else "entitaeten",
+                {**self._eingabe, ABSCHNITT: {}},
+            )
         daten = {**self._eingabe, **details}
+        if CONF_ABHAENGIG not in daten and CONF_ABHAENGIG in self._bisher:
+            # Beim Neuladen sind die anderen Ampeln kurz weg, und das Feld fehlt
+            daten[CONF_ABHAENGIG] = self._bisher[CONF_ABHAENGIG]
         name = daten.pop(CONF_NAME)
         if self.source == SOURCE_RECONFIGURE:
             entry = self._get_entry()

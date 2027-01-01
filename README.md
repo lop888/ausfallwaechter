@@ -78,7 +78,7 @@ Assistant neu starten.
 |---|---|
 | Profil ändern oder neu anlernen | Zahnrad am Profil |
 | Profil entfernen | ⋮ am Profil → Löschen |
-| Anlaufzeit, Board, Knopf „Neu laden“ | Zahnrad am Haupteintrag |
+| Anlaufzeit, Board, Knopf „Neu laden“, Sperre für Zeiten und Lernen | Zahnrad am Haupteintrag |
 
 ### Wofür steht die Ampel?
 
@@ -120,6 +120,10 @@ aufklappen):
 
 Jedes Profil lernt nur für sich. Überwachen mehrere dasselbe Gerät, ändert keines etwas am anderen.
 
+Ab Werk darf das jeder Benutzer. Mit **Zeiten und Lernen nur für Administratoren** am Zahnrad des
+Haupteintrags sind Lernmodus, Zeiten, „Neu anlernen“, das Ein- und Ausschalten von Profilen und „nachts
+normal“ für alle anderen gesperrt. „Weiß ich schon“ geht weiter für alle. Automationen dürfen immer alles.
+
 Was gerade gilt, zeigt der Sensor **Betrieb** am Gerät des Profils:
 
 | Betrieb | Bedeutung |
@@ -134,7 +138,7 @@ Was gerade gilt, zeigt der Sensor **Betrieb** am Gerät des Profils:
 **In der Lernzeit wird nichts gemeldet.** Solange ein Profil angelernt wird, normalerweise 24 Stunden,
 werden auffällige Ampeln blau („Lernt noch“) statt gelb oder rot. Sie zählen nicht als Ausfall und
 stehen nicht im Verlauf. Was danach noch weg ist, wird nach der normalen Meldezeit rot. Profile auf
-„Manuell“ melden sofort.
+„Manuell“ melden sofort. Es zählt nur die Zeit, in der Home Assistant wirklich lief.
 
 <details>
 <summary><b>Was genau gelernt wird</b></summary>
@@ -164,7 +168,8 @@ klingen dabei langsam ab.
 **Regelmäßige Aussetzer:** Ist ein Gerät in den ersten 24 Stunden mindestens dreimal kurz weg, gilt das
 als normal. Die Meldezeit wird für diese Ampel auf den längsten Aussetzer plus 50 % verlängert, so lange
 bleibt sie gelb. Danach wird alle paar Tage neu gelernt; läuft das Gerät wieder ruhig, gilt wieder die
-eingestellte Meldezeit.
+eingestellte Meldezeit. Hat ein Gerät mehrere Anzeiger, zählt der ruhigste: Erst wenn alle weg sind, ist
+es das Gerät auch.
 
 - Ausfälle über einer Stunde werden nie angelernt.
 - Es zählt nur, was die Ampel auch selbst melden würde, also keine Folgeausfälle, nichts aus der Nachtruhe,
@@ -177,7 +182,8 @@ eingestellte Meldezeit.
 War ein Gerät über Nacht weg, zum Beispiel ein Wechselrichter, fragt das Board: „Ist das nachts
 normal?“ Bei Ja wird die Ampel künftig blau statt rot, solange die Sonne tief steht. Gemerkt wird der
 Sonnenstand und nicht die Uhrzeit, deshalb passt es im Sommer wie im Winter. Geht das Gerät an trüben
-Tagen etwas früher aus oder später an, zieht der Ausfallwächter die Grenze selbst nach. Rückgängig geht es
+Tagen etwas früher aus oder später an, zieht der Ausfallwächter die Grenze selbst nach, höchstens bis zu einem
+Sonnenstand von 9 Grad. Steht die Sonne höher, wird ein Ausfall immer gemeldet. Rückgängig geht es
 am Board über „Nachts doch melden“.
 
 Hat ein Profil ein festes Zeitfenster, gilt dieses, und es wird nicht gefragt.
@@ -188,6 +194,10 @@ Unter „Weitere Einstellungen“ legt **Hängt ab von** fest, wovon ein Profil 
 Switch oder vom Router. Fällt das aus, werden die abhängigen Ampeln blau statt rot, und nur die Ursache
 wird gemeldet. Das geht auch über mehrere Stufen (Switch → Accesspoint → Shelly). Ist die Ursache
 behoben, haben die Geräte noch einmal die volle Meldezeit, um sich zu verbinden.
+
+War die Ursache nur kurz weg und selbst noch nicht rot, hält die Meldezeit der abhängigen Geräte so lange
+an und läuft danach weiter. Was schon rot war, bleibt dabei rot. Solange eine Ursache selbst noch angelernt
+wird, melden sich die Geräte dahinter einzeln, denn sonst meldete sich niemand.
 
 Bleibt eines danach weg, zählt sein eigener Ausfall im Verlauf ab der Behebung der Ursache. An der Ampel
 steht weiter, seit wann es wirklich fehlt.

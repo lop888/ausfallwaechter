@@ -134,5 +134,7 @@
   "Hidden: {0}": "Dolda: {0}",
   "Everything is learning.": "Allt lärs in.",
   "To start learning: Settings → Devices & services → Ausfallwächter → Add profile.": "Starta inlärning: Inställningar → Enheter och tjänster → Ausfallwächter → Lägg till profil.",
-  "{0} without alarm": "{0} utan larm"
+  "{0} without alarm": "{0} utan larm",
+  "Not connected": "Ingen anslutning",
+  "Ausfallwächter is not ready yet": "Ausfallwächter är inte redo än"
 }

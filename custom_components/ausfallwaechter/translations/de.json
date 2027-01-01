@@ -7,12 +7,14 @@
         "data": {
           "anlaufzeit": "Anlaufzeit nach dem Start",
           "board": "Board",
-          "neu_laden_knopf": "Knopf „Neu laden“ im Board"
+          "neu_laden_knopf": "Knopf „Neu laden“ im Board",
+          "nur_admin": "Zeiten und Lernen nur für Administratoren"
         },
         "data_description": {
           "anlaufzeit": "So lange werden nach dem Start von Home Assistant keine Ausfälle gemeldet, damit alle Integrationen laden können.",
           "board": "Zeigt alle Ampeln und die Ladezeiten. Die Karte heißt custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "Zeigt an roten und gelben Ampeln einen Knopf, der die Integration dahinter neu lädt. Von selbst lädt der Ausfallwächter nie etwas neu."
+          "neu_laden_knopf": "Zeigt an roten und gelben Ampeln einen Knopf, der die Integration dahinter neu lädt. Von selbst lädt der Ausfallwächter nie etwas neu.",
+          "nur_admin": "Sperrt für andere Benutzer den Lernmodus, die Zeiten, „Neu anlernen“, das Ein- und Ausschalten von Profilen und die Frage nach der Nacht. „Weiß ich schon“ geht weiter für alle, Automationen auch."
         }
       }
     },
@@ -27,12 +29,14 @@
         "data": {
           "anlaufzeit": "Anlaufzeit nach dem Start",
           "board": "Board",
-          "neu_laden_knopf": "Knopf „Neu laden“ im Board"
+          "neu_laden_knopf": "Knopf „Neu laden“ im Board",
+          "nur_admin": "Zeiten und Lernen nur für Administratoren"
         },
         "data_description": {
           "anlaufzeit": "So lange werden nach dem Start von Home Assistant keine Ausfälle gemeldet, damit alle Integrationen laden können.",
           "board": "Zeigt alle Ampeln und die Ladezeiten. Die Karte heißt custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "Zeigt an roten und gelben Ampeln einen Knopf, der die Integration dahinter neu lädt. Von selbst lädt der Ausfallwächter nie etwas neu."
+          "neu_laden_knopf": "Zeigt an roten und gelben Ampeln einen Knopf, der die Integration dahinter neu lädt. Von selbst lädt der Ausfallwächter nie etwas neu.",
+          "nur_admin": "Sperrt für andere Benutzer den Lernmodus, die Zeiten, „Neu anlernen“, das Ein- und Ausschalten von Profilen und die Frage nach der Nacht. „Weiß ich schon“ geht weiter für alle, Automationen auch."
         }
       }
     }
@@ -169,7 +173,8 @@
       },
       "abort": {
         "reconfigure_successful": "Profil gespeichert.",
-        "keine_integration": "Es gibt noch keine Integration mit Entitäten."
+        "keine_integration": "Es gibt noch keine Integration mit Entitäten.",
+        "profil_weg": "Dieses Profil gibt es nicht mehr."
       }
     }
   },

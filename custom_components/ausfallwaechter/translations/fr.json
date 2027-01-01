@@ -7,12 +7,14 @@
         "data": {
           "anlaufzeit": "Temps de stabilisation après le démarrage",
           "board": "Tableau",
-          "neu_laden_knopf": "Bouton « Recharger » sur le tableau"
+          "neu_laden_knopf": "Bouton « Recharger » sur le tableau",
+          "nur_admin": "Délais et apprentissage réservés aux administrateurs"
         },
         "data_description": {
           "anlaufzeit": "Aucune panne n’est signalée pendant cette durée après le démarrage de Home Assistant, afin que toutes les intégrations puissent se charger.",
           "board": "Affiche tous les voyants et les temps de chargement. La carte s’appelle custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "Affiche sur les voyants rouges et jaunes un bouton qui recharge l’intégration concernée. Ausfallwächter ne recharge jamais rien de lui-même."
+          "neu_laden_knopf": "Affiche sur les voyants rouges et jaunes un bouton qui recharge l’intégration concernée. Ausfallwächter ne recharge jamais rien de lui-même.",
+          "nur_admin": "Verrouille pour les autres utilisateurs le mode d’apprentissage, les délais, le réapprentissage, l’activation et la désactivation des profils et la question sur la nuit. Confirmer une panne connue reste possible pour tous, et les automatisations fonctionnent aussi."
         }
       }
     },
@@ -27,12 +29,14 @@
         "data": {
           "anlaufzeit": "Temps de stabilisation après le démarrage",
           "board": "Tableau",
-          "neu_laden_knopf": "Bouton « Recharger » sur le tableau"
+          "neu_laden_knopf": "Bouton « Recharger » sur le tableau",
+          "nur_admin": "Délais et apprentissage réservés aux administrateurs"
         },
         "data_description": {
           "anlaufzeit": "Aucune panne n’est signalée pendant cette durée après le démarrage de Home Assistant, afin que toutes les intégrations puissent se charger.",
           "board": "Affiche tous les voyants et les temps de chargement. La carte s’appelle custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "Affiche sur les voyants rouges et jaunes un bouton qui recharge l’intégration concernée. Ausfallwächter ne recharge jamais rien de lui-même."
+          "neu_laden_knopf": "Affiche sur les voyants rouges et jaunes un bouton qui recharge l’intégration concernée. Ausfallwächter ne recharge jamais rien de lui-même.",
+          "nur_admin": "Verrouille pour les autres utilisateurs le mode d’apprentissage, les délais, le réapprentissage, l’activation et la désactivation des profils et la question sur la nuit. Confirmer une panne connue reste possible pour tous, et les automatisations fonctionnent aussi."
         }
       }
     }
@@ -169,7 +173,8 @@
       },
       "abort": {
         "reconfigure_successful": "Profil enregistré.",
-        "keine_integration": "Il n’y a encore aucune intégration avec des entités."
+        "keine_integration": "Il n’y a encore aucune intégration avec des entités.",
+        "profil_weg": "Ce profil n’existe plus."
       }
     }
   },

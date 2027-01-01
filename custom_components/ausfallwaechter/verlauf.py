@@ -110,7 +110,8 @@ def _quote(
             belegt[i] += zeit * anteil
     ueberwacht = [tag - weg for tag, weg in zip(tage, pause, strict=True)]
     gesamt = sum(ueberwacht, timedelta())
-    in_ordnung = sum(tage, timedelta()) - sum(belegt, timedelta())
+    # Mit „teilweise“ ist es nur geschätzt und darf nicht unter null geraten
+    in_ordnung = max(sum(tage, timedelta()) - sum(belegt, timedelta()), timedelta())
     return {
         "quote": in_ordnung / gesamt if gesamt else None,
         "ueberwacht": round(gesamt.total_seconds()),
@@ -199,6 +200,8 @@ class Verlauf:
         self._lief = monotonic()  # und so weit war da die Uhr, die niemand verstellt
         self._wach = False  # erst, wenn Home Assistant bereit ist
         self._gesichert = jetzt
+        self._wartet = False  # ob eine Sicherung schon ansteht
+        self._start = self._lief
 
     async def async_laden(self) -> None:
         daten = await gespeichertes.lesen(
@@ -351,13 +354,16 @@ class Verlauf:
             liste[-1]["bis"] = self._pausenende(ampel, liste[-1], jetzt).isoformat()
             _buendeln(liste)
 
-    @staticmethod
-    def _pausenende(ampel: Ampel, pause: dict[str, Any], jetzt: datetime) -> datetime:
+    def _pausenende(
+        self, ampel: Ampel, pause: dict[str, Any], jetzt: datetime
+    ) -> datetime:
         """Zeitfenster und Nacht enden nach der Uhr und nicht erst mit dem Takt."""
         if pause["grund"] in (Grund.AUSSERHALB, Grund.GEPLANT_OFFLINE):
             enden = (ampel.regel.fenster(jetzt)[1], ampel.nacht_bis)
             ende = max((z for z in enden if z), default=jetzt)
-            if _zeit(pause["von"]) < ende < jetzt:
+            # Mit neuen Zeiten wird neu geladen: Davor galten sie noch nicht
+            geladen = jetzt - timedelta(seconds=monotonic() - self._start)
+            if max(_zeit(pause["von"]), geladen) < ende < jetzt:
                 return ende
         return jetzt
 
@@ -406,9 +412,13 @@ class Verlauf:
 
     def _spaeter_sichern(self, jetzt: datetime) -> None:
         self._gesichert = jetzt
-        self._speicher.async_delay_save(self._daten, 10)
+        # Nicht immer weiter hinausschieben, sonst wird bei Dauerwackeln nie gesichert
+        if not self._wartet:
+            self._wartet = True
+            self._speicher.async_delay_save(self._daten, 10)
 
     def _daten(self) -> dict[str, Any]:
+        self._wartet = False  # was ab jetzt dazukommt, braucht wieder eine Sicherung
         return {
             "seit": self._seit,
             "zuletzt": self._zuletzt.isoformat(),

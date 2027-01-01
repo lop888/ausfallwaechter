@@ -44,7 +44,7 @@ class Geraeteverwaltung:
         self._ausgeblendet: set[str] = set()
         # Überwachte Entität → ihre Kennung, die auch beim Umbenennen gleich bleibt
         self._kennungen: dict[str, str] = {}
-        self._stand = waechter.entry.subentries, waechter.entry.options
+        self._stand = self._profile()
 
     def laden(self, daten: dict[str, Any]) -> None:
         """Erst, wenn alle Ampeln aufgebaut sind."""
@@ -143,7 +143,7 @@ class Geraeteverwaltung:
             if name := " ".join(t for t in teile if t):
                 return name
         if state := self._w.hass.states.get(entity_id):
-            return state.name
+            return str(state.name)
         return split_entity_id(entity_id)[1].replace("_", " ").capitalize()
 
     def deaktiviert(self, entity_id: str) -> bool:
@@ -267,12 +267,17 @@ class Geraeteverwaltung:
         self.listen_setzen(listen)
         gespeichertes.umbenennen(daten, namen)
 
+    def _profile(self) -> tuple[dict[str, Any], Any]:
+        """Home Assistant ändert Profile an Ort und Stelle, deshalb der Inhalt."""
+        subs = self._w.entry.subentries
+        return {k: (s.title, s.data) for k, s in subs.items()}, self._w.entry.options
+
     def festhalten(self) -> None:
         """Womit gleich aufgebaut wird.
 
         Alles in einem Augenblick: Beim Aufbauen kann sich schon wieder etwas ändern.
         """
-        self._stand = self._w.entry.subentries, self._w.entry.options
+        self._stand = self._profile()
         registry = er.async_get(self._w.hass)
         self._kennungen = {
             entity_id: reg.id
@@ -285,7 +290,7 @@ class Geraeteverwaltung:
     def veraltet(self) -> bool:
         """Ob sich während des Ladens etwas geändert hat; da hört noch keiner zu."""
         entities = er.async_get(self._w.hass).entities
-        return self._stand != (self._w.entry.subentries, self._w.entry.options) or any(
+        return self._stand != self._profile() or any(
             (reg := entities.get_entry(kennung)) is None or reg.entity_id != entity_id
             for entity_id, kennung in self._kennungen.items()
         )

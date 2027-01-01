@@ -2,14 +2,29 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING, NamedTuple
+
 from .ampel import Ampel
 from .const import Grund, Status
+
+if TYPE_CHECKING:
+    from .waechter import Waechter
+
+UNBEOBACHTET = (Grund.AUSGESCHALTET, Grund.DEAKTIVIERT, Grund.GEPLANT_OFFLINE)
+
+
+class Ursache(NamedTuple):
+    """Was schuld ist, und ob es selbst schon als Ausfall gilt."""
+
+    name: str
+    rot: bool
 
 
 class Abhaengigkeiten:
     """Rechnet nur mit den Ampeln, ohne Home Assistant dahinter."""
 
-    def __init__(self) -> None:
+    def __init__(self, waechter: Waechter) -> None:
+        self._w = waechter
         self._ampeln: dict[str, Ampel] = {}
         self._abhaengige: dict[str, list[Ampel]] = {}
 
@@ -52,13 +67,22 @@ class Abhaengigkeiten:
             return ampeln
         return [a for k, a in self._ampeln.items() if k in keys]
 
-    def ursache(self, ampel: Ampel) -> str | None:
-        """Name dessen, was schuld ist, wenn die Ampel jetzt ausfällt."""
+    def ursache(self, ampel: Ampel) -> Ursache | None:
+        """Was schuld ist, wenn die Ampel jetzt ausfällt."""
         for key in ampel.abhaengig:
             andere = self._ampeln[key]
             roh = andere.roh
             if roh.grund is Grund.FOLGE:
-                return roh.ursache
-            if roh.status is Status.AUSFALL or roh.meldung_ab:
-                return andere.name
+                dahinter = self.ursache(andere)
+                return Ursache(roh.ursache or "", bool(dahinter and dahinter.rot))
+            if roh.grund in UNBEOBACHTET:
+                # Ob sie geht, weiß keiner; vielleicht ist schuld, woran sie hängt
+                if dahinter := self.ursache(andere):
+                    return dahinter
+            elif (
+                roh.status is Status.AUSFALL or roh.meldung_ab
+            ) and not self._w.lernen.lernt_noch(
+                andere.sub_id
+            ):  # sonst meldete sich keiner
+                return Ursache(andere.name, roh.status is Status.AUSFALL)
         return None

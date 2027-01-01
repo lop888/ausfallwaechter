@@ -7,12 +7,14 @@
         "data": {
           "anlaufzeit": "Tempo de estabilização após o arranque",
           "board": "Painel",
-          "neu_laden_knopf": "Botão “Recarregar” no painel"
+          "neu_laden_knopf": "Botão “Recarregar” no painel",
+          "nur_admin": "Tempos e aprendizagem só para administradores"
         },
         "data_description": {
           "anlaufzeit": "Durante este tempo após o arranque do Home Assistant não são avisadas falhas, para que todas as integrações possam carregar.",
           "board": "Mostra todos os semáforos e os tempos de carregamento. O cartão chama-se custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "Mostra nos semáforos vermelhos e amarelos um botão que recarrega a integração correspondente. O Ausfallwächter nunca recarrega nada por si próprio."
+          "neu_laden_knopf": "Mostra nos semáforos vermelhos e amarelos um botão que recarrega a integração correspondente. O Ausfallwächter nunca recarrega nada por si próprio.",
+          "nur_admin": "Bloqueia aos outros utilizadores o modo de aprendizagem, os tempos, voltar a aprender, ligar e desligar perfis e a pergunta sobre a noite. Confirmar falhas conhecidas continua a funcionar para todos, e as automações também."
         }
       }
     },
@@ -27,12 +29,14 @@
         "data": {
           "anlaufzeit": "Tempo de estabilização após o arranque",
           "board": "Painel",
-          "neu_laden_knopf": "Botão “Recarregar” no painel"
+          "neu_laden_knopf": "Botão “Recarregar” no painel",
+          "nur_admin": "Tempos e aprendizagem só para administradores"
         },
         "data_description": {
           "anlaufzeit": "Durante este tempo após o arranque do Home Assistant não são avisadas falhas, para que todas as integrações possam carregar.",
           "board": "Mostra todos os semáforos e os tempos de carregamento. O cartão chama-se custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "Mostra nos semáforos vermelhos e amarelos um botão que recarrega a integração correspondente. O Ausfallwächter nunca recarrega nada por si próprio."
+          "neu_laden_knopf": "Mostra nos semáforos vermelhos e amarelos um botão que recarrega a integração correspondente. O Ausfallwächter nunca recarrega nada por si próprio.",
+          "nur_admin": "Bloqueia aos outros utilizadores o modo de aprendizagem, os tempos, voltar a aprender, ligar e desligar perfis e a pergunta sobre a noite. Confirmar falhas conhecidas continua a funcionar para todos, e as automações também."
         }
       }
     }
@@ -169,7 +173,8 @@
       },
       "abort": {
         "reconfigure_successful": "Perfil guardado.",
-        "keine_integration": "Ainda não há nenhuma integração com entidades."
+        "keine_integration": "Ainda não há nenhuma integração com entidades.",
+        "profil_weg": "Este perfil já não existe."
       }
     }
   },

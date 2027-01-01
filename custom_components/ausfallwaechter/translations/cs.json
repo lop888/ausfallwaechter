@@ -7,12 +7,14 @@
         "data": {
           "anlaufzeit": "Doba náběhu po spuštění",
           "board": "Panel",
-          "neu_laden_knopf": "Tlačítko „Znovu načíst“ na panelu"
+          "neu_laden_knopf": "Tlačítko „Znovu načíst“ na panelu",
+          "nur_admin": "Časy a učení jen pro správce"
         },
         "data_description": {
           "anlaufzeit": "Po tuto dobu od spuštění Home Assistantu se výpadky nehlásí, aby se mohly načíst všechny integrace.",
           "board": "Ukazuje všechny kontrolky a doby načítání. Karta se jmenuje custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "U červených a žlutých kontrolek ukáže tlačítko, které příslušnou integraci znovu načte. Ausfallwächter sám nikdy nic znovu nenačítá."
+          "neu_laden_knopf": "U červených a žlutých kontrolek ukáže tlačítko, které příslušnou integraci znovu načte. Ausfallwächter sám nikdy nic znovu nenačítá.",
+          "nur_admin": "Ostatním uživatelům uzamkne režim učení, časy, nové učení, zapínání a vypínání profilů a otázku na noc. Potvrzení „už o tom vím“ funguje dál všem, automatizace také."
         }
       }
     },
@@ -27,12 +29,14 @@
         "data": {
           "anlaufzeit": "Doba náběhu po spuštění",
           "board": "Panel",
-          "neu_laden_knopf": "Tlačítko „Znovu načíst“ na panelu"
+          "neu_laden_knopf": "Tlačítko „Znovu načíst“ na panelu",
+          "nur_admin": "Časy a učení jen pro správce"
         },
         "data_description": {
           "anlaufzeit": "Po tuto dobu od spuštění Home Assistantu se výpadky nehlásí, aby se mohly načíst všechny integrace.",
           "board": "Ukazuje všechny kontrolky a doby načítání. Karta se jmenuje custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "U červených a žlutých kontrolek ukáže tlačítko, které příslušnou integraci znovu načte. Ausfallwächter sám nikdy nic znovu nenačítá."
+          "neu_laden_knopf": "U červených a žlutých kontrolek ukáže tlačítko, které příslušnou integraci znovu načte. Ausfallwächter sám nikdy nic znovu nenačítá.",
+          "nur_admin": "Ostatním uživatelům uzamkne režim učení, časy, nové učení, zapínání a vypínání profilů a otázku na noc. Potvrzení „už o tom vím“ funguje dál všem, automatizace také."
         }
       }
     }
@@ -169,7 +173,8 @@
       },
       "abort": {
         "reconfigure_successful": "Profil uložen.",
-        "keine_integration": "Zatím neexistuje žádná integrace s entitami."
+        "keine_integration": "Zatím neexistuje žádná integrace s entitami.",
+        "profil_weg": "Tento profil už neexistuje."
       }
     }
   },

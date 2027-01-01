@@ -2,13 +2,32 @@
 
 from __future__ import annotations
 
-from homeassistant.core import callback
+from homeassistant.core import Context, callback
+from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.typing import StateType
 
-from .const import DOMAIN
+from .const import CONF_NUR_ADMIN, DOMAIN
 from .waechter import Waechter
+
+
+async def nur_admin(entity: Entity, context: Context | None) -> None:
+    """Abweisen, wenn ein Benutzer ohne Administratorrechte dahintersteckt.
+
+    Automationen haben keinen Benutzer und dürfen alles.
+    """
+    if context and context.user_id:
+        nutzer = await entity.hass.auth.async_get_user(context.user_id)
+        if nutzer is None or not nutzer.is_admin:
+            raise Unauthorized(context=context, entity_id=entity.entity_id)
+
+
+async def pruefe_sperre(entity: Entity, context: Context | None) -> None:
+    """Zeiten, Lernen und An/Aus: auf Wunsch nur für Administratoren."""
+    entry = entity.platform.config_entry
+    if entry and entry.options.get(CONF_NUR_ADMIN, False):
+        await nur_admin(entity, context)
 
 
 class GesamtEntity(Entity):

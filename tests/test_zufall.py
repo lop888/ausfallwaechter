@@ -81,39 +81,49 @@ async def test_zufall(hass, freezer, saat) -> None:
 
 @pytest.mark.parametrize("saat", range(25))
 async def test_zufall_folge(hass, freezer, netz, saat) -> None:  # noqa: F811
-    """Der Accesspoint hängt am Switch: volle Meldezeit ab dessen Rückkehr."""
+    """Der Accesspoint hängt am Switch.
+
+    Wackelt der nur, hält die Meldezeit an. Wurde er rot, beginnt sie danach neu.
+    """
     zufall = random.Random(saat)
     weg = {"switch": False, "ap": False}
-    beginn = dt_util.utcnow()
-    uhr = 0
-    frist = 0  # Beginn der Meldezeit des Accesspoints
+    gelaufen = 0  # so viel der Meldezeit des Accesspoints ist schon um
+    fehlt = 0  # so lange ist der Switch weg
+    rot = switch_rot = False
     for schritt in range(80):
         tat = zufall.random()
         if tat < 0.35:
             sekunden = zufall.randrange(10)  # irgendwo zwischen zwei Takten
-            uhr += sekunden
             freezer.tick(sekunden)
+            gelaufen += sekunden * (weg["ap"] and not weg["switch"])
+            fehlt += sekunden * weg["switch"]
             n = zufall.choice(list(weg))
             weg[n] = not weg[n]
-            if n == "ap" or not weg["switch"]:
-                frist = uhr
+            if n == "ap":
+                gelaufen, rot = 0, False
+            else:
+                fehlt, switch_rot = 0, False
             await setzen(hass, f"sensor.{n}", "unavailable" if weg[n] else "1")
         elif tat < 0.5:
             await hass.config_entries.async_reload(netz.entry_id)
             await hass.async_block_till_done()
         else:
             sekunden = zufall.choice([13, 47, 100, 290, 300])
-            uhr += sekunden
+            gelaufen += sekunden * (weg["ap"] and not weg["switch"])
+            fehlt += sekunden * weg["switch"]
             await spaeter(hass, freezer, seconds=sekunden)
+        if tat >= 0.35:  # nur dann wird auch der Switch geprüft
+            switch_rot = fehlt >= 300
+        if switch_rot:
+            gelaufen, rot = 0, False
         soll = "ok"
         if weg["ap"]:
-            soll = "ausfall" if uhr >= frist + 300 else "gestoert"
-            if weg["switch"]:
-                soll = "pause"
+            rot = rot or (not weg["switch"] and gelaufen >= 300)
+            soll = "ausfall" if rot else "pause" if weg["switch"] else "gestoert"
         ist = ampel(hass, "ap")
-        assert ist.state == soll, (saat, schritt, weg, uhr - frist, ist)
+        assert ist.state == soll, (saat, schritt, weg, gelaufen, ist)
         if soll == "gestoert":
-            faellig = beginn + timedelta(seconds=frist + 300)
+            faellig = dt_util.utcnow() + timedelta(seconds=300 - gelaufen)
             assert ist.attributes["meldung_ab"] == faellig, (saat, schritt)
 
 
@@ -179,28 +189,51 @@ class Modell(Mitschrift):
         self.anzeiger = anzeiger
         self.weg = dict.fromkeys(["sensor.switch", *anzeiger], False)
         self.seit = dict.fromkeys(anzeiger, 0)  # als ein Anzeiger wegging
-        self.frist = dict(self.seit)  # ab da läuft seine Meldezeit
+        self.gelaufen = dict(self.seit)  # so viel seiner Meldezeit ist schon um
+        self.gemeldet = dict.fromkeys(anzeiger, False)  # oder wäre es allein
+        self.switch_seit = 0
+        self.switch_rot = False
         self.an = True
+
+    def vergehen(self, sekunden: int) -> None:
+        self.uhr += sekunden
+        for a in self.anzeiger:
+            if self.weg[a] and self.an and not self.weg["sensor.switch"]:
+                self.gelaufen[a] += sekunden
 
     def wechseln(self, n: str) -> None:
         self.weg[n] = not self.weg[n]
         if n in self.anzeiger:
-            self.seit[n] = self.frist[n] = self.uhr
-        elif self.an and not self.weg[n]:
-            self.frist = dict.fromkeys(self.anzeiger, self.uhr)
+            self.seit[n] = self.uhr
+            self.gelaufen[n], self.gemeldet[n] = 0, False
+        else:
+            self.switch_seit, self.switch_rot = self.uhr, False
 
     def schalten(self) -> None:
         self.an = not self.an
-        self.frist = dict(self.seit)  # wieder an, wird schon lange Fehlendes sofort rot
+        for a in self.anzeiger:
+            # Wieder an, wird schon lange Fehlendes sofort rot
+            selbst = self.weg[a] and not self.weg["sensor.switch"]
+            self.gelaufen[a] = self.uhr - self.seit[a] if selbst else 0
+            self.gemeldet[a] = False
 
-    def pruefen(self) -> str:
+    def pruefen(self, *, switch: bool = True) -> str:
         """Den Augenblick auswerten; zurück kommt, was die Ampel zeigen muss."""
         weg = [self.weg[a] for a in self.anzeiger]
         folge = self.weg["sensor.switch"]
+        if switch:
+            self.switch_rot = folge and self.uhr >= self.switch_seit + 300
+        for a in self.anzeiger:
+            if self.switch_rot:
+                self.gelaufen[a], self.gemeldet[a] = 0, False
+            elif self.an and self.weg[a] and not folge and self.gelaufen[a] >= 300:
+                self.gemeldet[a] = True
+        if all(self.gemeldet.values()):
+            folge = False  # schon gemeldet, ein Wackler des Switches ändert nichts
         pause = not self.an or (folge and any(weg))
         self.notieren(
             zaehlt=self.an and all(weg) and not folge,
-            faellig=max(self.frist.values()) + 300,
+            faellig=self.uhr + 300 - min(self.gelaufen.values()),
             pause=pause,
         )
         if pause:
@@ -232,7 +265,7 @@ async def test_zufall_verlauf(hass, freezer, fremd, saat) -> None:  # noqa: F811
         tat = zufall.random()
         if tat < 0.4:
             sekunden = zufall.randrange(10)  # irgendwo zwischen zwei Takten
-            m.uhr += sekunden
+            m.vergehen(sekunden)
             freezer.tick(sekunden)
         if tat < 0.35:
             # Anzeiger bleiben lange weg, damit der Switch oft dazwischenkommt
@@ -247,9 +280,9 @@ async def test_zufall_verlauf(hass, freezer, fremd, saat) -> None:  # noqa: F811
             await neu_laden(hass, entry)
         else:
             sekunden = zufall.choice([13, 290, 300, 900])
-            m.uhr += sekunden
+            m.vergehen(sekunden)
             await spaeter(hass, freezer, seconds=sekunden)
-        soll = m.pruefen()
+        soll = m.pruefen(switch=tat >= 0.4)
         (ist,) = (
             s.state
             for s in hass.states.async_all("sensor")
@@ -306,7 +339,9 @@ async def test_zufall_lernen(hass, freezer, monkeypatch, saat) -> None:
     Gemeldet wird davon unabhängig fünf Minuten nach dem wirklichen Beginn.
     """
     # Angelernte Aussetzer würden die Meldezeit verlängern, darum geht es hier nicht
-    monkeypatch.setattr(Lernen, "meldezeit", lambda _, ampel: ampel.regel.meldezeit)
+    monkeypatch.setattr(
+        Lernen, "meldezeit", lambda _, ampel, e=None: ampel.regel.meldezeit
+    )
     freezer.move_to("2030-01-01 12:00:00+00:00")
     zufall = random.Random(saat)
     schalter = "switch.ampel_profil_a"

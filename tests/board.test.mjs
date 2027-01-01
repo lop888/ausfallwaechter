@@ -755,3 +755,25 @@ for (const admin of [true, false]) {
     assert.equal(b.html().includes("Neu laden"), admin);
   });
 }
+
+for (const gesperrt of [false, true]) {
+  test(`Zeiten, Lernen und An/Aus sind ${gesperrt ? "gesperrt" : "für alle offen"}`, async (t) => {
+    const stand = hass();
+    stand.user = { is_admin: false };
+    const a = stand.states[AMPEL].attributes;
+    Object.assign(a, { profil: "Haus", farbe: "blau", grund: "geplant_offline", nachts_offline: true });
+    stand.entities[AMPEL].device_id = "p";
+    const schalter = "switch.ampel_haus";
+    stand.entities[schalter] = { entity_id: schalter, platform: "ausfallwaechter", device_id: "p" };
+    stand.states[schalter] = { entity_id: schalter, state: "on", last_updated: "1", attributes: { modus: "manuell", meldezeit: 300, stillstand: null, betrieb: "manuell" } };
+    const b = brett(t, stand);
+    b.abfragen[0].ok({ ...ZEITEN, gesperrt, nachfragen: [{ entity_id: AMPEL, name: "Dach", von: "2030-01-01T17:00:00Z", bis: "2030-01-02T07:00:00Z" }] });
+    await gleich();
+    b.board._gruppen = "profil";
+    b.board._zeichnen();
+    for (const knopf of ['data-aktion="lernmodus"', 'data-aktion="stellen"', 'data-aktion="nacht"', "data-schalter="]) {
+      assert.equal(b.html().includes(knopf), !gesperrt, knopf);
+    }
+    assert.ok(b.html().includes("5 min")); // zu sehen sind die Zeiten weiterhin
+  });
+}

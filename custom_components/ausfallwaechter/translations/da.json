@@ -7,12 +7,14 @@
         "data": {
           "anlaufzeit": "Indkøringstid efter opstart",
           "board": "Panel",
-          "neu_laden_knopf": "Knappen „Genindlæs“ på panelet"
+          "neu_laden_knopf": "Knappen „Genindlæs“ på panelet",
+          "nur_admin": "Tider og læring kun for administratorer"
         },
         "data_description": {
           "anlaufzeit": "Så længe efter Home Assistants start meldes der ingen udfald, så alle integrationer kan nå at indlæse.",
           "board": "Viser alle lamper og indlæsningstiderne. Kortet hedder custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "Viser en knap ved røde og gule lamper, som genindlæser integrationen bag. Ausfallwächter genindlæser aldrig noget af sig selv."
+          "neu_laden_knopf": "Viser en knap ved røde og gule lamper, som genindlæser integrationen bag. Ausfallwächter genindlæser aldrig noget af sig selv.",
+          "nur_admin": "Låser læringstilstand, tider, ny læring, til- og frakobling af profiler og spørgsmålet om natten for andre brugere. Bekræftelse af kendte udfald virker stadig for alle, og det gør automatiseringer også."
         }
       }
     },
@@ -27,12 +29,14 @@
         "data": {
           "anlaufzeit": "Indkøringstid efter opstart",
           "board": "Panel",
-          "neu_laden_knopf": "Knappen „Genindlæs“ på panelet"
+          "neu_laden_knopf": "Knappen „Genindlæs“ på panelet",
+          "nur_admin": "Tider og læring kun for administratorer"
         },
         "data_description": {
           "anlaufzeit": "Så længe efter Home Assistants start meldes der ingen udfald, så alle integrationer kan nå at indlæse.",
           "board": "Viser alle lamper og indlæsningstiderne. Kortet hedder custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "Viser en knap ved røde og gule lamper, som genindlæser integrationen bag. Ausfallwächter genindlæser aldrig noget af sig selv."
+          "neu_laden_knopf": "Viser en knap ved røde og gule lamper, som genindlæser integrationen bag. Ausfallwächter genindlæser aldrig noget af sig selv.",
+          "nur_admin": "Låser læringstilstand, tider, ny læring, til- og frakobling af profiler og spørgsmålet om natten for andre brugere. Bekræftelse af kendte udfald virker stadig for alle, og det gør automatiseringer også."
         }
       }
     }
@@ -169,7 +173,8 @@
       },
       "abort": {
         "reconfigure_successful": "Profilen er gemt.",
-        "keine_integration": "Der er endnu ingen integration med entiteter."
+        "keine_integration": "Der er endnu ingen integration med entiteter.",
+        "profil_weg": "Denne profil findes ikke længere."
       }
     }
   },

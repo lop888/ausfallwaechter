@@ -39,6 +39,7 @@ ABSCHNITT = "mehr"  # aufklappbarer Teil des Profils
 
 CONF_BOARD = "board"
 CONF_KNOPF = "neu_laden_knopf"
+CONF_NUR_ADMIN = "nur_admin"
 BOARD_AUS = "aus"
 BOARD_SEITE = "seite"
 BOARD_KARTE = "karte"

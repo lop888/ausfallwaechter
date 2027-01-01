@@ -1,5 +1,62 @@
 # Änderungen
 
+## 0.6.13
+
+Alles aus der Prüfung der 0.6.12 ist behoben.
+
+**Neu**
+
+- Option „Zeiten und Lernen nur für Administratoren“ am Zahnrad des Haupteintrags, ab Werk aus. Sie sperrt für andere
+  Benutzer Lernmodus, Zeiten, „Neu anlernen“, das Ein- und Ausschalten von Profilen und „nachts normal“
+
+**Melden**
+
+- Nachts offline: Die gelernte Grenze steigt höchstens bis 9 Grad Sonnenstand. Bisher galt nach ein paar trüben Tagen
+  im Winter der ganze Tag als Nacht, und ein echter Ausfall blieb blau. Zu hoch gelernte Grenzen sinken beim Update
+  von selbst. Auch ein Defekt über Mittag verschiebt die Nacht nicht mehr
+- Wackelt die Ursache nur, hält die Meldezeit der Geräte dahinter an und beginnt nicht mehr von vorn. Hinter einem
+  Router, der alle paar Minuten kurz weg war, wurde ein totes Gerät bisher nie rot. Was schon rot ist, bleibt rot und
+  wird nicht jedes Mal neu gemeldet
+- Lernt die Ursache noch, melden sich die Geräte dahinter selbst. Bisher meldete sich dann niemand
+- Ist eine Zwischenstufe ausgeschaltet, zählt trotzdem, was davor ausgefallen ist
+- „Weiß ich schon“ bis zur Behebung endet auch, wenn das Gerät außerhalb des Zeitfensters oder bei ausgeschaltetem
+  Profil wiederkommt. Bisher blieb der nächste Ausfall blau
+- Heißt eine Entität nur „1234“ oder ist ihr Name eine Liste, startet der Ausfallwächter trotzdem
+- Die Uhr ging kurz vor: Danach fallen eingefrorene Werte wieder sofort auf, und „Weiß ich schon“ dauert nicht länger
+- Grenzwerte: kein Fehlalarm mehr durch Rundung, wenn ein Sensor von kW auf W wechselt
+
+**Lernen**
+
+- Steht ein Wert nur, weil die Ursache weg, das Profil aus oder Nacht ist, wird das nicht mehr als Pause gelernt.
+  Dasselbe gilt, wenn das Gerät am Ende der Lernzeit gerade keinen Wert hat
+- Ein einzelner wackliger Anzeiger verlängert nicht mehr die Meldezeit des ganzen Geräts
+- Fällt der lebhafteste Anzeiger weg, wird die Ampel nicht mehr dauernd gelb
+- Beim Wechsel auf „Manuell“ werden Geräte ohne gelernte Prüfzeit nicht plötzlich streng geprüft
+- Die 24 Stunden zählen nur, solange Home Assistant läuft. „Neu anlernen“ beginnt wirklich von vorn
+- Bekommt ein neues Gerät den Namen des alten, gilt immer das Gelernte des umbenannten
+
+**Verlauf**
+
+- Auch wenn sich alle paar Sekunden etwas ändert, wird regelmäßig gespeichert. Bisher fehlte nach einem Absturz alles
+- Die Quote wird nie negativ, ein geändertes Zeitfenster gilt nicht mehr rückwirkend, und Ladezeiten stimmen auch,
+  wenn die Uhr beim Start falsch ging
+
+**Dialoge und Aktionen**
+
+- Ein Profil, das während des Ladens gespeichert wird, gilt sofort und nicht erst nach dem nächsten Laden
+- Wird eine Entität umbenannt, während der Dialog offen ist, schreibt „Speichern“ den alten Namen nicht mehr zurück.
+  Auch „Hängt ab von“ geht dabei nicht mehr verloren
+- Zwei Aktionen direkt hintereinander, etwa `lernmodus` und `zeiten`, wirken beide
+- Zwei Ampeln derselben Integration zugleich neu laden gibt keine falsche Fehlermeldung mehr
+- Doppelte Profilnamen, gelöschte Profile bei offenem Dialog und überlange Zeiten werden sauber abgewiesen
+
+**Board**
+
+- Ist die Verbindung zu Home Assistant weg, steht das auch da. Bisher blieb „Alles in Ordnung“ stehen. Ebenso während
+  des Ladens: „Ausfallwächter ist noch nicht bereit“ statt „Noch keine Ampel“
+- Sicherheit: Ein fremder Sensor konnte in der Ansicht „Kacheln“ über das Attribut `farbe` eigenen Code unterbringen
+- Passt auch auf ein schmales Handy, die Tastaturauswahl springt nicht mehr, und die Zahlen sind besser lesbar
+
 ## 0.6.12
 
 - Nur der Code ist neu geordnet, am Verhalten ändert sich nichts. `waechter.py` war auf über 1.500 Zeilen gewachsen und

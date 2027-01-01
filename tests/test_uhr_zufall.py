@@ -54,6 +54,10 @@ class Modell:
         self.zweimal = False
         # Ab wann die Meldezeit läuft: seit er weg oder wieder selbst schuld ist
         self.fristen: dict[str, int] = {}
+        # Der Switch: seit wann er weg ist, und ob er schon als Ausfall galt
+        self.switch_seit = 0
+        self.switch_rot = False
+        self.haelt: int | None = None  # seit wann die Meldezeit seinetwegen anhält
         self.rot = False
         self.laufend: list[int] = []  # Beginn und bis wann er sicher rot war
         self.ausfaelle: list[list[int]] = []
@@ -72,16 +76,24 @@ class Modell:
         if name == "ap":
             self.weg_seit, self.zweimal = self.zeit, False
             self.fristen = {"weg": self.zeit} if self.weg["ap"] else {}
+            self.haelt = self.zeit
         elif self.weg["switch"]:
-            self.fristen.pop("frei", None)
-        elif self.weg["ap"] and self.an:
-            self.fristen["frei"] = self.zeit
+            self.switch_seit = self.haelt = self.zeit
+        else:
+            if self.weg["ap"] and self.an and not self.rot:
+                # Nur gewackelt: weiter, wo es stehen blieb. Sonst von vorn
+                davor = (
+                    0 if self.switch_rot else self.haelt - max(self.fristen.values())
+                )
+                self.fristen["frei"] = self.zeit - max(davor, 0)
+            self.switch_rot = False
 
     def schalten(self) -> None:
         self.an = not self.an
         if self.weg["ap"]:
             # Wieder an, wird schon lange Fehlendes sofort rot
             self.fristen = {"weg": self.weg_seit}
+            self.haelt = self.weg_seit
 
     def zurueckstellen(self, um: int) -> None:
         """Keine Dauer ändert sich."""
@@ -157,6 +169,9 @@ class Modell:
             paar[:] = [z - um if z >= ab else z for z in paar]
         self.fristen = {n: z - um if z >= ab else z for n, z in self.fristen.items()}
         self.weg_seit -= um if self.weg_seit >= ab else 0
+        self.switch_seit -= um if self.switch_seit >= ab else 0
+        if self.haelt is not None and self.haelt >= ab:
+            self.haelt -= um
 
     def _abschliessen(self) -> None:
         if len(self.laufend) == 2:
@@ -170,7 +185,16 @@ class Modell:
     def pruefen(self) -> str:
         """Den Augenblick auswerten; zurück kommt, was die Ampel zeigen muss."""
         self.geprueft = self.uhr
-        pause = not self.an or (self.weg["switch"] and self.weg["ap"])
+        if self.weg["switch"]:
+            self.switch_rot = self.zeit >= self.switch_seit + MELDEZEIT
+        doch_nicht = False
+        if self.rot and self.fristen and self.weg["switch"]:
+            # Ging die Uhr nur vor, war es doch noch kein Ausfall
+            if self.zeit < max(self.fristen.values()) + MELDEZEIT:
+                self.haelt = self.zeit
+                doch_nicht = True
+        folge = self.weg["switch"] and (self.switch_rot or doch_nicht or not self.rot)
+        pause = not self.an or (folge and self.weg["ap"])
         if pause and not self.pausiert:
             self.pausen.append([self.zeit, self.zeit])
         elif self.pausiert:

@@ -7,12 +7,14 @@
         "data": {
           "anlaufzeit": "Inkörningstid efter start",
           "board": "Panel",
-          "neu_laden_knopf": "Knappen ”Ladda om” på panelen"
+          "neu_laden_knopf": "Knappen ”Ladda om” på panelen",
+          "nur_admin": "Tider och inlärning bara för administratörer"
         },
         "data_description": {
           "anlaufzeit": "Så länge efter att Home Assistant har startat rapporteras inga avbrott, så att alla integrationer hinner ladda.",
           "board": "Visar alla lampor och laddningstiderna. Kortet heter custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "Visar en knapp på röda och gula lampor som laddar om integrationen bakom. Ausfallwächter laddar aldrig om något på egen hand."
+          "neu_laden_knopf": "Visar en knapp på röda och gula lampor som laddar om integrationen bakom. Ausfallwächter laddar aldrig om något på egen hand.",
+          "nur_admin": "Låser inlärningsläge, tider, ny inlärning, på- och avslagning av profiler och frågan om natten för andra användare. Att bekräfta kända avbrott fungerar fortfarande för alla, och det gör automationer också."
         }
       }
     },
@@ -27,12 +29,14 @@
         "data": {
           "anlaufzeit": "Inkörningstid efter start",
           "board": "Panel",
-          "neu_laden_knopf": "Knappen ”Ladda om” på panelen"
+          "neu_laden_knopf": "Knappen ”Ladda om” på panelen",
+          "nur_admin": "Tider och inlärning bara för administratörer"
         },
         "data_description": {
           "anlaufzeit": "Så länge efter att Home Assistant har startat rapporteras inga avbrott, så att alla integrationer hinner ladda.",
           "board": "Visar alla lampor och laddningstiderna. Kortet heter custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "Visar en knapp på röda och gula lampor som laddar om integrationen bakom. Ausfallwächter laddar aldrig om något på egen hand."
+          "neu_laden_knopf": "Visar en knapp på röda och gula lampor som laddar om integrationen bakom. Ausfallwächter laddar aldrig om något på egen hand.",
+          "nur_admin": "Låser inlärningsläge, tider, ny inlärning, på- och avslagning av profiler och frågan om natten för andra användare. Att bekräfta kända avbrott fungerar fortfarande för alla, och det gör automationer också."
         }
       }
     }
@@ -169,7 +173,8 @@
       },
       "abort": {
         "reconfigure_successful": "Profilen har sparats.",
-        "keine_integration": "Det finns ännu ingen integration med entiteter."
+        "keine_integration": "Det finns ännu ingen integration med entiteter.",
+        "profil_weg": "Den här profilen finns inte längre."
       }
     }
   },

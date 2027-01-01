@@ -77,7 +77,7 @@ class Waechter:
         self.je_entitaet: dict[str, list[Ampel]] = {}
         self.aus: set[str] = set()  # ausgeschaltete Profile
         self.anlauf = timedelta(seconds=entry.options.get(CONF_ANLAUF, ANLAUF_STANDARD))
-        self.abhaengigkeiten = Abhaengigkeiten()
+        self.abhaengigkeiten = Abhaengigkeiten(self)
         self.bestaetigungen = Bestaetigungen(self)
         self.geraete = Geraeteverwaltung(self)
         self.ladezeiten = Ladezeiten(self)
@@ -91,6 +91,7 @@ class Waechter:
         self._zuhoerer: list[CALLBACK_TYPE] = []
         self._gesamt: list[Callable[[], None]] = []
         self._war_bereit = False
+        self._wartet = False  # ob eine Sicherung schon ansteht
         self._laedt_neu = False
         # Welche Fehler schon im Log stehen: wo und welcher Art
         self._im_log: set[tuple[str, type[Exception]]] = set()
@@ -158,7 +159,7 @@ class Waechter:
             self.hass.bus.async_listen(
                 er.EVENT_ENTITY_REGISTRY_UPDATED, self._registry_geaendert
             ),
-            self.hass.bus.async_listen(EVENT_HOMEASSISTANT_STOP, self._ha_endet),
+            self.hass.bus.async_listen(EVENT_HOMEASSISTANT_STOP, self.async_ha_endet),
             async_at_started(self.hass, self._ha_gestartet),
         ]
 
@@ -166,7 +167,9 @@ class Waechter:
         """Integration wird entladen; Home Assistant läuft weiter."""
         while self._zuhoerer:
             self._zuhoerer.pop()()
-        if not self.hass.is_stopping:
+        if self.hass.is_stopping:
+            await self._speicher.async_save(self._daten(ende=dt_util.utcnow()))
+        else:
             # Zuerst der Verlauf: Merkt er noch, dass die Uhr zurückgestellt wurde,
             # ändert das auch, was hier gespeichert wird
             await self.verlauf.async_sichern()
@@ -193,7 +196,7 @@ class Waechter:
         self.alle_pruefen()
         self.gesamt_melden()
 
-    async def _ha_endet(self, event: Event) -> None:
+    async def async_ha_endet(self, event: Event | None = None) -> None:
         for ampel in self.ampeln.values():
             self.schreiben(ampel)
         with self.fuer_sich("Ladezeiten"):
@@ -241,6 +244,7 @@ class Waechter:
         """
         self.stoerungen.uhr_verstellt(neu)
         self.lernen.uhr_verstellt(neu)
+        self.bestaetigungen.uhr_verstellt(neu)
         self.spaeter_speichern()
 
     @contextmanager
@@ -318,13 +322,16 @@ class Waechter:
         except Exception as fehler:
             self._ins_log(f"{ampel.name} ({entity_id})", fehler)
             return self._nicht_pruefbar(ampel, entity_id, jetzt, bereit)
-        if ursache and roh.status in (Status.GESTOERT, Status.AUSFALL):
+        if ursache and (
+            roh.status is Status.GESTOERT
+            or (roh.status is Status.AUSFALL and ursache.rot)
+        ):
             return replace(
                 roh,
                 status=Status.PAUSE,
                 grund=Grund.FOLGE,
                 meldung_ab=None,
-                ursache=ursache,
+                ursache=ursache.name,
             )
         return roh
 
@@ -383,6 +390,8 @@ class Waechter:
             self.stoerungen.vergessen(key)
             return Ergebnis(Status.PAUSE, ruhe, entitaet=entity_id)
 
+        if ampel.nacht_bis:  # die Uhr ging vielleicht vor
+            ampel.nacht_bis = min(ampel.nacht_bis, jetzt)
         grenzen = [beginn, ampel.nacht_bis, self.lauf.bereit_ab(self.anlauf)]
         ab = max((g for g in grenzen if g), default=None)
         if ampel.lernt and not nachts:
@@ -423,6 +432,19 @@ class Waechter:
             ampel, entity_id, state, befund, jetzt, beginn=beginn, ursache=ursache
         )
 
+    def laeuft_wieder(self, ampel: Ampel, jetzt: datetime) -> bool:
+        """Ob an keiner Entität etwas fehlt, auch wenn gerade nicht geprüft wird."""
+        nur = ampel.regel.pruefungen - {PRUEF_UNVERAENDERT}
+        for entity_id in ampel.entitaeten:
+            state = self.hass.states.get(entity_id)
+            if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+                return False
+            regel = replace(ampel.regel, pruefungen=nur)
+            regel = self._grenzen_anpassen(ampel.schluessel(entity_id), regel, state)
+            if pruefe(regel, state, jetzt, None).grund:
+                return False
+        return True
+
     def _grenzen_anpassen(self, key: str, regel: Regel, state: State | None) -> Regel:
         """Meldet ein Sensor jetzt kW statt W, gelten die Grenzen weiter in W."""
         if state is None or PRUEF_BEREICH not in regel.pruefungen:
@@ -458,11 +480,15 @@ class Waechter:
     # --- Merken --------------------------------------------------------------
 
     def spaeter_speichern(self) -> None:
-        self._speicher.async_delay_save(self._daten, SPEICHERN_NACH)
+        # Nicht immer weiter hinausschieben, sonst wird bei Dauerwackeln nie gesichert
+        if not self._wartet:
+            self._wartet = True
+            self._speicher.async_delay_save(self._daten, SPEICHERN_NACH)
 
     def _daten(
         self, laeuft: bool = True, ende: datetime | None = None
     ) -> dict[str, Any]:
+        self._wartet = False  # was ab jetzt dazukommt, braucht wieder eine Sicherung
         return {
             "laeuft": laeuft and ende is None,
             "ende": ende.isoformat() if ende else None,

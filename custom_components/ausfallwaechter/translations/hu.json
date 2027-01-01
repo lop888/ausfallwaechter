@@ -7,12 +7,14 @@
         "data": {
           "anlaufzeit": "Beállási idő indulás után",
           "board": "Tábla",
-          "neu_laden_knopf": "„Újratöltés” gomb a táblán"
+          "neu_laden_knopf": "„Újratöltés” gomb a táblán",
+          "nur_admin": "Idők és tanulás csak rendszergazdáknak"
         },
         "data_description": {
           "anlaufzeit": "A Home Assistant indulása után ennyi ideig nem jelez kiesést, hogy minden integráció betöltődhessen.",
           "board": "Az összes lámpát és a betöltési időket mutatja. A kártya neve custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "A piros és sárga lámpáknál megjelenít egy gombot, amely újratölti a mögöttes integrációt. Az Ausfallwächter magától soha nem tölt újra semmit."
+          "neu_laden_knopf": "A piros és sárga lámpáknál megjelenít egy gombot, amely újratölti a mögöttes integrációt. Az Ausfallwächter magától soha nem tölt újra semmit.",
+          "nur_admin": "A többi felhasználó elől zárolja a tanulási módot, az időket, az újratanulást, a profilok be- és kikapcsolását és az éjszakára vonatkozó kérdést. Az ismert kiesés nyugtázása továbbra is mindenkinek működik, az automatizálások is."
         }
       }
     },
@@ -27,12 +29,14 @@
         "data": {
           "anlaufzeit": "Beállási idő indulás után",
           "board": "Tábla",
-          "neu_laden_knopf": "„Újratöltés” gomb a táblán"
+          "neu_laden_knopf": "„Újratöltés” gomb a táblán",
+          "nur_admin": "Idők és tanulás csak rendszergazdáknak"
         },
         "data_description": {
           "anlaufzeit": "A Home Assistant indulása után ennyi ideig nem jelez kiesést, hogy minden integráció betöltődhessen.",
           "board": "Az összes lámpát és a betöltési időket mutatja. A kártya neve custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "A piros és sárga lámpáknál megjelenít egy gombot, amely újratölti a mögöttes integrációt. Az Ausfallwächter magától soha nem tölt újra semmit."
+          "neu_laden_knopf": "A piros és sárga lámpáknál megjelenít egy gombot, amely újratölti a mögöttes integrációt. Az Ausfallwächter magától soha nem tölt újra semmit.",
+          "nur_admin": "A többi felhasználó elől zárolja a tanulási módot, az időket, az újratanulást, a profilok be- és kikapcsolását és az éjszakára vonatkozó kérdést. Az ismert kiesés nyugtázása továbbra is mindenkinek működik, az automatizálások is."
         }
       }
     }
@@ -169,7 +173,8 @@
       },
       "abort": {
         "reconfigure_successful": "Profil elmentve.",
-        "keine_integration": "Még nincs entitásokkal rendelkező integráció."
+        "keine_integration": "Még nincs entitásokkal rendelkező integráció.",
+        "profil_weg": "Ez a profil már nem létezik."
       }
     }
   },

@@ -15,6 +15,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .regeln import AUSSETZER_MAX
+
 _LOGGER = logging.getLogger(__name__)
 
 UNLESBAR = ".unlesbar"
@@ -46,6 +48,14 @@ def grenzwert(x: Any) -> Any:
         return x if gut and isfinite(x) else WEG
     except OverflowError:  # so groß, dass sich damit nicht mehr rechnen lässt
         return WEG
+
+
+def bis_hoechstens(grenze: float) -> Form:
+    return lambda x: x if zahl(x) is not WEG and abs(x) <= grenze else WEG
+
+
+AUSSETZER = bis_hoechstens(AUSSETZER_MAX)
+SONNE = bis_hoechstens(90)  # Grad
 
 
 def zeit(x: Any) -> Any:
@@ -147,7 +157,7 @@ STAND = eintrag(
     geraete=nach_namen(liste(text)),
     ausgeblendet=liste(text),
     gelernt=nach_namen(zahl),  # beides steht seit 0.6.9 bei den Profilen
-    aussetzer=nach_namen(zahl),
+    aussetzer=nach_namen(AUSSETZER),
     einheiten=nach_namen(
         eintrag(
             {
@@ -159,8 +169,8 @@ STAND = eintrag(
     ),
     nacht=eintrag(
         {},
-        grenzen=nach_namen(zahl),
-        fragen=nach_namen(eintrag({"von": zeit, "bis": zeit, "grenze": zahl})),
+        grenzen=nach_namen(SONNE),
+        fragen=nach_namen(eintrag({"von": zeit, "bis": zeit, "grenze": SONNE})),
         nein=liste(text),
     ),
     aktivitaet=nach_namen(
@@ -170,9 +180,9 @@ STAND = eintrag(
             angelernt=oder_nichts(zeit),
             zahlen=nach_namen(zahl),
             pausen=nach_namen(zahl),
-            aussetzer=nach_namen(liste(zahl)),
+            aussetzer=nach_namen(liste(AUSSETZER)),
             gelernt=nach_namen(zahl),
-            ueblich=nach_namen(zahl),
+            ueblich=nach_namen(AUSSETZER),
             lernt=ja_nein,
             von_hand=ja_nein,
             phase=lambda x: x if x in ("wahl", "lernen", "runde") else WEG,
@@ -184,6 +194,7 @@ STAND = eintrag(
             folge=ja_nein,
             frei_ab=oder_nichts(zeit),
             eigen_ab=oder_nichts(zeit),
+            folge_seit=oder_nichts(zeit),
         )
     ),
 )
@@ -213,7 +224,9 @@ def umbenennen(daten: dict[str, Any], namen: dict[str, str]) -> None:
     """Entitäten heißen jetzt anders: überall eintragen, wo etwas zu ihnen steht."""
 
     def neu(alt: dict[str, Any], feld: str) -> dict[str, Any]:
-        return {namen.get(e, e): wert for e, wert in alt.get(feld, {}).items()}
+        # Umbenannte zuletzt: Unter ihrem neuen Namen steht vielleicht noch etwas Altes
+        werte = sorted(alt.get(feld, {}).items(), key=lambda w: w[0] in namen)
+        return {namen.get(e, e): wert for e, wert in werte}
 
     for feld in ("gelernt", "aussetzer"):
         daten[feld] = neu(daten, feld)
@@ -222,7 +235,8 @@ def umbenennen(daten: dict[str, Any], namen: dict[str, str]) -> None:
             aktivitaet[feld] = neu(aktivitaet, feld)
     for feld in ("stoerungen", "einheiten"):
         je_ampel = {}
-        for key, wert in daten.get(feld, {}).items():
+        werte = daten.get(feld, {}).items()
+        for key, wert in sorted(werte, key=lambda w: w[0].rpartition("|")[2] in namen):
             ampel, _, entity_id = key.rpartition("|")
             je_ampel[f"{ampel}|{namen.get(entity_id, entity_id)}"] = wert
         daten[feld] = je_ampel

@@ -134,5 +134,7 @@
   "Hidden: {0}": "Verborgen: {0}",
   "Everything is learning.": "Alles wordt geleerd.",
   "To start learning: Settings → Devices & services → Ausfallwächter → Add profile.": "Leren starten: Instellingen → Apparaten en diensten → Ausfallwächter → Profiel toevoegen.",
-  "{0} without alarm": "{0} zonder alarm"
+  "{0} without alarm": "{0} zonder alarm",
+  "Not connected": "Geen verbinding",
+  "Ausfallwächter is not ready yet": "Ausfallwächter is nog niet klaar"
 }

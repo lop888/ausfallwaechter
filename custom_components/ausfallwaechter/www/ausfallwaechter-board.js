@@ -121,7 +121,7 @@ const merken = (schluessel, wert) => {
 };
 
 const STIL = `
-:host { display: block; color: var(--primary-text-color); }
+:host { display: block; overflow-wrap: anywhere; color: var(--primary-text-color); }
 * { box-sizing: border-box; }
 .rahmen { padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 h2 { font-size: 1.05rem; font-weight: 600; margin: 0 0 8px; }
@@ -158,10 +158,11 @@ details[open] > summary::before { transform: rotate(45deg); }
   border: 1px solid var(--divider-color); }
 .zahlen { flex: none; display: flex; gap: 5px; }
 .zahlen span { min-width: 26px; padding: 3px 7px; border-radius: 12px; text-align: center; font-size: .875rem; font-weight: 600;
-  line-height: 1.3; font-variant-numeric: tabular-nums; background: var(--f); color: #fff; }
-.zahlen .gelb { color: #212121; }
+  line-height: 1.3; font-variant-numeric: tabular-nums; background: var(--f); background: color-mix(in srgb, var(--f) 78%, #000); color: #fff; }
+.zahlen .gelb { background: var(--f); color: #212121; }
 .reihe .aktionen, .geraet .aktionen { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 4px 8px 28px; }
 /* Eigene Zeile unter allen Knöpfen, auch wenn der betroffene vorn steht */
+.aktionen .schalter { flex-shrink: 1; min-width: 0; }
 .misslungen { flex: 1 0 100%; order: 1; display: flex; align-items: center; gap: 8px; padding: 2px 0; font-size: .875rem; }
 .misslungen::before { content: "!"; flex: none; width: 18px; border-radius: 50%; background: var(--error-color, #db4437); color: #fff; font-size: .75rem; font-weight: 700; line-height: 18px; text-align: center; }
 .lernstand { padding: 2px 4px; }
@@ -177,9 +178,10 @@ details[open] > summary::before { transform: rotate(45deg); }
 .wahl div { display: flex; gap: 6px; }
 .schalter.an { background: var(--primary-color); border-color: var(--primary-color); color: var(--text-primary-color, #fff); }
 .runden { display: flex; justify-content: space-between; gap: 6px; max-width: 420px; margin-top: 14px; }
-.runden button { all: unset; cursor: pointer; flex: 1; display: grid; justify-items: center; gap: 4px; padding: 4px 0; border-radius: 12px;
+@media (max-width: 359px) { .runden { gap: 2px; } }
+.runden button { all: unset; min-width: 0; grid-template-columns: minmax(0, 1fr); cursor: pointer; flex: 1; display: grid; justify-items: center; gap: 4px; padding: 4px 0; border-radius: 12px;
   font-size: .8125rem; color: var(--secondary-text-color); }
-.runden b { display: grid; place-items: center; box-sizing: border-box; width: 54px; height: 54px; border-radius: 50%; background: var(--f); color: #fff;
+.runden b { display: grid; place-items: center; box-sizing: border-box; width: min(54px, 100%); aspect-ratio: 1; border-radius: 50%; background: var(--f); color: #fff;
   font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .runden .gelb b { color: #212121; }
 .runden .leer { cursor: default; }
@@ -368,7 +370,7 @@ class AusfallwaechterBoard extends HTMLElement {
       this._ids = Object.keys(hass.states).filter((id) => this._gehoert(hass, id));
     }
     const neu = this._ids.map((id) => hass.states[id]);
-    const gleich = alt && alt.language === hass.language && alt.themes?.darkMode === hass.themes?.darkMode
+    const gleich = alt && (alt.connected === false) === (hass.connected === false) && alt.language === hass.language && alt.themes?.darkMode === hass.themes?.darkMode
       && neu.length === this._stand?.length && neu.every((s, i) => s === this._stand[i]);
     if (gleich) return;
     this._stand = neu;
@@ -629,7 +631,8 @@ class AusfallwaechterBoard extends HTMLElement {
     for (const d of this.shadowRoot.querySelectorAll("details[data-key]")) this._offen[d.open ? "add" : "delete"](d.dataset.key);
     // Was gerade den Fokus hat, soll ihn nach dem Neuaufbau behalten
     const aktiv = this.shadowRoot.activeElement;
-    const fokus = aktiv && [...this.shadowRoot.querySelectorAll("button, summary")].indexOf(aktiv);
+    const kennung = (e) => JSON.stringify([e.tagName, { ...e.dataset }, e.closest("details")?.dataset.key]);
+    const fokus = aktiv && kennung(aktiv);
     const glas = this._design === "glas" ? "glas" : "";
     this.setAttribute("design", this._design);
     this.toggleAttribute("dunkel", Boolean(this._hass.themes?.darkMode));
@@ -639,6 +642,7 @@ class AusfallwaechterBoard extends HTMLElement {
       return;
     }
     const teile = this._reiter ? [this._reiterTeil()] : [];
+    if (this._hass.connected === false) teile.push(`<div class="neben" role="status">${this._t("Keine Verbindung", "Not connected")}</div>`);
     const zeigen = (x) => this._ansicht === "alles" || this._ansicht === x;
     if (zeigen("ampeln")) teile.push(this._ampelTeil());
     if (this._ansicht === "gruppen") teile.push(this._kachelTeil());
@@ -652,7 +656,7 @@ class AusfallwaechterBoard extends HTMLElement {
     const html = `<style>${STIL}</style>${this._karte ? `<ha-card class="${glas}">${innen}</ha-card>` : glas ? `<div class="glas breit">${innen}</div>` : innen}`;
     if (this._einsetzen(html)) {
       if (hinten) this.shadowRoot.querySelector(".reiter").scrollLeft = hinten;
-      if (aktiv) this.shadowRoot.querySelectorAll("button, summary")[fokus]?.focus({ preventScroll: true });
+      if (aktiv) [...this.shadowRoot.querySelectorAll("button, summary")].find((e) => kennung(e) === fokus)?.focus({ preventScroll: true });
     }
     // Ist der Knopf nicht mehr da, soll sein Hinweis nicht beim nächsten Ausfall wieder auftauchen
     if (!this.shadowRoot.querySelector(".misslungen")) this._misslungen.clear();
@@ -694,7 +698,7 @@ class AusfallwaechterBoard extends HTMLElement {
     const { farbe, grund, integration } = s.attributes;
     const id = s.entity_id;
     let knoepfe = "";
-    if (grund === "geplant_offline" && s.attributes.nachts_offline) knoepfe = this._knopf("nacht", id, this._t("Nachts doch melden", "Report at night after all"), "nein");
+    if (grund === "geplant_offline" && s.attributes.nachts_offline) knoepfe = this._zeiten?.gesperrt ? "" : this._knopf("nacht", id, this._t("Nachts doch melden", "Report at night after all"), "nein");
     else if (grund === "bekannt") knoepfe = this._knopf("wieder_melden", id, this._t("Wieder melden", "Report again"));
     else if (farbe === "rot" || farbe === "gelb") {
       const [bekannt, laden] = ["bekannt", "laden"].map((x) => this._frage === `${x}:${id}`);
@@ -710,7 +714,7 @@ class AusfallwaechterBoard extends HTMLElement {
 
   _nachfragen() {
     const liste = this._zeiten?.nachfragen ?? [];
-    if (!liste.length) return "";
+    if (!liste.length || this._zeiten.gesperrt) return "";
     const zeilen = liste.map(
       (f) => `<div class="geraet"><b>${sicher(f.name)}</b><div class="neben">${sicher(this._t("offline von {0} bis {1}", "offline from {0} to {1}", this._datum(f.von), this._datum(f.bis)))}</div>
         <div class="aktionen">${this._knopf("nacht", f.entity_id, this._t("Ja, ist normal", "Yes, that is normal"), "ja")}${this._knopf("nacht", f.entity_id, this._t("Nein, melden", "No, report it"), "nein")}</div></div>`,
@@ -741,11 +745,12 @@ class AusfallwaechterBoard extends HTMLElement {
 
   _ausfallTeil() {
     const { seit, ampeln = [] } = this._zeiten?.ausfaelle ?? {};
-    if (!seit) return "";
+    if (!seit) return this._fehler && this._ansicht === "ausfaelle" ? `<section><h2>${this._t("Ausfälle der letzten 30 Tage", "Outages in the last 30 days")}</h2><div class="neben">${this._t("Der Verlauf ist gerade nicht erreichbar.", "The history is not available right now.")}</div></section>` : "";
     const titel = `<h2>${this._t("Ausfälle der letzten 30 Tage", "Outages in the last 30 days")}</h2>
       <div class="neben">${this._t("Aufgezeichnet seit {0}. Folgeausfälle zählen nicht.", "Recorded since {0}. Consequences do not count.", this._datum(seit))}</div>`;
     if (!ampeln.length) return `<section>${titel}<p>${this._t("Bisher kein Ausfall.", "No outages so far.")}</p></section>`;
-    const klappen = ampeln.map((a) => {
+    const klappen = ampeln.map((a, i) => {
+      const gleiche = ampeln.slice(0, i).filter((b) => b.name === a.name).length; // zwei Ampeln dürfen gleich heißen
       const anzahl = a.anzahl === 1 ? this._t("1 Ausfall", "1 outage") : this._t("{0} Ausfälle", "{0} outages", a.anzahl);
       const kopf = `<span class="text">${sicher(a.name)}<span class="neben">${sicher([anzahl, this._t("zusammen {0}", "{0} in total", this._zeitspanne(a.dauer)), a.laeuft && this._t("läuft noch", "ongoing")].filter(Boolean).join(" · "))}</span></span>`;
       const zeilen = a.ausfaelle.map((x) => {
@@ -753,7 +758,7 @@ class AusfallwaechterBoard extends HTMLElement {
         const frueher = x.beginn ? `<span class="neben">${sicher(this._t("begann schon am {0}", "had already started on {0}", this._datum(x.beginn)))}</span>` : "";
         return `<div class="zeile-text"><span class="text">${sicher(this._datum(x.von))}${frueher}</span><span class="stand">${x.bis ? this._zeitspanne(x.dauer) : this._t("läuft noch", "ongoing")}</span></div>`;
       });
-      return this._klappe(`v:${a.name}`, kopf, `<div class="liste">${zeilen.join("")}</div>`);
+      return this._klappe(`v:${a.name}${gleiche ? `:${gleiche}` : ""}`, kopf, `<div class="liste">${zeilen.join("")}</div>`);
     });
     return `<section>${titel}${klappen.join("")}</section>`;
   }
@@ -768,7 +773,8 @@ class AusfallwaechterBoard extends HTMLElement {
     const zahl = Object.fromEntries(Object.keys(RANG).map((f) => [f, ampeln.filter((s) => s.attributes.farbe === f).length]));
     const ha = this._hass.states[this._finde("home_assistant")];
     let farbe = "gruen", titel = this._t("Alles in Ordnung", "Everything is fine");
-    if (!ampeln.length) [farbe, titel] = ["grau", this._t("Noch keine Ampel", "No lights yet")];
+    if (this._hass.connected === false) [farbe, titel] = ["grau", this._t("Keine Verbindung", "Not connected")];
+    else if (!ampeln.length) [farbe, titel] = ["grau", this._geladen() ? this._t("Noch keine Ampel", "No lights yet") : this._t("Ausfallwächter ist noch nicht bereit", "Ausfallwächter is not ready yet")];
     else if (zahl.rot) [farbe, titel] = ["rot", zahl.rot === 1 ? this._t("1 Ausfall", "1 outage") : this._t("{0} Ausfälle", "{0} outages", zahl.rot)];
     else if (zahl.gelb) [farbe, titel] = ["gelb", this._t("{0} gestört", "{0} disturbed", zahl.gelb)];
     else if (zahl.grau || (ha && !["laeuft", "unavailable"].includes(ha.state))) [farbe, titel] = ["grau", this._t("Home Assistant läuft an", "Home Assistant is starting up")];
@@ -869,7 +875,13 @@ class AusfallwaechterBoard extends HTMLElement {
     return geraet && this._ids.some((id) => this._hass.entities[id]?.device_id === geraet && this._hass.states[id]?.attributes.profil === profil);
   }
 
+  /** Nach einem Neustart stehen die Ampeln erst einmal ohne Farbe als „nicht verfügbar“ da. */
+  _geladen() {
+    return !this._stand.some((s) => s?.state === "unavailable");
+  }
+
   _leer() {
+    if (!this._geladen()) return `<section><b>${this._t("Ausfallwächter ist noch nicht bereit", "Ausfallwächter is not ready yet")}</b></section>`;
     return `<section><b>${this._t("Noch keine Ampel", "No lights yet")}</b><div class="neben">${this._t(
       "Lege unter Einstellungen → Geräte & Dienste → Ausfallwächter ein Profil an.",
       "Add a profile under Settings → Devices & services → Ausfallwächter.",
@@ -892,7 +904,7 @@ class AusfallwaechterBoard extends HTMLElement {
     if (!ampeln.length) return this._leer();
     const gruppen = this._gruppiert(ampeln);
     const kacheln = gruppen.map(
-      ([name, liste]) => `<button class="${liste[0].attributes.farbe}" data-kachel="${sicher(name)}" aria-expanded="${this._kachel === name}">
+      ([name, liste]) => `<button class="${sicher(liste[0].attributes.farbe)}" data-kachel="${sicher(name)}" aria-expanded="${this._kachel === name}">
         <span>${sicher(name)}</span>${this._zahlen(liste)}</button>`,
     );
     const offen = gruppen.find(([name]) => name === this._kachel);
@@ -1011,6 +1023,7 @@ class AusfallwaechterBoard extends HTMLElement {
     const text = modus === "manuell" ? this._t("Es gelten nur deine eigenen Angaben.", "Only your own settings apply.")
       : stand ? this._t(...stand, this._datum(wann)) : this._t("Für dieses Profil gibt es nichts zu lernen.", "There is nothing to learn for this profile.");
     const zeiten = modus === "manuell" ? this._stellen(schalter) : "";
+    if (this._zeiten?.gesperrt) return `<div class="reihe lernstand"><div class="neben">${sicher(text)}</div>${zeiten}</div>`;
     let knoepfe = this._knopf("lernmodus", schalter, this._t("Lernen", "Learning"), "lernen", modus === "lernen")
       + this._knopf("lernmodus", schalter, this._t("Manuell", "Manual"), "manuell", modus === "manuell");
     if (stand && modus === "lernen") knoepfe += this._knopf("fragen", schalter, this._t("Neu anlernen", "Learn again"), "neu", frage);
@@ -1027,10 +1040,11 @@ class AusfallwaechterBoard extends HTMLElement {
     const zeile = (name, de, en) => {
       if (a[name] == null) return "";
       const wert = entwurf[name] ?? a[name];
+      if (this._zeiten?.gesperrt) return `<div class="stellen"><span class="text">${this._t(de, en)}</span><b>${sicher(this._lang(a[name]))}</b></div>`;
       return `<div class="stellen"><span class="text">${this._t(de, en)}</span>
         ${this._knopf("stellen", schalter, "−", `${name}:-1`)}<b>${sicher(this._lang(wert))}</b>${this._knopf("stellen", schalter, "+", `${name}:1`)}</div>`;
     };
-    const geaendert = Object.keys(entwurf).some((n) => entwurf[n] !== a[n]);
+    const geaendert = !this._zeiten?.gesperrt && Object.keys(entwurf).some((n) => entwurf[n] !== a[n]);
     return zeile("meldezeit", "Ausfall melden nach", "Report an outage after") + zeile("stillstand", "Stillstand erlaubt bis", "Standstill allowed up to")
       + (geaendert ? `<div class="aktionen">${this._knopf("zeiten", schalter, this._t("Speichern", "Save"))}${this._knopf("verwerfen", schalter, this._t("Verwerfen", "Discard"))}</div>` : "");
   }
@@ -1045,7 +1059,7 @@ class AusfallwaechterBoard extends HTMLElement {
     const geraet = nachProfil && this._hass.entities?.[liste[0].entity_id]?.device_id;
     const schalter = geraet && this._ids.find((id) => id.startsWith("switch.") && this._hass.entities[id]?.device_id === geraet);
     const an = schalter && this._hass.states[schalter]?.state === "on";
-    const knopf = schalter
+    const knopf = schalter && !this._zeiten?.gesperrt
       ? `<button class="schalter" data-schalter="${sicher(schalter)}" aria-pressed="${an}" aria-label="${sicher(
           this._t("Überwachung {0}", "Monitoring {0}", name),
         )}">${an ? this._t("An", "On") : this._t("Aus", "Off")}</button>`
@@ -1062,6 +1076,7 @@ class AusfallwaechterBoard extends HTMLElement {
     const { laufend, verlauf = [] } = this._zeiten ?? {};
     const starts = [...(laufend?.integrationen.length ? [{ ...laufend, laufend: true }] : []), ...verlauf];
     if (!starts.length) {
+      if (!this._zeiten && !this._fehler) return `<section>${titel}</section>`; // die erste Antwort steht noch aus
       const text = this._fehler
         ? this._t("Die Ladezeiten sind gerade nicht erreichbar.", "Loading times are not available right now.")
         : this._t("Gemessen wird ab dem nächsten Start von Home Assistant.", "Measuring begins with the next start of Home Assistant.");

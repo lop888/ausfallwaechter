@@ -1084,6 +1084,9 @@ async def test_am_falschen_datum_angelernt(hass, freezer) -> None:
     await profil(hass, entry, ["sensor.x"], aussetzer_lernen=True)
     await spaeter(hass, freezer, hours=2)
     await verstellen(hass, freezer, entry, days=365)
+    # Seit 0.6.13 zählt nur, was wirklich beobachtet wurde
+    assert hass.states.get("sensor.ampel_betrieb_profil_a").state != "auto"
+    await spaeter(hass, freezer, hours=22, minutes=1)
     assert hass.states.get("sensor.ampel_betrieb_profil_a").state == "auto"
     await verstellen(hass, freezer, entry, days=-365)
     await takt(hass, freezer, entry, minutes=30)

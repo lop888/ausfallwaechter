@@ -81,6 +81,8 @@ class Aktivitaet:
     ueblich: dict[str, float] = field(default_factory=dict)
     # Je beobachtete Entität die Ampeln, für die sie steht oder einspringen könnte
     ampeln: dict[str, list[Ampel]] = field(default_factory=dict)
+    # Bis wann zuletzt etwas anderes schuld war oder gar nicht geprüft wurde
+    fremd_bis: dict[str, datetime] = field(default_factory=dict)
     lernt: bool = False
     von_hand: bool = False  # neu angestoßen, bis wieder angelernt ist
     phase: Phase = Phase.WAHL
@@ -114,6 +116,7 @@ class Lernen:
         self.aktivitaet: dict[str, Aktivitaet] = {}  # je Profil, das etwas lernt
         # Je beobachtete Entität die Profile, für die sie zählt
         self.zaehlt_fuer: dict[str, list[Aktivitaet]] = {}
+        self._uhr, self._lief = dt_util.utcnow(), monotonic()
 
     # --- Was gerade gilt -----------------------------------------------------------
 
@@ -121,16 +124,34 @@ class Lernen:
         """Wie lange die Werte dieser Ampel stillstehen dürfen; None: unbekannt."""
         aktivitaet = self.aktivitaet.get(ampel.sub_id)
         gelernt = aktivitaet.gelernt if aktivitaet else {}
-        return pruefzeit(gelernt[e] for e in ampel.entitaeten if e in gelernt)
+        da = [e for e in ampel.entitaeten if self._hat_wert(e)] or ampel.entitaeten
+        return pruefzeit(gelernt[e] for e in da if e in gelernt)
 
-    def meldezeit(self, ampel: Ampel) -> timedelta:
-        """Eingestellt, oder länger, wenn das Gerät regelmäßig kurz aussetzt."""
+    def _hat_wert(self, entity_id: str) -> bool:
+        state = self._w.hass.states.get(entity_id)
+        return bool(state) and state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+
+    def meldezeit(self, ampel: Ampel, entity_id: str | None = None) -> timedelta:
+        """Eingestellt, oder länger, wenn das Gerät regelmäßig kurz aussetzt.
+
+        Ganz weg ist es erst mit dem letzten Anzeiger, deshalb zählt der ruhigste.
+        entity_id: für diesen. Was deaktiviert oder längst ausgefallen ist, hält das
+        Gerät nicht mehr am Leben und zählt dann nicht mit.
+        """
         aktivitaet = self.aktivitaet.get(ampel.sub_id)
         ueblich = aktivitaet.ueblich if aktivitaet and ampel.nachsichtig else {}
-        return meldezeit(
-            ampel.regel.meldezeit,
-            (ueblich[e] for e in ampel.entitaeten if e in ueblich),
-        )
+        if not ueblich:
+            return ampel.regel.meldezeit
+        da = [
+            ueblich.get(e, 0)
+            for e in ampel.entitaeten
+            if e == entity_id
+            or not (
+                self._w.geraete.deaktiviert(e)
+                or self._w.stoerungen.ist_ausfall(ampel, e)
+            )
+        ]
+        return meldezeit(ampel.regel.meldezeit, [min(da, default=0)])
 
     def lernt_noch(self, sub_id: str) -> bool:
         """Bis das Profil angelernt ist, wird kein Ausfall gemeldet."""
@@ -157,8 +178,10 @@ class Lernen:
         erg = {}
         if any(self.meldezeit(a) != a.regel.meldezeit for a in ampeln):
             erg[CONF_MELDEZEIT] = max(self.meldezeit(a) for a in ampeln)
-        if zeiten := [z for a in ampeln if a.lernt and (z := self.pruefzeit(a))]:
-            erg[CONF_UNVERAENDERT] = max(zeiten)
+        zeiten = [self.pruefzeit(a) for a in ampeln if a.lernt]
+        if any(zeiten):
+            laengste = timedelta(seconds=PRUEFZEIT_MAX)  # die übrigen prüfte keiner
+            erg[CONF_UNVERAENDERT] = max(z or laengste for z in zeiten)
         return erg
 
     # --- Von Hand ------------------------------------------------------------------
@@ -221,6 +244,9 @@ class Lernen:
                     or (Phase.RUNDE if alt.get("erneuert") else Phase.WAHL)
                 ),
             )
+            ende = dt_util.parse_datetime(daten.get("ende") or "")
+            if ende and aktivitaet.phase is not Phase.RUNDE:
+                aktivitaet.seit += dt_util.utcnow() - ende
             if lernt and not alt.get("lernt"):
                 # Gerade erst eingeschaltet: ganz von vorn beobachten
                 alt = {}
@@ -277,6 +303,7 @@ class Lernen:
         for aktivitaet in self.aktivitaet.values():
             if aktivitaet.angelernt:
                 aktivitaet.angelernt = neu(aktivitaet.angelernt)
+            aktivitaet.fremd_bis = {e: neu(z) for e, z in aktivitaet.fremd_bis.items()}
 
     # --- Beobachten ----------------------------------------------------------------
 
@@ -302,7 +329,7 @@ class Lernen:
         self, aktivitaet: Aktivitaet, entity_id: str, alt: State, neu: State
     ) -> None:
         """Wie lange der alte Wert stand. Außerhalb des Zeitfensters zählt nichts."""
-        pause = self._pause(aktivitaet, alt.last_changed, neu.last_changed)
+        pause = self._pause(aktivitaet, entity_id, alt.last_changed, neu.last_changed)
         if pause is None:
             return
         aktivitaet.pausen[entity_id] = max(aktivitaet.pausen.get(entity_id, 0), pause)
@@ -314,13 +341,16 @@ class Lernen:
                 self._neu_schreiben(ampel.sub_id)
 
     def _pause(
-        self, aktivitaet: Aktivitaet, von: datetime, bis: datetime
+        self, aktivitaet: Aktivitaet, entity_id: str, von: datetime, bis: datetime
     ) -> float | None:
         von = self._w.lauf.heutig(von, bis, still=True)
         offen, beginn = aktivitaet.regel.fenster(bis)
         if not offen:
             return None
-        return max((bis - max(von, beginn or von)).total_seconds(), 0)
+        ab = [von, beginn, aktivitaet.fremd_bis.get(entity_id)]
+        if aktivitaet.phase is not Phase.RUNDE:
+            ab.append(aktivitaet.seit)  # davor wurde noch nicht beobachtet
+        return max((bis - max(z for z in ab if z)).total_seconds(), 0)
 
     def _aussetzer_merken(
         self, entity_id: str, alt: State | None, neu: State | None
@@ -344,17 +374,21 @@ class Lernen:
 
         Vielleicht ist etwas anderes schuld, oder es wird gerade gar nicht geprüft.
         """
+        return all(
+            self._ampel_schuld(a, entity_id) for a in aktivitaet.ampeln[entity_id]
+        )
+
+    def _ampel_schuld(self, ampel: Ampel, entity_id: str) -> bool:
         jetzt = dt_util.utcnow()
-        return not any(
-            self._w.abhaengigkeiten.ursache(a)
+        return not (
+            self._w.abhaengigkeiten.ursache(ampel)
             or self._w.ruhe(
-                a,
+                ampel,
                 entity_id,
-                offen=a.regel.fenster(jetzt)[0],
-                nachts=self._w.nacht.ruht(a.key, jetzt),
+                offen=ampel.regel.fenster(jetzt)[0],
+                nachts=self._w.nacht.ruht(ampel.key, jetzt),
                 weg=True,
             )
-            for a in aktivitaet.ampeln[entity_id]
         )
 
     def fremdes_verwerfen(self, ampel: Ampel) -> None:
@@ -364,6 +398,10 @@ class Lernen:
         wäre es die ganze Zeit von selbst weg gewesen. Genauso ist es mit der Nacht.
         """
         if aktivitaet := self.aktivitaet.get(ampel.sub_id):
+            jetzt = dt_util.utcnow()
+            for entity_id in ampel.beobachtet:
+                if not self._ampel_schuld(ampel, entity_id):
+                    aktivitaet.fremd_bis[entity_id] = jetzt
             for entity_id in aktivitaet.weg_seit.keys() & ampel.beobachtet:
                 if not self._selbst_schuld(aktivitaet, entity_id):
                     del aktivitaet.weg_seit[entity_id]
@@ -373,7 +411,12 @@ class Lernen:
     def erneuern(self, jetzt: datetime) -> dict[str, list[str]]:
         """Fällige Profile einen Schritt weiter. Zurück kommen geänderte Anzeiger."""
         listen: dict[str, list[str]] = {}
+        uhr, lief = self._uhr, self._lief
+        self._uhr, self._lief = jetzt, monotonic()
+        um = jetzt - uhr - timedelta(seconds=self._lief - lief)
         for sub_id, aktivitaet in self.aktivitaet.items():
+            if um >= timedelta(seconds=1) and aktivitaet.phase is not Phase.RUNDE:
+                aktivitaet.seit += um
             if sub := self._w.entry.subentries.get(sub_id):
                 with self._w.fuer_sich(f"Profil {sub.title}"):
                     neu = self._profil_erneuern(sub, aktivitaet, jetzt)
@@ -451,7 +494,9 @@ class Lernen:
             # wäre nach ein paar lebhaften Tagen das nächste ruhige Wochenende auffällig
             aktivitaet.gelernt[entity_id] = max(
                 aktivitaet.pausen.get(entity_id, 0),
-                self._pause(aktivitaet, state.last_changed, jetzt) or 0,
+                0
+                if state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+                else self._pause(aktivitaet, entity_id, state.last_changed, jetzt) or 0,
                 aktivitaet.gelernt.get(entity_id, 0) * NACHWIRKEN,
             )
 

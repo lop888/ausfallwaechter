@@ -57,7 +57,8 @@ def _umrechnen(zahl: float, von: str, nach: str, state: State) -> float | None:
     for umrechner in [eigene] if eigene else BaseUnitConverter.__subclasses__():
         if {von, nach} <= umrechner.VALID_UNITS:
             try:
-                return umrechner.convert(zahl, von, nach)
+                # Ohne den Rundungsfehler, sonst wäre 570 W mehr als 0,57 kW
+                return float(f"{umrechner.convert(zahl, von, nach):.12g}")
             except HomeAssistantError, ArithmeticError, TypeError:
                 # Etwa der Kehrwert von null oder Windstärke −1
                 return None

@@ -7,12 +7,14 @@
         "data": {
           "anlaufzeit": "Tempo di assestamento dopo l’avvio",
           "board": "Pannello",
-          "neu_laden_knopf": "Pulsante “Ricarica” sul pannello"
+          "neu_laden_knopf": "Pulsante “Ricarica” sul pannello",
+          "nur_admin": "Tempi e apprendimento solo per amministratori"
         },
         "data_description": {
           "anlaufzeit": "Per questo tempo dopo l’avvio di Home Assistant non vengono segnalati guasti, così tutte le integrazioni possono caricarsi.",
           "board": "Mostra tutti i semafori e i tempi di caricamento. La scheda si chiama custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "Mostra sui semafori rossi e gialli un pulsante che ricarica l’integrazione corrispondente. Ausfallwächter non ricarica mai nulla da solo."
+          "neu_laden_knopf": "Mostra sui semafori rossi e gialli un pulsante che ricarica l’integrazione corrispondente. Ausfallwächter non ricarica mai nulla da solo.",
+          "nur_admin": "Blocca per gli altri utenti la modalità di apprendimento, i tempi, il nuovo apprendimento, l’attivazione e la disattivazione dei profili e la domanda sulla notte. Confermare un guasto noto resta possibile per tutti, e anche le automazioni funzionano."
         }
       }
     },
@@ -27,12 +29,14 @@
         "data": {
           "anlaufzeit": "Tempo di assestamento dopo l’avvio",
           "board": "Pannello",
-          "neu_laden_knopf": "Pulsante “Ricarica” sul pannello"
+          "neu_laden_knopf": "Pulsante “Ricarica” sul pannello",
+          "nur_admin": "Tempi e apprendimento solo per amministratori"
         },
         "data_description": {
           "anlaufzeit": "Per questo tempo dopo l’avvio di Home Assistant non vengono segnalati guasti, così tutte le integrazioni possono caricarsi.",
           "board": "Mostra tutti i semafori e i tempi di caricamento. La scheda si chiama custom:ausfallwaechter-board.",
-          "neu_laden_knopf": "Mostra sui semafori rossi e gialli un pulsante che ricarica l’integrazione corrispondente. Ausfallwächter non ricarica mai nulla da solo."
+          "neu_laden_knopf": "Mostra sui semafori rossi e gialli un pulsante che ricarica l’integrazione corrispondente. Ausfallwächter non ricarica mai nulla da solo.",
+          "nur_admin": "Blocca per gli altri utenti la modalità di apprendimento, i tempi, il nuovo apprendimento, l’attivazione e la disattivazione dei profili e la domanda sulla notte. Confermare un guasto noto resta possibile per tutti, e anche le automazioni funzionano."
         }
       }
     }
@@ -169,7 +173,8 @@
       },
       "abort": {
         "reconfigure_successful": "Profilo salvato.",
-        "keine_integration": "Non c’è ancora nessuna integrazione con entità."
+        "keine_integration": "Non c’è ancora nessuna integrazione con entità.",
+        "profil_weg": "Questo profilo non esiste più."
       }
     }
   },

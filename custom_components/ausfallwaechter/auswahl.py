@@ -55,10 +55,12 @@ def mit_titel(integration: str, titel: str) -> str:
 
 
 @callback
-def _entitaeten(hass: HomeAssistant) -> list[er.RegistryEntry]:
+def _entitaeten(
+    hass: HomeAssistant, regs: Iterable[er.RegistryEntry] | None = None
+) -> list[er.RegistryEntry]:
     eintraege = hass.config_entries
     erg = []
-    for reg in er.async_get(hass).entities.values():
+    for reg in er.async_get(hass).entities.values() if regs is None else regs:
         if reg.platform == DOMAIN or reg.disabled_by:
             continue
         if reg.config_entry_id:
@@ -167,7 +169,9 @@ def _je_geraet(
     arten = {r.platform for r in echte}
     geraete = {r.device_id for r in regs}
     erg: dict[str, list[er.RegistryEntry]] = {}
-    for reg in _entitaeten(hass):
+    for reg in _entitaeten(
+        hass, (r for g in geraete for r in er.async_entries_for_device(registry, g))
+    ):
         if reg.device_id not in geraete or reg.domain in UNGEEIGNET:
             continue
         if eigene := herkunft.get(reg.device_id):

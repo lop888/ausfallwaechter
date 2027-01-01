@@ -16,6 +16,7 @@ from .const import Grund, Status
 from .regeln import Befund, Ergebnis
 
 if TYPE_CHECKING:
+    from .abhaengigkeiten import Ursache
     from .waechter import Waechter
 
 WERTE_TAKT = timedelta(minutes=1)  # öfter steht kein neuer Messwert an der Ampel
@@ -35,6 +36,14 @@ class Stoerung:
     frei_ab: datetime | None = None  # als das behoben war; ab da zählt die Meldezeit
     # Ab da zählt sie im Verlauf: Vorher war etwas anderes schuld oder das Profil aus
     eigen_ab: datetime | None = None
+    # Seit wann die Meldezeit anhält, weil die Ursache wackelt. Wird die Ursache selbst
+    # rot, steht hier nichts mehr, und nach ihr beginnt die Meldezeit neu
+    folge_seit: datetime | None = None
+
+    @property
+    def zaehlt_ab(self) -> datetime:
+        """Ab wann die Meldezeit läuft."""
+        return max(self.seit, self.frei_ab or self.seit)
 
     def wert_merken(self, state: State | None) -> None:
         self.wert = state.state if state else None
@@ -67,6 +76,7 @@ class Stoerungen:
                     folge=alt.get("folge", False),
                     frei_ab=dt_util.parse_datetime(frei_ab),
                     eigen_ab=dt_util.parse_datetime(alt.get("eigen_ab") or frei_ab),
+                    folge_seit=dt_util.parse_datetime(alt.get("folge_seit") or ""),
                 )
 
     def daten(self) -> dict[str, Any]:
@@ -82,6 +92,7 @@ class Stoerungen:
                     if s.eigen_ab and s.eigen_ab != s.frei_ab
                     else {}
                 ),
+                **({"folge_seit": s.folge_seit.isoformat()} if s.folge_seit else {}),
             }
             for key, s in self._laufend.items()
         }
@@ -97,6 +108,8 @@ class Stoerungen:
                 stoerung.frei_ab = neu(stoerung.frei_ab)
             if stoerung.eigen_ab:
                 stoerung.eigen_ab = neu(stoerung.eigen_ab)
+            if stoerung.folge_seit:
+                stoerung.folge_seit = neu(stoerung.folge_seit)
 
     # --- Gelb oder rot -------------------------------------------------------------
 
@@ -109,7 +122,7 @@ class Stoerungen:
         jetzt: datetime,
         *,
         beginn: datetime | None,
-        ursache: str | None,
+        ursache: Ursache | None,
     ) -> Ergebnis:
         """Eine Entität fällt auf: bis zur Meldezeit gelb, danach rot.
 
@@ -120,6 +133,7 @@ class Stoerungen:
         stoerung = self._laufend.get(key)
         if stoerung and beginn and stoerung.seit < self._w.verlauf.heutig(beginn):
             stoerung = None  # stammt aus einem früheren Zeitfenster
+        neu = stoerung is None
         if stoerung is None:
             assert befund.seit is not None
             stoerung = self._laufend[key] = Stoerung(
@@ -130,16 +144,33 @@ class Stoerungen:
             self._w.spaeter_speichern()
         elif stoerung.seit > jetzt:  # Uhr wurde ein klein wenig zurückgestellt
             stoerung.seit = jetzt
+        frist = self._w.lernen.meldezeit(ampel, entity_id)
+        if stoerung.ausfall and ursache and not ursache.rot:
+            # Längst gemeldet, ein Schluckauf davor ändert daran nichts. Außer die Uhr
+            # ging nur vor und wurde eben zurückgestellt
+            if jetzt >= stoerung.zaehlt_ab + frist:
+                ursache = None
         if stoerung.folge != bool(ursache):
             # Nur beim Wechsel, sonst liefe die Frist schon seit der Prüfung davor
             stoerung.folge = bool(ursache)
-            stoerung.frei_ab = stoerung.eigen_ab = None if ursache else jetzt
+            if ursache:
+                # Kam beides zusammen, lief davor noch keine eigene Zeit
+                stoerung.folge_seit = stoerung.seit if neu else jetzt
+            elif stoerung.folge_seit:  # nur ein Schluckauf: die Meldezeit läuft weiter
+                angehalten = jetzt - min(stoerung.folge_seit, jetzt)
+                bisher = stoerung.zaehlt_ab + angehalten
+                stoerung.frei_ab = stoerung.eigen_ab = min(bisher, jetzt)
+                stoerung.folge_seit = None
+            else:
+                stoerung.frei_ab = stoerung.eigen_ab = jetzt
             self._w.spaeter_speichern()
         elif stoerung.frei_ab and stoerung.frei_ab > jetzt:  # wie oben
             stoerung.frei_ab = stoerung.eigen_ab = jetzt
-        # Ist die Ursache behoben, bekommt das Gerät noch einmal die volle Meldezeit
-        meldung_ab = max(stoerung.seit, stoerung.frei_ab or stoerung.seit)
-        meldung_ab += self._w.lernen.meldezeit(ampel)
+        if ursache and ursache.rot and stoerung.folge_seit:
+            stoerung.folge_seit = stoerung.frei_ab = stoerung.eigen_ab = None
+            self._w.spaeter_speichern()
+        # Nach einem Ausfall der Ursache gilt noch einmal die volle Meldezeit
+        meldung_ab = stoerung.zaehlt_ab + frist
         ausfall = not ursache and jetzt >= meldung_ab
         if ausfall != stoerung.ausfall:
             stoerung.ausfall = ausfall
@@ -172,6 +203,10 @@ class Stoerungen:
         """Ab wann eine laufende Störung der Ampel selbst zählt; None: von Anfang an."""
         stoerungen = (self._laufend.get(ampel.schluessel(e)) for e in ampel.entitaeten)
         return max((s.eigen_ab for s in stoerungen if s and s.eigen_ab), default=None)
+
+    def ist_ausfall(self, ampel: Ampel, entity_id: str) -> bool:
+        stoerung = self._laufend.get(ampel.schluessel(entity_id))
+        return bool(stoerung and stoerung.ausfall)
 
     def entitaeten(self, sub_id: str) -> set[str]:
         """Woran in diesem Profil gerade etwas auffällt."""

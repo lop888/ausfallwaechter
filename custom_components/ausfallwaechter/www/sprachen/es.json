@@ -134,5 +134,7 @@
   "Hidden: {0}": "Ocultos: {0}",
   "Everything is learning.": "Todo está en aprendizaje.",
   "To start learning: Settings → Devices & services → Ausfallwächter → Add profile.": "Para que aprenda: Ajustes → Dispositivos y servicios → Ausfallwächter → Añadir perfil.",
-  "{0} without alarm": "{0} sin alarma"
+  "{0} without alarm": "{0} sin alarma",
+  "Not connected": "Sin conexión",
+  "Ausfallwächter is not ready yet": "Ausfallwächter aún no está listo"
 }

@@ -11,7 +11,7 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.config_entries import ConfigEntryState, ConfigSubentry
 from homeassistant.const import EntityCategory, UnitOfTime
 from homeassistant.core import HomeAssistant, ServiceCall, callback
-from homeassistant.exceptions import ServiceValidationError, Unauthorized
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import Entity
@@ -24,12 +24,14 @@ from homeassistant.util import slugify
 
 from .ampel import Ampel
 from .const import BETRIEB, DOMAIN, SUBENTRY_PROFIL, Betrieb, Grund, Status
-from .entity import GesamtEntity
-from .regeln import erneuern_tage
+from .entity import GesamtEntity, nur_admin, pruefe_sperre
+from .regeln import DAUER_MAX, erneuern_tage
 from .texte import meldung
 from .waechter import AusfallwaechterEntry, Waechter
 
 PARALLEL_UPDATES = 0
+
+DAUER = vol.All(cv.positive_time_period, vol.Range(max=DAUER_MAX, max_included=False))
 
 FARBEN = {
     Status.OK: "gruen",
@@ -53,7 +55,7 @@ async def async_setup_entry(
     waechter = entry.runtime_data
     platform = async_get_current_platform()
     platform.async_register_entity_service(
-        "bestaetigen", {vol.Optional("dauer"): cv.positive_time_period}, _bestaetigen
+        "bestaetigen", {vol.Optional("dauer"): DAUER}, _bestaetigen
     )
     platform.async_register_entity_service("wieder_melden", None, _wieder_melden)
     platform.async_register_entity_service(
@@ -90,18 +92,23 @@ async def _wieder_melden(entity: Entity, call: ServiceCall) -> None:
 
 async def _nachts_offline(entity: Entity, call: ServiceCall) -> None:
     """Festlegen, ob es normal ist, dass nachts nichts kommt."""
-    _nur_ampel(entity).nachts_offline(call.data["normal"])
+    ampel = _nur_ampel(entity)
+    await pruefe_sperre(entity, call.context)
+    ampel.nachts_offline(call.data["normal"])
 
 
 async def _neu_laden(entity: Entity, call: ServiceCall) -> None:
     """Die Integration hinter der Ampel von Hand neu laden."""
     # Wie bei Home Assistant selbst dürfen das nur Administratoren und Automationen
-    if call.context.user_id:
-        nutzer = await entity.hass.auth.async_get_user(call.context.user_id)
-        if nutzer is None or not nutzer.is_admin:
-            raise Unauthorized(context=call.context, entity_id=entity.entity_id)
+    await nur_admin(entity, call.context)
     eintraege = entity.hass.config_entries
     eintrag = eintraege.async_get_entry(_nur_ampel(entity).eintrag_id or "")
+    if eintrag and eintrag.state in (
+        ConfigEntryState.SETUP_IN_PROGRESS,
+        ConfigEntryState.UNLOAD_IN_PROGRESS,
+    ):
+        async with eintrag.setup_lock:  # lädt schon, mehr war nicht gewollt
+            return
     # Was sich nicht entladen lässt, wäre danach bis zum nächsten Neustart kaputt
     if (
         eintrag is None

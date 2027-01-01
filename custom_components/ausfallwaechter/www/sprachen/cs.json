@@ -134,5 +134,7 @@
   "Hidden: {0}": "Skryté: {0}",
   "Everything is learning.": "Vše se učí.",
   "To start learning: Settings → Devices & services → Ausfallwächter → Add profile.": "Učení spustíte v Nastavení → Zařízení a služby → Ausfallwächter → Přidat profil.",
-  "{0} without alarm": "Bez alarmu: {0}"
+  "{0} without alarm": "Bez alarmu: {0}",
+  "Not connected": "Bez spojení",
+  "Ausfallwächter is not ready yet": "Ausfallwächter ještě není připraven"
 }

@@ -95,6 +95,8 @@ async def test_ohne_ursache_wird_gemeldet(hass, freezer, netz) -> None:
     await setzen(hass, "sensor.switch", "unavailable")
     assert ampel(hass, "shelly").state == "ausfall"  # der AP lebt ja noch
     await setzen(hass, "sensor.ap", "unavailable")
+    assert ampel(hass, "shelly").state == "ausfall"  # vielleicht wackelt er nur
+    await spaeter(hass, freezer, minutes=5)
     assert ampel(hass, "shelly").attributes["ursache"] == "switch"
 
 

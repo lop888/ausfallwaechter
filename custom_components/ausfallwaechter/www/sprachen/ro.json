@@ -134,5 +134,7 @@
   "Hidden: {0}": "Ascunse: {0}",
   "Everything is learning.": "Totul este în curs de învățare.",
   "To start learning: Settings → Devices & services → Ausfallwächter → Add profile.": "Pentru a începe învățarea: Setări → Dispozitive și servicii → Ausfallwächter → Adaugă profil.",
-  "{0} without alarm": "Fără alarmă: {0}"
+  "{0} without alarm": "Fără alarmă: {0}",
+  "Not connected": "Fără conexiune",
+  "Ausfallwächter is not ready yet": "Ausfallwächter nu este încă pregătit"
 }

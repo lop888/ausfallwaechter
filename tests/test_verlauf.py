@@ -46,15 +46,18 @@ async def test_keine_ueberlappung(hass, freezer, netz):  # noqa: F811
     await spaeter(hass, freezer, minutes=6)
     assert ampel(hass, "ap").state == "ausfall"
     await setzen(hass, "sensor.switch", "unavailable")
-    await spaeter(hass, freezer, minutes=10)
+    for _ in range(10):
+        await spaeter(hass, freezer, minutes=1)
     await setzen(hass, "sensor.switch", "1")
     await spaeter(hass, freezer, minutes=6)
     await setzen(hass, "sensor.ap", "1")
     b = netz.runtime_data.verlauf.bericht()
     ap = next(a for a in b["ampeln"] if a["name"] == "ap")
     assert ap["dauer"] <= 22 * 60  # absolute Obergrenze
-    assert ap["dauer"] == 12 * 60  # zwei eigene Ausfälle von je sechs Minuten
-    assert sum(b["zeitachse"]["ampeln"]["sensor.ampel_ap"]["tage"].values()) == 720
+    assert (
+        ap["dauer"] == 17 * 60
+    )  # elf Minuten, bis der Switch rot ist, und sechs danach
+    assert sum(b["zeitachse"]["ampeln"]["sensor.ampel_ap"]["tage"].values()) == 1020
 
 
 async def test_zwei_freigaben(hass, freezer, netz):  # noqa: F811
@@ -125,25 +128,30 @@ async def test_folge_unterbricht_den_eigenen_ausfall(
     netz,  # noqa: F811
     laden,
 ) -> None:
-    """Zweimal Folge, dazwischen einmal rot; auch wenn jedes Mal neu geladen wird."""
+    """Zweimal Folge, dazwischen einmal rot; auch wenn jedes Mal neu geladen wird.
+
+    Folge ist es erst, wenn auch der Switch rot ist. Bis dahin zählt der Ausfall weiter.
+    """
 
     async def weiter(minuten: int) -> None:
         # Drei Sekunden nach einem Ereignis ist noch nichts von selbst gespeichert
         freezer.tick(timedelta(seconds=3))
         if laden:
             await neu_laden(hass, netz)
-        await spaeter(hass, freezer, seconds=minuten * 60 - 3)
+        await spaeter(hass, freezer, seconds=7)
+        for _ in range(minuten * 6 - 1):  # im Takt: Der Switch wird zwischendurch rot
+            await spaeter(hass, freezer, seconds=10)
 
     null = dt_util.utcnow()
     await setzen(hass, "sensor.ap", "unavailable")
     await weiter(6)
     await setzen(hass, "sensor.switch", "unavailable")
     await weiter(10)
-    assert gezaehlt(netz, "ap", null) == [(0, 6)]
+    assert gezaehlt(netz, "ap", null) == [(0, 11)]
     await setzen(hass, "sensor.switch", "1")
     await weiter(8)
     assert ampel(hass, "ap").state == "ausfall"
-    assert gezaehlt(netz, "ap", null) == [(0, 6), (16, 24)]
+    assert gezaehlt(netz, "ap", null) == [(0, 11), (16, 24)]
     await setzen(hass, "sensor.switch", "unavailable")
     await weiter(20)
     await setzen(hass, "sensor.switch", "1")
@@ -157,7 +165,7 @@ async def test_folge_unterbricht_den_eigenen_ausfall(
     assert ampel(hass, "ap").attributes["seit"] == null
     await setzen(hass, "sensor.ap", "1")
     await weiter(5)
-    assert gezaehlt(netz, "ap", null) == [(0, 6), (16, 24), (50, 55)]
+    assert gezaehlt(netz, "ap", null) == [(0, 11), (16, 29), (50, 55)]
 
 
 async def test_erst_die_letzte_ursache_zaehlt(hass, freezer) -> None:
