@@ -1,4 +1,11 @@
-# Ausfallwächter
+<h1>
+  <a href="https://lop888.github.io/ausfallwaechter/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/lop888/ausfallwaechter/main/images/titel-dunkel.svg">
+      <img src="https://raw.githubusercontent.com/lop888/ausfallwaechter/main/images/titel-hell.svg" width="100%" alt="Ausfallwächter – Was ist ausgefallen, seit wann, und was ist nur die Folge?">
+    </picture>
+  </a>
+</h1>
 
 Home-Assistant-Integration, die Integrationen, Geräte und einzelne Entitäten überwacht und jede mit
 einer **Ampel** zeigt: Was ist ausgefallen, seit wann, und was ist nur die Folge davon? Welche Werte
